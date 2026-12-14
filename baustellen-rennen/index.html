@@ -105,10 +105,13 @@ kbd { display: inline-block; min-width: 26px; text-align: center; background: va
 .h-mitte { left: 50%; top: calc(var(--m) * 8px + 38px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .h-warnung { display: inline-block; background: var(--gelb); color: #000; text-shadow: none; border: 3px solid #000; border-radius: 8px; padding: 3px 14px 2px; font-size: calc(var(--m) * 24px); box-shadow: 0 4px 0 #000; animation: blink .5s steps(2) infinite; }
 .h-warnung.gabel { background: #1560a8; color: #fff; animation: none; }
+.h-warnung.wagnis { background: repeating-linear-gradient(135deg, #c8231a 0 14px, #17181a 14px 28px); color: #fff; animation: none; text-shadow: 0 1px 2px #000; }
 .h-warnung .pf { display: inline-block; font-size: 1.25em; line-height: .8; vertical-align: -0.08em; margin: 0 4px; }
 @keyframes blink { 50% { background: var(--orange); } }
 .h-meldung { margin-top: 6px; font-size: calc(var(--m) * 22px); color: var(--weiss); min-height: 1.2em; transition: opacity .3s; }
 .h-meldung.plus { color: var(--gelb); }
+.wagnis-zeile { display: block; font-size: .78em; color: #ff7a6a; font-weight: 600; }
+.h-meldung.wagnis-gut { color: #5ee36a; font-weight: 800; } .h-meldung.wagnis-schlecht { color: #ff5a4a; font-weight: 800; }
 .h-gross { left: 50%; top: 36%; transform: translate(-50%, -50%) skewX(-7deg); font-size: calc(var(--m) * 150px); color: var(--gelb); text-shadow: 6px 6px 0 #000; pointer-events: none; }
 .h-gross.klein { font-size: calc(var(--m) * 64px); }
 .h-abstand { left: calc(var(--m) * 18px); bottom: calc(var(--m) * 14px); font: 600 calc(var(--m) * 15px) var(--text); letter-spacing: 0; line-height: 1.3; }
@@ -288,7 +291,7 @@ input[type=range]{accent-color:var(--gold)}
    Längen in Metern, Zeiten in Sekunden, Tempo in m/s (30 m/s = 108 km/h).
    ══════════════════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  version: '1.4.1',
+  version: '1.5',
 
   // ── Fahrphysik ──────────────────────────────────────────────────────────
   fahren: {
@@ -397,6 +400,7 @@ const CONFIG = {
   bau: {
     preise: {              // Preise in BP (Pylonen kosten seit 17.11.2026 3 statt 2)
       rampe: 3, abkuerzung: 6, pylonen: 3, schlamm: 3, absperrung: 4, umleitung: 6,
+      wagnis: 6,           // Wagnis-Abkürzung (seit Fassung 1.5): gleich teuer wie die Abkürzung, man wählt zwischen sicher wenig und riskant viel
     },
     aufbauZeit: 2.0,       // Hindernisse bauen sich so lange sichtbar auf, erst dann sind sie fest
     aufbauZeitEigen: 1.0,  // eigene Bauwerke (Rampe, Abkürzung) sind schneller fertig
@@ -423,6 +427,21 @@ const CONFIG = {
     abkuerzungGelaende: 0.12, // Abkürzungen (Kies): Tempo × (1 − so viel × (Gelände-Faktor − 1)), Gelände 1: −6 %, Gelände 10: +7,8 %
     minTempoNachTreffer: 8,   // langsamer wird man durch einen Treffer nie (man bleibt nie stehen)
     umleitungLaenge: 34,      // Länge der schrägen Leitwand (m)
+  },
+
+  // ── Wagnis-Abkürzung (seit Fassung 1.5): hohes Risiko, hoher Gewinn ──────────
+  // Ein Weg über eine halbfertige Baustelle mit einer Lücke, über die man springen muss. Wer perfekt fährt, spart rund 2 s pro Durchfahrt,
+  // wer zu langsam abspringt, fällt in die Lücke und wird am anderen Ende geborgen. Ob es klappt, hängt nur von der Fahrt ab, nie vom Zufall.
+  wagnis: {
+    bergung: 2.4,          // s: so lange wird ein Auto nach einem Absturz in der Lücke aus der Schlucht gehoben, bevor es am anderen Ende weiterfahren darf
+    hub: 9,                // m: so tief unter dem Steg beginnt die Bergung (nur Darstellung: das Auto steigt aus der Schlucht auf)
+    tiefe: 18,             // m: so tief fällt ein Auto in die Schlucht, bevor es geborgen wird (sonst resetTiefe)
+    wand: 0.2,             // Anteil Tempo, den jede neue Berührung des Geländers auf dem Wagnisweg zusätzlich kostet (× Fähigkeit «Bande»)
+    kante: 0.5,            // m: wer beim Erreichen der Landeseite so viel oder mehr unter ihrer Kante fliegt, prallt an die Kante und stürzt ab
+    landeSchub: 1.2,       // s: wer drüben sauber landet, bekommt so lange Schub wie von einem Boost-Feld (× Fähigkeit «Rampe»): der Lohn für den Sprung
+    hinweis: 150,          // m: ab so weit vor der Einfahrt zeigt das Hinweisfeld, worauf es ankommt (nur wenn das Wagnis für einen offen ist)
+    zwang: null,           // nur für Messungen: true = das Wagnis ist für alle offen und jeder Bot nimmt es, false = niemand nimmt es, null = wie im Spiel
+    fehler: null,          // nur für Messungen (tools/wagnistest.js): eingebauter Fahrfehler auf dem Wagnisweg, z. B. { art: 'tempo', wert: 0.9 }
   },
 
   // ── Fähigkeiten der Autos: Wirkung der Werte 1 bis 10 ─────────────────────
@@ -514,22 +533,25 @@ const CONFIG = {
       //            bauen: Bau-Freude (0–1)                  fehler: Fahrfehler pro Minute
       //            kurvenStreu: so weit (m) darf die eigene Kurvenlinie innen oder aussen neben der Ideallinie liegen (Etappe 3)
       //            einlenkStreu: so viele m früher oder später lenkt der Bot in Kurven ein (Etappe 3)
-      leicht: { mut: 0.76, linie: 1.5, drift: 0.50, sehen: 0.75, bauen: 0.45, fehler: 1.6, kurvenStreu: 1.0, einlenkStreu: 6 },
-      mittel: { mut: 0.83, linie: 0.9, drift: 0.90, sehen: 0.92, bauen: 0.75, fehler: 0.8, kurvenStreu: 0.7, einlenkStreu: 4 },
+      //            wagnis: wie gern er eine Wagnis-Abkürzung baut (0–1); ob er sie schafft, hängt nur von seiner Fahrt ab (Fassung 1.5)
+      //            wagnisStreu: m, so weit zielt er bei einer Durchfahrt höchstens neben die Mitte der Absprungkante (Dreiecksverteilung)
+      leicht: { mut: 0.76, linie: 1.5, drift: 0.50, sehen: 0.75, bauen: 0.45, fehler: 1.6, kurvenStreu: 1.0, einlenkStreu: 6, wagnis: 0.06, wagnisStreu: 3.6 },
+      mittel: { mut: 0.83, linie: 0.9, drift: 0.90, sehen: 0.92, bauen: 0.75, fehler: 0.8, kurvenStreu: 0.7, einlenkStreu: 4, wagnis: 0.15, wagnisStreu: 3.0 },
       // «Schwer» ist ein Profi und fast unschlagbar: perfekte Linie, keine Fehler, sieht jedes Hindernis, trifft jedes Boost-Feld,
       // bremst spät (bremsen: Verzögerung in m/s², mit der er rechnet; die anderen rechnen vorsichtig mit 22) und driftet
       // schon in sanfteren Kurven (driftAb). tempo: Tempo-Vorteil auf das Höchsttempo (1.03 = 3 %, mehr ist nicht erlaubt).
-      schwer: { mut: 1.04, linie: 0, drift: 1.00, sehen: 1.0, bauen: 1.0, fehler: 0, profi: true, bremsen: 34, driftAb: 0.5, tempo: 1.03, kurvenStreu: 0.35, einlenkStreu: 2 },
+      schwer: { mut: 1.04, linie: 0, drift: 1.00, sehen: 1.0, bauen: 1.0, fehler: 0, profi: true, bremsen: 34, driftAb: 0.5, tempo: 1.03, kurvenStreu: 0.35, einlenkStreu: 2, wagnis: 0.55, wagnisStreu: 1.55 },
       // «Ultra» fährt, so gut es die Fahrphysik erlaubt: Fahr-Einstellungen pro Strecke vom Optimierer (tools/ultra.js, mit
       // mehreren Autos geprüft), jedes Boost-Feld, keine Fehler, sieht jedes Hindernis. tempo: Tempo-Vorteil (1.08 = 8 %; am Himalaya
       // 1.12, so am 17.11.2026 entschieden, weil «Ultra» dort mit 8 % nur 91 % statt 99 % der Rennen gegen «Schwer» gewinnt; in Paris
       // ebenfalls 1.12, so am 19.11.2026 entschieden: in den engen Gassen des neuen Paris gewann er mit 8 % nur 94 %).
       // hindernisse: Anteil der Hindernisse, die er baut (er spart vor allem für Abkürzung und Rampe); pylonen: 0 = setzt keine.
+      // turboHalten (seit Fassung 1.5, pro Strecke): s, so lange hält er einen Drift über das Kurvenende hinaus, wenn der Mini-Turbo so nahe ist
       // umsichtig: fährt vor einem Nebenweg früh auf dessen Seite (in keine Abzweigung, die schon hinter ihm liegt, lenkt seit Fassung 1.4 kein Bot mehr).
-      ultra: { mut: 1.04, linie: 0, drift: 1.00, sehen: 1.0, bauen: 1.0, fehler: 0, profi: true, bremsen: 34, driftAb: 0.5, tempo: 1.08, hindernisse: 0.15, pylonen: 0, umsichtig: true, kurvenStreu: 0.15, einlenkStreu: 1,
+      ultra: { mut: 1.04, linie: 0, drift: 1.00, sehen: 1.0, bauen: 1.0, fehler: 0, profi: true, bremsen: 34, driftAb: 0.5, tempo: 1.08, hindernisse: 0.15, pylonen: 0, umsichtig: true, kurvenStreu: 0.15, einlenkStreu: 1, wagnis: 0.9, wagnisStreu: 0.75,
         strecken: {           // gemessen mit tools/ultra.js (200 Versuche, Tempo-Vorteil 8 %, vier Autos); Paris mit einer Zufallssuche über alle 8 Autos (jedes mindestens 4 % schneller)
           kiesgrube: { mut: 1.26, bremsen: 49, driftAb: 0.2, drift: 0.96 }, bergpass: { mut: 1.18, bremsen: 36, driftAb: 0.2, drift: 1 },
-          paris: { mut: 1.1, bremsen: 18, driftAb: 0.23, drift: 0.94, tempo: 1.12 }, himalaya: { mut: 1.27, bremsen: 39, driftAb: 0.25, drift: 0.88, tempo: 1.12 },
+          paris: { mut: 1.1, bremsen: 18, driftAb: 0.23, drift: 0.94, tempo: 1.12 }, himalaya: { mut: 1.19, bremsen: 37, driftAb: 0.2, drift: 1, tempo: 1.11, turboHalten: 0.2 },   // Fassung 1.5: neu gesucht (tools/ultra.js, 200 Versuche); 11 % reichen (400 Rennen gegen 7 «Schwer»: 8 % 93 %, 10 % 99,2 %, 11 % 99,8 %, 12 % 100 %); turboHalten 0.2: 8 statt 6,5 Drift-Kurven pro Runde und 0,3 s schneller
           aegypten: { mut: 1.3, bremsen: 44, driftAb: 0.21, drift: 0.94 }, newyork: { mut: 1.3, bremsen: 49, driftAb: 0.28, drift: 1 },
         } },
     },
@@ -734,7 +756,7 @@ function zufallsGenerator(startwert) {
   };
 }
 
-// Namen und Reihenfolge der Bauwerke (die Reihenfolge entspricht den Zahlentasten 1–6)
+// Namen und Reihenfolge der Bauwerke (die Reihenfolge entspricht den Zahlentasten 1–7; «Wagnis» gibt es nur auf Strecken mit Wagnis-Abkürzung)
 const BAUWERKE = [
   { art: 'rampe',      name: 'Sprungrampe', kurz: 'Rampe',      eigen: true,  text: 'Sprung und Boost, nur für dich' },
   { art: 'abkuerzung', name: 'Abkürzung',   kurz: 'Abkürzung',  eigen: true,  text: 'Öffnet eine Abkürzung nur für dich' },
@@ -742,12 +764,15 @@ const BAUWERKE = [
   { art: 'schlamm',    name: 'Schlammloch', kurz: 'Schlamm',    eigen: false, text: 'Rutschig und langsam, halbe Fahrbahn' },
   { art: 'absperrung', name: 'Absperrung',  kurz: 'Sperre',     eigen: false, text: 'Barriere über 60 % der Fahrbahn' },
   { art: 'umleitung',  name: 'Umleitung',   kurz: 'Umleitung',  eigen: false, text: 'Sperrt 20 s den kurzen Weg' },
+  { art: 'wagnis',     name: 'Wagnis-Abkürzung', kurz: 'Wagnis', eigen: true, text: 'Bis 2 s schneller, wenn du perfekt fährst. Sonst kostet es Zeit.' },
 ];
 const BAUWERK_INDEX = {};
 BAUWERKE.forEach((b, i) => { BAUWERK_INDEX[b.art] = i; });
 
 // Welche Slot-Art braucht welches Bauwerk?
-const SLOT_ART = { rampe: 'rampe', abkuerzung: 'abkuerzung', pylonen: 'hindernis', schlamm: 'hindernis', absperrung: 'hindernis', umleitung: 'umleitung' };
+const SLOT_ART = { rampe: 'rampe', abkuerzung: 'abkuerzung', pylonen: 'hindernis', schlamm: 'hindernis', absperrung: 'hindernis', umleitung: 'umleitung', wagnis: 'wagnis' };
+// Eigene Wege: nur wer sie gebaut hat, darf sie fahren, und nur für eine Durchfahrt
+const EIGENER_WEG = { abkuerzung: true, wagnis: true };
 
 // Die 8 Autos in vier Klassen. Ihre Fähigkeiten stehen in CONFIG.fahrzeuge. Alle Namen und Formen sind eigene Entwürfe.
 // risiko: gemessen als Streuung der Zielplätze (tools/faehig.js, Mittel aus «Mittel» und «Schwer»: tief unter 2,2, hoch ab 2,35; README «Jedes Auto mit 14 Fähigkeiten»)
@@ -1134,82 +1159,131 @@ const STRECKEN = {
       { art: 'obelisk', x: -175, z: 26 },
     ],
   },
-  // ── Himalaya: vom Bergdorf durch den Schnee zum Kloster, Hängebrücke über die Gletscherschlucht, über den gefrorenen See, steile Abfahrt ──
+  // ── Himalaya: vom Bergdorf über die Almwiese, die Serpentinen hinauf am Kloster vorbei, über die Hängebrücke und den gefrorenen See,
+  //    durch die Lawinengalerie, die dritte Kehre und den Steilhang zurück ins Dorf (neu gebaut in Fassung 1.5) ──
   himalaya: {
     name: 'Himalaya',
-    text: 'Vom Bergdorf durch den Schnee zum Kloster, über die Hängebrücke und den gefrorenen See.',
+    text: 'Vom Bergdorf durch die Serpentinen zum Kloster, über die Hängebrücke und den gefrorenen See, durch die Lawinengalerie zurück.',
     breite: 15,
     rand: 3.5,
     belag: 'schnee',
     szene: 'hochgebirge', horizont: 'hochgebirge', seite: 'schnee', randstein: [0x8a847a, 0xb9b3a8], schmutz: 'schnee', staub: 0xf2f6ff,
     wellen: 1.6, fern: 2.2,
+    randHang: [9, 0.35],        // Fassung 1.5: bis 9 m neben der Strasse steigt das Gelände höchstens 0,35 m pro m (sonst ragte es zwischen den Serpentinen über den Seitenstreifen)
+    feinBoden: true,            // Fassung 1.5: wo das Bodenraster über eine Fahrbahn ragen würde (Strasse bei 225 m unter der bei 515 m), feine Maschen
     himmel: [0x4a8ee0, 0xd4e9fb],
     boden: { gras: 0xeef3f8, kies: 0xdde4ec, fels: 0x6f6a66, schneeAb: 5, grasTief: 0x8c8f62, kiesTief: 0x9c917a, hell: 1.2 },
     punkte: [
-      [-60, 0, 0], [0, 0, 0], [60, 0, 0.5],                                          // Start/Ziel im Bergdorf
-      [100, 0, 1.5], [138.3, 7.6, 3.6], [170.7, 29.3, 6.4], [192.4, 61.7, 9.4], [200, 100, 12],   // weite Linkskurve bergauf
-      [200, 150, 16],
-      [193, 167, 17], [176, 174, 18], [159, 167, 19], [152, 150, 20],                // Kehre 1 (links)
-      [152, 100, 23],
-      [145, 83, 24], [128, 76, 25], [111, 83, 26], [104, 100, 27],                   // Kehre 2 (rechts)
-      [104, 150, 30], [104, 190, 32],                                                // Passstrasse am Kloster vorbei
-      [95.2, 211.2, 32.6], [74, 220, 33],                                            // links zur Hängebrücke
-      [40, 220, 33], [0, 220, 32.2], [-40, 220, 33],                                 // Hängebrücke über die Gletscherschlucht
-      [-80, 220, 33], [-110, 222, 32.7], [-140, 224, 32.5], [-170, 222, 32.5],       // über den gefrorenen See
-      [-200, 214, 31.5], [-221.2, 205.2, 31], [-230, 184, 30],                       // links in die Abfahrt
-      [-230, 150, 26], [-230, 118, 21],                                              // Steilhang mit Schanze
-      [-220, 96, 18], [-220, 72, 15], [-230, 50, 12.2],                              // Schikane
-      [-230, 30, 10], [-221.2, 8.8, 8], [-200, 0, 6],                                // Schlusskurve
-      [-150, 0, 3], [-105, 0, 0.6],
+      [-60, 0, 0],   // Start/Ziel im Bergdorf
+      [-30, 0, 0], [0, 0, 0], [25.8, 0, 0.5], [51.5, 0, 1], [77.3, 0, 1.5],   // Dorfausgang
+      [91.6, 2.5, 2], [104.3, 9.8, 2.5], [113.6, 21, 3],   // Almwiese: links
+      [119.6, 31.4, 3.5], [129, 42.6, 4], [141.6, 49.9, 4.5], [156, 52.4, 5],   // Almwiese: rechts
+      [164, 52.4, 5.6], [177.8, 55.1, 6.5], [189.5, 62.9, 7.5], [197.3, 74.6, 8.5], [200, 88.4, 9.5],   // links hinauf an die Felswand
+      [200, 108.9, 11.7], [200, 129.3, 13.8], [200, 149.8, 16],   // Serpentine
+      [198.2, 159, 16.5], [193, 166.8, 17], [185.2, 172, 17.5], [176, 173.8, 18], [166.8, 172, 18.5], [159, 166.8, 19],
+      [153.8, 159, 19.5], [152, 149.8, 20],   // Kehre 1 (Passstrasse um den Klosterhof)
+      [152, 124.8, 21.5], [152, 99.8, 23], [150.2, 90.6, 23.5], [145, 82.8, 24], [137.2, 77.6, 24.5], [128, 75.8, 25],
+      [118.8, 77.6, 25.5], [111, 82.8, 26], [105.8, 90.6, 26.5], [104, 99.8, 27],   // Kehre 2 (rechts)
+      [104, 128.6, 28.4], [104, 157.3, 29.8], [104, 186.1, 31.1], [104, 214.8, 32.5],   // Passstrasse
+      [101.7, 226.3, 32.6], [95.2, 236, 32.8], [85.5, 242.5, 32.9], [74, 244.8, 33],   // links zur Hängebrücke
+      [50, 244.8, 33], [26, 244.8, 32.5], [2, 244.8, 32.5], [-22, 244.8, 33],   // Hängebrücke
+      [-52, 244.8, 32.9], [-82, 244.8, 32.7], [-112, 244.8, 32.6], [-124.3, 247, 32.6], [-135.1, 253.2, 32.6], [-146, 259.5, 32.5],
+      [-158.3, 261.6, 32.5], [-170.6, 259.5, 32.5], [-181.4, 253.2, 32.5], [-192.2, 247, 32.5], [-204.6, 244.8, 32.5],   // Seeweg: Schlangenlinie auf dem Eis
+      [-216.6, 244.8, 32.2], [-229.6, 242.2, 31.6], [-240.6, 234.8, 31.1], [-248, 223.8, 30.6], [-250.6, 210.8, 30],   // links in die Abfahrt
+      [-250.6, 192.8, 28.5], [-250.6, 174.8, 27],   // Lawinengalerie
+      [-253.1, 161.8, 26.2], [-260.5, 150.8, 25.5], [-271.6, 143.4, 24.8], [-284.6, 140.8, 24],   // rechts
+      [-288.6, 140.8, 23.8], [-296.2, 139.3, 23.4], [-302.7, 134.9, 23], [-307, 128.5, 22.6], [-308.6, 120.8, 22.1], [-307, 113.1, 21.7],
+      [-302.7, 106.7, 21.3], [-296.2, 102.3, 20.9], [-288.6, 100.8, 20.5],   // Kehre 3 (links)
+      [-278.6, 100.8, 19.9], [-268.6, 100.8, 19.3], [-254.8, 98.1, 18.6], [-243.1, 90.3, 17.8], [-235.3, 78.6, 17.1], [-232.6, 64.8, 16.3],   // rechts in den Steilhang
+      [-232.6, 52.4, 14.9], [-232.6, 40, 13.5],   // Steilhang mit Schanze
+      [-229.5, 24.7, 12.5], [-220.8, 11.7, 11.5], [-207.9, 3, 10.5], [-192.6, 0, 9.5],   // Schlusskurve ins Dorf
+      [-159.4, 0, 7.1], [-126.3, 0, 4.8], [-93.1, 0, 2.4],
     ],
     belaege: [
-      { von: [-105, 0], bis: [80, 0], art: 'pflaster' },                             // Dorfstrasse
-      { von: [82, 0], bis: [200, 130], art: 'schotter' },                            // Naturstrasse bergauf
-      { von: [44, 220], bis: [-44, 220], art: 'holz' },                              // Bohlen der Hängebrücke
-      { von: [-104, 222], bis: [-176, 222], art: 'eis' },                            // gefrorener See
-      { von: [-230, 60], bis: [-107, 0], art: 'schotter' },                          // unterer Teil der Abfahrt
+      { von: [-110, 0], bis: [76, 0], art: 'pflaster' },                              // Dorfstrasse
+      { von: [84, 0], bis: [200, 120], art: 'schotter' },                             // Naturstrasse über die Almwiese hinauf
+      { von: [50, 244.8], bis: [-22, 244.8], art: 'holz' },                          // Bohlen der Hängebrücke
+      { von: [-116, 245.5], bis: [-200, 245.5], art: 'eis' },                        // gefrorener See (Seeweg)
+      { von: [-232.6, 60], bis: [-200, 1], art: 'schotter' },                        // unterer Teil des Steilhangs
     ],
-    bruecken: [{ von: [42, 220], bis: [-42, 220] }],
+    bruecken: [{ von: [50, 244.8], bis: [-22, 244.8] }],
     brueckenArt: ['haenge'],
-    schanzen: [{ pos: [-230, 170], laenge: 10, hoehe: 1.5 }],
+    schanzen: [{ pos: [-232.6, 50], laenge: 10, hoehe: 1.5 }],
+    // Boost-Felder fest (Fassung 1.5b): das vierte lag 25 m vor der Haarnadel im Schnee (wer es nahm, kam nicht mehr herum), jetzt an ihrem Ausgang
+    boostfelder: [{ pos: [112.9, 20.0], d: 1.7 }, { pos: [42.1, 244.8], d: 1.8 }, { pos: [-183.7, 251.8], d: 1.2 }, { pos: [-280.4, 100.8] }, { pos: [-126.5, 0.0], d: 2.5 }],
+    wegeAngleichen: true,       // Fassung 1.5: Wege an Abzweigung und Einmündung auf die Höhe der Strasse (30_strecke.js baueWeg)
     wege: [
-      { id: 'felsrinne', art: 'abkuerzung', name: 'Felsrinne', breite: 8, rand: 1.2, belag: 'kies',
-        punkte: [[200, 143], [188, 142, 17.2], [176, 141, 18.2], [164, 142, 19.2], [152, 143]] },
-      { id: 'steilrinne', art: 'abkuerzung', name: 'Eisrinne', breite: 8, rand: 1.2, belag: 'eis',
-        punkte: [[152, 106], [140, 107, 23.9], [128, 108, 25], [116, 107, 26.1], [104, 106]] },
-      { id: 'ufer', art: 'umleitung', name: 'Uferweg', breite: 12, rand: 1.5, belag: 'schnee',
-        punkte: [[-92, 221], [-104, 206], [-122, 190], [-140, 184], [-158, 190], [-176, 204], [-188, 218]] },
+      // Gabelung 1: durch den Klosterhof (Steinplatten, zwei enge Tore) oder auf der Passstrasse in der weiten Kehre aussen herum
+      { id: 'klosterhof', art: 'gabelung', name: 'Klosterhof', nameHaupt: 'Passstrasse', breite: 7.5, rand: 1.0, belag: 'pflaster', anteil: 0.5,
+        punkte: [[200, 134], [199, 142.8, 15.26], [196, 149.9, 16.05], [190, 153.4, 16.29], [182, 154.5, 17.27], [176, 154.5, 18], [170, 154.5, 18.73], [162, 153.4, 19.71], [156, 149.9, 19.95], [153, 142.8, 20.42], [152, 134]] },
+      // Abkürzung: die Eisrinne quer durch die zweite Kehre, enger als die Strasse
+      { id: 'eisrinne', art: 'abkuerzung', name: 'Eisrinne', breite: 10, rand: 1.2, belag: 'eis',
+        punkte: [[152, 124], [150.7, 115.7, 22.04], [147.1, 108.4, 22.48], [141.6, 102.5, 22.84], [134.6, 98.1, 23.9], [126.6, 96.1, 24.97], [118.5, 97, 26.01], [111.5, 101.2, 27.07], [106.9, 108, 27.39], [104.6, 115.9, 27.77], [104, 124]] },
+      // Wagnis: der halbfertige Bausteg über die Gletscherschlucht; vor der Lücke eine Absprungkante, wo die Bohlen fehlen
+      { id: 'bausteg', art: 'wagnis', name: 'Bausteg', breite: 5.5, rand: 0.3, belag: 'holz', tipp: 'Mitte der Rampe, mindestens 100 km/h', vergleich: {sport: 8.73, limo: 8.74, panzer: 8.72, transporter: 8.68, gelaende: 8.5, pickup: 8.72, renn: 8.7, rallye: 8.66},
+        luecke: { von: [34.2, 193.1], bis: [20.4, 200.5] }, kante: { laenge: 10, hoehe: 1.5, breite: 1.8 },
+        punkte: [[104, 139], [101.6, 152.7, 29.53], [94.6, 164.7, 30.1], [84, 173.6, 30.34], [70.9, 178.4, 30.58], [65.5, 179.3, 30.67], [60.2, 180.6, 30.76], [55.1, 182.3, 30.86], [50.1, 184.6, 30.95], [43.1, 188.4, 31.09], [38.7, 190.7, 31.17], [34.3, 193.1, 31.26], [20.5, 200.4, 31.52], [6.4, 207.9, 31.79], [-7.6, 215.4, 32.07], [-21.7, 222.8, 32.34], [-35.7, 230.3, 32.61], [-49.8, 237.8, 32.88], [-63.4, 243, 32.82], [-77.9, 244.8]] },
+      // Gabelung 2: quer über den gefrorenen See (glatt, Schlangenlinie) oder am Ufer im Schnee (mehr Halt, länger); bis Fassung 1.4 eine Umleitung
+      { id: 'ufer', art: 'gabelung', name: 'Uferweg', nameHaupt: 'Seeweg', breite: 12, rand: 1.5, belag: 'schnee', anteil: 0.5,
+        punkte: [[-100, 244.8], [-110, 240.4, 32.61], [-122, 235, 32.59], [-138, 231.1, 32.56], [-156, 229.8, 32.53], [-174, 231.1, 32.5], [-189, 235, 32.47], [-200, 239.8, 32.46], [-208, 244.8]] },
+      // Umleitung: die Dorfgasse hinter den Häusern
+      { id: 'dorfgasse', art: 'umleitung', name: 'Dorfgasse', breite: 10, rand: 1.2, belag: 'pflaster',
+        punkte: [[-5, 0], [5, -7, 0.1], [17, -14, 0.35], [32, -16.5, 0.62], [47, -14, 0.89], [57, -7, 1.11], [65, 0]] },
     ],
     slots: [
-      { id: 'R1', art: 'rampe', pos: [20, 0] },
-      { id: 'R2', art: 'rampe', pos: [104, 160] },
-      { id: 'R3', art: 'rampe', pos: [-62, 220] },
-      { id: 'A1', art: 'abkuerzung', weg: 'felsrinne' },
-      { id: 'A2', art: 'abkuerzung', weg: 'steilrinne' },
-      { id: 'H1', art: 'hindernis', pos: [60, 0] },
-      { id: 'H2', art: 'hindernis', pos: [170.7, 29.3] },
-      { id: 'H3', art: 'hindernis', pos: [200, 120] },
-      { id: 'H4', art: 'hindernis', pos: [152, 125] },
-      { id: 'H5', art: 'hindernis', pos: [104, 130] },
-      { id: 'H6', art: 'hindernis', pos: [0, 220] },
-      { id: 'H7', art: 'hindernis', pos: [-200, 214] },
-      { id: 'H8', art: 'hindernis', pos: [-230, 100] },
-      { id: 'H9', art: 'hindernis', pos: [-200, 0] },
-      { id: 'U1', art: 'umleitung', weg: 'ufer' },
+      { id: 'R1', art: 'rampe', pos: [-150, 0] },
+      { id: 'R2', art: 'rampe', pos: [104, 185] },
+      { id: 'R3', art: 'rampe', pos: [-45, 244.8] },
+      { id: 'A1', art: 'abkuerzung', weg: 'eisrinne' },
+      { id: 'W1', art: 'wagnis', weg: 'bausteg' },
+      { id: 'H1', art: 'hindernis', pos: [50, 0] },
+      { id: 'H2', art: 'hindernis', pos: [133, 33] },
+      { id: 'H3', art: 'hindernis', pos: [200, 116] },
+      { id: 'H4', art: 'hindernis', pos: [104, 165] },
+      { id: 'H5', art: 'hindernis', pos: [10, 244.8] },
+      { id: 'H6', art: 'hindernis', pos: [-158, 261] },
+      { id: 'H7', art: 'hindernis', pos: [-250.6, 198] },
+      { id: 'H8', art: 'hindernis', pos: [-278, 90.8] },
+      { id: 'H9', art: 'hindernis', pos: [-170, 0] },
+      { id: 'U1', art: 'umleitung', weg: 'dorfgasse' },
     ],
-    frei: [[-24, -32, 16], [56, 150, 30], [-150, 164, 22], [176, 159, 8]],
-    gelaende: [[0, 220, -30, 26], [0, 180, -22, 30], [0, 262, -24, 32], [56, 150, 16, 20], [-140, 252, -5, 26], [56, 78, 22, 40],
-      [-310, 110, 60, 70], [-60, 340, 50, 80], [300, 120, 45, 70], [40, -130, 35, 80]],
-    wasser: [{ x: -140, z: 240, r: 40, y: 32.35, eis: 1 }],
+    frei: [[-24, -32, 16], [176, 218, 34], [-190, 178, 22], [176, 140, 8], [32, -16, 14], [150, 300, 36]],
+    gelaende: [[12, 264, -30, 26], [14, 245, -32, 24], [20, 224, -30, 24], [27, 200, -28, 24], [33, 178, -20, 24], [39, 158, -10, 22],
+      [176, 220, 10, 24], [-158, 276, -5, 28], [-318, 190, 34, 46], [62, 120, 14, 22],
+      [-410, 110, 60, 70], [-60, 360, 50, 80], [310, 120, 45, 70], [40, -130, 35, 80],
+      [150, 300, 34, 26],                                                                // Fassung 1.5: Hügel über dem Kloster, darauf die neue Stupa (wachsende Baustelle)
+      [30, 410, -100, 70]],                                                              // Fassung 1.5: das Tal hinter der Hängebrücke, darin das Wolkenmeer
+    wasser: [{ x: -158, z: 278, r: 40, y: 32.35, eis: 1 }],
     deko: [
       { art: 'bogen', s: 0 },
       { art: 'fahnen', s: 28 }, { art: 'fahnen', s: 64 },                            // Gebetsfahnen quer über die Dorfstrasse
+      { art: 'fahnen', s: 262 }, { art: 'fahnen', s: 292 },                          // und über die Serpentine
       { art: 'stupa', x: -24, z: -32 },
-      { art: 'stupa', x: 176, z: 159, klein: 1 },
-      { art: 'kloster', x: 56, z: 150, dreh: 0 },
-      { art: 'basislager', x: -150, z: 164 },
-      { art: 'yaks', x: 150, z: -16 },                                               // Yaks weiden aussen an der ersten Kurve
+      { art: 'stupa', x: 176, z: 140, klein: 1, fahnen: 0 },                         // im Hof zwischen Klosterhof und Kehre (ohne Fahnenschnüre: ihre Stangen stünden auf dem Weg)
+      { art: 'stupa', x: 214, z: 108, klein: 1 },                                    // am Strassenrand der Serpentine
+      { art: 'kloster', x: 176, z: 218, dreh: -1.5708 },                              // über der Kehre, Treppe hinunter zum Hof (Fassung 1.5: schaut zur Strasse)
+      { art: 'tor', x: 191, z: 152.8, dreh: 0 }, { art: 'tor', x: 161, z: 152.8, dreh: 0 },   // die zwei engen Tore des Klosterhofs
+      { art: 'galerie', von: [-250.6, 208], bis: [-250.6, 168] },                     // Lawinengalerie
+      { art: 'basislager', x: -190, z: 178 },
+      { art: 'yaks', x: 150, z: -14 },                                               // Yaks weiden aussen an der Almwiese
+      { art: 'gipfel', x: 70, z: 470, r: 62, h: 112, y0: -22 },                       // Fassung 1.5: Felsgipfel ragen aus dem Wolkenmeer
+      { art: 'gipfel', x: 5, z: 420, r: 46, h: 86, y0: -16 },
+      { art: 'gipfel', x: 125, z: 395, r: 42, h: 76, y0: -12 },
     ],
+    // ── Fassung 1.5: was die Strecke zum Abenteuer macht (Teil 8i) ──
+    grossbau: { art: 'stupa', x: 150, z: 300, dreh: 0.3 },                            // neue Stupa auf dem Hügel über dem Kloster
+    muehlen: { von: 308, bis: 354, seite: -1 },                                       // Gebetsmühlen in der Mauer an der Felswand (rechts, Serpentine hinauf)
+    maeuerchen: [{ von: 96, bis: 292 }],                                              // Steinmäuerchen entlang der S-Kurven über die Almwiese
+    dohlen: [                                                                         // Dohlen fliegen auf, wenn das Feld kommt
+      { a: [191, 148], b: [191, 157.6], y: 24.1, n: 6, r: 22 },                       // auf dem Dachfirst des östlichen Hoftors
+      { s: [1092, 1110], d: 11.3, dy: 7.35, n: 7, r: 20 },                            // auf dem Dach der Lawinengalerie (Talseite)
+      { punkte: [[49.6, 43.55, 234.7], [50.4, 43.55, 235.4], [50.3, 43.55, 234.6], [49.7, 43.55, 254.2], [50.4, 43.55, 254.9], [50.2, 43.55, 254.3]], r: 26 },   // auf den Pfeilern der Hängebrücke
+    ],
+    wetter: {
+      boeen: { abstand: 17, dauer: 5.5, richtung: [0.8, -0.6] },                     // Schneegestöber in Böen (ab «Mittel»)
+      wolkenmeer: [{ x: 30, z: 400, y: 20, innen: 0, rand: 60, aussen: 260, kachel: 160, tempo: 0.004, ballen: 170 }],   // Wolken füllen das Becken hinter der Brücke, die Gipfel ragen heraus
+    },
+    klang: { wind: 0.032, startGlocke: 196, glocken: [176, 218, 190, 330], hoerner: true, festGlocke: 880 },   // Wind, Klosterglocke zum Start, Glocken beim Kloster, Hörner beim Fest
   },
   // ── Ägypten: Mittagssonne am Nil, durch das Tempeltor und die Säulenhalle, hinauf zu den Pyramiden, über die Dünen ──
   aegypten: {
@@ -1477,7 +1551,7 @@ class Pfad {
     const nx = lerp(this.nx[a], this.nx[b], t), nz = lerp(this.nz[a], this.nz[b], t);
     aus.x = lerp(this.x[a], this.x[b], t) + nx * d;
     aus.z = lerp(this.z[a], this.z[b], t) + nz * d;
-    aus.y = lerp(this.y[a], this.y[b], t);
+    aus.y = lerp(this.y[a], this.y[b], t) + (this.quer ? lerp(this.quer[a], this.quer[b], t) * d : 0);    // quer: Querneigung (nur Wege an ihren Enden)
     return aus;
   }
 
@@ -1558,6 +1632,7 @@ class Strecke {
 
     // Nebenwege: Abkürzungen und Umleitungen
     this.wege = (def.wege || []).map((w, i) => this.baueWeg(w, i));
+    this.wagnisWege = this.wege.filter((w) => w.art === 'wagnis');
 
     this.berechneIdeallinie();
 
@@ -1661,6 +1736,25 @@ class Strecke {
     const pts = roh.map((p, i) => [p[0], p[1], p[2] != null ? p[2] : lerp(yVon, yBis, sehne[i] / sehne[sehne.length - 1]), p[3] || w.breite]);
     pts[0][2] = yVon; pts[pts.length - 1][2] = yBis;
     const pfad = new Pfad(pts, false, 2);
+    // seit Fassung 1.5 (def.wegeAngleichen): an beiden Enden folgt die Höhe des Weges der Hauptstrasse neben ihm (bis 20 m ganz, bis 55 m fliessend),
+    // damit er an Abzweigung und Einmündung nicht über oder unter der Fahrbahn liegt (mess/ueberlappalle.js)
+    if (this.def.wegeAngleichen) {
+      for (let j = 0; j < pfad.n; j++) {
+        const ab = Math.min(j, pfad.n - 1 - j) * pfad.ds;
+        if (ab > 55) continue;
+        const p = H.projiziere(pfad.x[j], pfad.z[j], j < pfad.n / 2 ? iVon : iBis, 40), g = clamp((ab - 20) / 35, 0, 1);
+        pfad.y[j] = H.bei(H.y, p.s) * (1 - g) + pfad.y[j] * g;
+      }
+      pfad.berechneRichtungen();
+      // Querneigung: wo der Weg schräg über eine steigende Strasse läuft, neigt er sich wie sie (sonst läge eine Seite über, die andere unter ihr)
+      pfad.quer = new Float64Array(pfad.n);
+      for (let j = 0; j < pfad.n; j++) {
+        const ab = Math.min(j, pfad.n - 1 - j) * pfad.ds;
+        if (ab > 55) continue;
+        const p = H.projiziere(pfad.x[j], pfad.z[j], j < pfad.n / 2 ? iVon : iBis, 40), g = clamp((ab - 20) / 35, 0, 1);
+        pfad.quer[j] = H.steig[p.i] * (H.tx[p.i] * pfad.nx[j] + H.tz[p.i] * pfad.nz[j]) * (1 - g);
+      }
+    }
     const spanne = wegVor(von, bis, this.laenge);
     const weg = {
       idx, id: w.id, art: w.art, name: w.name || '', pfad, von, bis, iVon, iBis, spanne,
@@ -1687,6 +1781,24 @@ class Strecke {
       weg.ideal = id.o; weg.idealKr = id.kr; weg.anteil = w.anteil != null ? w.anteil : 0.5;
       weg.nameHaupt = w.nameHaupt || 'Hauptstrecke';
     }
+    // Wagnis-Abkürzung (seit Fassung 1.5): eigene Ideallinie, eine Lücke (luecke: { von: [x, z], bis: [x, z] }) und davor eine Absprungkante
+    // (kante: { laenge, hoehe, breite }). Wer zu langsam oder neben der schmalen Kante abspringt, fällt in die Lücke (40_rennen.js orte).
+    if (w.art === 'wagnis') {
+      let mitte = null;
+      if (w.luecke) {
+        const a = pfad.projiziere(w.luecke.von[0], w.luecke.von[1], -1, 0).s, b = pfad.projiziere(w.luecke.bis[0], w.luecke.bis[1], -1, 0).s;
+        const K = w.kante || { laenge: 10, hoehe: 1.5 };
+        const lu = (weg.luecke = { von: Math.min(a, b), bis: Math.max(a, b), kanteL: K.laenge, kanteH: K.hoehe, breite: K.breite || 0 });
+        // die Ideallinie führt genau über die Mitte der Kante: ab 25 m davor bis kurz nach der Lücke festgehalten, davor und danach weich
+        mitte = new Float64Array(pfad.n);
+        const a0 = lu.von - lu.kanteL - 25, b0 = lu.bis + 6;
+        for (let j = 0; j < pfad.n; j++) { const sj = j * pfad.ds; mitte[j] = clamp(Math.max((a0 - sj) / 20, (sj - b0) / 15), 0, 1); }
+      }
+      const id = this.idealWeg(pfad, mitte);
+      weg.ideal = id.o; weg.idealKr = id.kr;
+      weg.tipp = w.tipp || 'Mit vollem Tempo springen';
+      weg.vergleich = w.vergleich || null;                     // Zeit über die Strasse von der Abzweigung bis zur Einmündung (Optimierer, pro Auto)
+    }
     // Umleitung: schräge Leitwand, die den kurzen (Haupt-)Weg sperrt und auf den Nebenweg lenkt
     if (w.art === 'umleitung') {
       const sA = (weg.nase.s - CONFIG.wirkung.umleitungLaenge + this.laenge) % this.laenge;
@@ -1699,14 +1811,14 @@ class Strecke {
   }
 
   // Ideallinie eines offenen Weges (Gabelung): wie die der Hauptstrecke, an beiden Enden in der Mitte des Weges
-  idealWeg(P) {
+  idealWeg(P, frei) {      // frei: optional pro Punkt 0–1, wie weit die Linie von der Mitte weg darf (Wagnis: 0 an der Absprungkante)
     const n = P.n, o = new Float64Array(n), sicherheit = 1.7;
     for (const K of [14, 9, 6, 4, 2]) {
       for (let iter = 0; iter < 160; iter++) {
         for (let i = 3; i < n - 3; i++) {
           const a = Math.max(0, i - K), b = Math.min(n - 1, i + K);
           const mx = (P.x[a] + P.nx[a] * o[a] + P.x[b] + P.nx[b] * o[b]) / 2, mz = (P.z[a] + P.nz[a] * o[a] + P.z[b] + P.nz[b] * o[b]) / 2;
-          const lim = Math.max(0, P.hb[i] - sicherheit) * Math.min(1, i / 8, (n - 1 - i) / 8);
+          const lim = Math.max(0, P.hb[i] - sicherheit) * Math.min(1, i / 8, (n - 1 - i) / 8) * (frei ? frei[i] : 1);
           o[i] += (clamp((mx - P.x[i]) * P.nx[i] + (mz - P.z[i]) * P.nz[i], -lim, lim) - o[i]) * 0.5;
         }
       }
@@ -1779,7 +1891,7 @@ class Strecke {
   baueSlot(sd, idx) {
     const H = this.haupt;
     const slot = { idx, id: sd.id, art: sd.art, s: 0, i: 0, seite: 1, weg: -1, bahn: 0, x: 0, z: 0, y: 0 };
-    if (sd.art === 'abkuerzung' || sd.art === 'umleitung') {
+    if (sd.art === 'abkuerzung' || sd.art === 'umleitung' || sd.art === 'wagnis') {
       const weg = this.wege.find((w) => w.id === sd.weg);
       if (!weg) throw new Error('Slot ' + sd.id + ': Weg ' + sd.weg + ' fehlt');
       slot.weg = weg.idx;
@@ -1884,6 +1996,8 @@ class Rennen {
       aufStrasse: true, bodenY: o.y, streckenY: o.y, steigung: 0, absturz: false, rampeBereit: 0,
       runde: 0, rundeStart: 0, linie: false, rundenZeiten: [], zielZeit: null, rang: platz + 1, startRang: platz + 1, schlechtesterRang: platz + 1,
       falschZeit: 0, stehZeit: 0, resetSperre: 0, sicher: { pfad: 0, s: sp.s }, resets: 0, maxStehZeit: 0,
+      // Wagnis-Abkürzung: Zeit an der Abzweigung, ob das Auto über der Lücke ist, ob es abgestürzt ist, Bergung, Bilanz
+      wagnisVon: this.S.wege.map(() => -99), wagnisLuft: false, wagnisSturz: false, wagnisFehl: false, bergung: 0, wagnisGeschafft: 0, wagnisVersuche: 0, wagnisZeit: 0,
       // Baupunkte und Bauen
       bp: CONFIG.bp.start, bpVerdient: 0, bpAusgegeben: 0, ueberholt: 0, treffer: 0, trefferErzielt: 0, gebaut: 0,
       trefferZeit: -99, erkauftBis: -99, bestRang: 99, vordermann: -1, bestAbstand: Infinity, bauWahl: 0, slotWahl: 0, bauSperre: 0,
@@ -1907,14 +2021,15 @@ class Rennen {
       if (k.bot && (k.typ === 'bot' || k.zielZeit != null)) e = k.bot.steuere(this, k, dt);
       k.eingabe = e;
       if (frei) {
-        if (e.wahl) { if (k.bauWahl === e.wahl - 1 && k.typ === 'mensch') this.bauen(k, BAUWERKE[k.bauWahl].art, this.zielSlot(k)); else { k.bauWahl = e.wahl - 1; k.slotWahl = 0; } }
-        if (e.bauWechsel) { k.bauWahl = (k.bauWahl + e.bauWechsel + BAUWERKE.length) % BAUWERKE.length; k.slotWahl = 0; }
+        if (e.wahl && BAUWERKE[e.wahl - 1] && this.bauwerkDa(BAUWERKE[e.wahl - 1].art)) { if (k.bauWahl === e.wahl - 1 && k.typ === 'mensch') this.bauen(k, BAUWERKE[k.bauWahl].art, this.zielSlot(k)); else { k.bauWahl = e.wahl - 1; k.slotWahl = 0; } }
+        if (e.bauWechsel) { const n = BAUWERKE.length; do { k.bauWahl = (k.bauWahl + e.bauWechsel + n) % n; } while (!this.bauwerkDa(BAUWERKE[k.bauWahl].art)); k.slotWahl = 0; }
         if (e.slotWechsel) k.slotWahl++;
         if (e.bauen) this.bauen(k, BAUWERKE[k.bauWahl].art, this.zielSlot(k));
         if (e.bauArt) { this.bauen(k, e.bauArt, e.bauSlot); e.bauArt = null; }
         if (e.reset && k.resetSperre <= 0 && k.zielZeit == null) this.zuruecksetzen(k);
       }
-      this.fahre(k, frei ? e : LEERE_EINGABE, dt);
+      if (k.bergung > 0) { k.bergung -= dt; k.v = 0; k.schubX = k.schubZ = 0; }      // nach einem Absturz in der Lücke: wird aus der Schlucht gehoben
+      this.fahre(k, frei && k.bergung <= 0 ? e : LEERE_EINGABE, dt);
     }
     for (const k of this.karts) this.orte(k, dt, k.typ === 'fern');
     this.kollisionen();
@@ -2069,7 +2184,7 @@ class Rennen {
       const amEnde = pw.s > w.laenge - 16, amAnfang = pw.s < 16;
       if (pw.nachEnde || pw.vorAnfang || (aufHauptbahn && (amEnde || amAnfang))) {
         // zurück auf die Hauptstrecke
-        if (amEnde && w.art === 'abkuerzung') this.abkuerzungBenutzt(k, w);
+        if (amEnde && EIGENER_WEG[w.art]) this.abkuerzungBenutzt(k, w, pm.s);
         k.pfad = 0; k.mi = pm.i; k.wegHinweis[w.idx] = pw.i;
         return this.orte(k, dt, nurOrten);
       }
@@ -2096,6 +2211,7 @@ class Rennen {
       P = H; i = pm.i; t = pm.t; s = pm.s; d = pm.d; hb = H.hb[i];
       rand = d >= 0 ? S.randL[i] : S.randR[i];
       sHaupt = s;
+      for (const w of S.wagnisWege) if (rundenDiff(s, w.von, L) >= 0 && rundenDiff(k.sHaupt, w.von, L) < 0 && rundenDiff(s, w.von, L) < 20) k.wagnisVon[w.idx] = this.zeit - rundenDiff(s, w.von, L) / Math.max(k.v, 5);
       // offene Nebenwege in der Nähe
       for (const w of S.wege) {
         if (wegVor((w.von - 12 + L) % L, s, L) > w.spanne + 24) { k.wegHinweis[w.idx] = -1; continue; }
@@ -2110,6 +2226,7 @@ class Rennen {
       if (wegW && wegAussen < 0 && Math.abs(d) > hb + 0.3) {
         // Wechsel auf den Nebenweg
         k.pfad = wegW.idx + 1; k.wi = wegI;
+        if (wegW.art === 'wagnis' && !nurOrten) { k.wagnisVersuche++; k.wagnisLuft = false; k.wagnisSturz = false; k.wagnisFehl = false; this.melde('wagnisEin', k.idx, wegW.idx); }
         P = wegW.pfad; i = wegI; t = wegT; s = wegS; d = wegD; hb = P.hb[i]; rand = wegW.rand;
         // sHaupt bleibt in diesem Schritt der Stand auf der Hauptstrecke (das Auto ist noch direkt neben ihr)
       } else {
@@ -2145,7 +2262,7 @@ class Rennen {
 
     // Bodenhöhe: Strecke, feste Schanzen und eigene Rampen
     const i2 = P.idx(i + 1);
-    let bodenY = P.y[i] + (P.y[i2] - P.y[i]) * t;
+    let bodenY = P.y[i] + (P.y[i2] - P.y[i]) * t + (P.quer ? P.quer[i] * d : 0);
     let steigung = P.steig[i];
     if (k.pfad === 0) {
       for (const sch of S.schanzen) {
@@ -2176,7 +2293,33 @@ class Rennen {
         }
       }
     }
+    let luecke = false;
+    if (k.pfad > 0) {
+      const lu = S.wege[k.pfad - 1].luecke;
+      if (lu) {
+        const r = s - (lu.von - lu.kanteL);
+        // Absprungkante: eine schmale Bohlenrampe in der Mitte des Stegs. Hinauf kommt nur, wer sie von vorn mit der Wagenmitte trifft;
+        // wer seitlich von ihr abkommt, fällt auf den Steg zurück und springt nicht ab
+        if (r > 0 && s < lu.von) {
+          const mitte = !lu.breite || Math.abs(d) <= lu.breite / 2;
+          if (r < 2 && mitte) k.aufKante = true;
+          if (!mitte) k.aufKante = false;
+          if (k.aufKante) { bodenY += (lu.kanteH * r) / lu.kanteL; steigung += lu.kanteH / lu.kanteL; }
+        } else if (s <= lu.von - lu.kanteL) k.aufKante = false;
+        else if (s >= lu.von && s <= lu.bis) { luecke = true; if (!nurOrten) k.wagnisLuft = true; }              // über der Lücke: kein Boden
+        else if (s > lu.bis && k.wagnisLuft && !nurOrten) {
+          // Landeseite: wer zu tief ankommt, prallt an die Kante und stürzt ab; sonst landet er
+          if (k.luft && k.y < bodenY - CONFIG.wagnis.kante) { k.absturz = true; k.wagnisSturz = true; }
+          else if (!k.luft) {                                                                 // drüben gelandet: Schub aus der Landung, die Zuschauer jubeln
+            k.wagnisLuft = false;
+            if (!k.wagnisSturz) { this.gibBoost(k, CONFIG.wagnis.landeSchub * k.w.rampe, CONFIG.boostfeld.staerke); this.melde('wagnisLandung', k.idx, k.pfad - 1); }
+          }
+        }
+        if (s < lu.von - lu.kanteL - 5) k.wagnisLuft = false;
+      }
+    }
     k.streckenY = bodenY; k.steigung = steigung;
+    if (luecke) { bodenY = -999; if (!nurOrten && k.y < k.streckenY - 1.2) k.wagnisSturz = true; }
     if (k.absturz) bodenY = -999;
     k.bodenY = bodenY;
     if (nurOrten) return;
@@ -2210,6 +2353,9 @@ class Rennen {
     const vx = Math.cos(k.richtung) * k.v, vz = Math.sin(k.richtung) * k.v;
     const vn = vx * nx + vz * nz;
     if (vn >= 0) return;                       // bewegt sich schon von der Wand weg
+    // Wagnis: das Geländer am Steg ist rau (Fels, Bohlen); jede neue Berührung kostet zusätzlich Tempo (× Bande), danach reicht es oft nicht mehr zum Sprung
+    const wg = k.pfad > 0 ? this.S.wege[k.pfad - 1] : null;
+    if (wg && wg.art === 'wagnis' && !(k.wandZeit > 0) && k.v > 0) k.v *= Math.max(0.3, 1 - CONFIG.wagnis.wand * k.w.bande);
     const tempo = Math.abs(k.v);
     const aufprall = clamp(-vn / Math.max(tempo, 1), 0, 1);     // 0 = streifen, 1 = frontal
     k.wandZeit = 0.25;
@@ -2282,21 +2428,27 @@ class Rennen {
     k.falschZeit = richtig < -0.3 && Math.abs(k.v) > 2 ? k.falschZeit + dt : 0;
     // Stillstand
     const willFahren = k.typ === 'bot' || k.eingabe.gas > 0 || k.zielZeit != null;
-    if (Math.abs(k.v) < 1.5 && k.zielZeit == null) {
+    if (Math.abs(k.v) < 1.5 && k.zielZeit == null && !(k.bergung > 0)) {      // die Bergung nach einem Wagnis-Absturz zählt nicht (das Auto wird gehoben)
       k.stehZeit += dt;
       if (k.stehZeit > k.maxStehZeit) k.maxStehZeit = k.stehZeit;
     } else k.stehZeit = 0;
     const steckt = k.stehZeit > R.resetNachStillstand && willFahren;
-    const gefallen = k.y < k.streckenY - R.resetTiefe;
+    const gefallen = k.y < k.streckenY - (k.wagnisSturz ? CONFIG.wagnis.tiefe : R.resetTiefe);     // in die Schlucht des Wagnisses fällt man tiefer
     const verirrt = k.typ === 'bot' && k.falschZeit > 2.5;
     if (steckt || gefallen || verirrt) this.zuruecksetzen(k);
   }
 
   zuruecksetzen(k) {
     const S = this.S, L = this.L;
-    let P, s;
-    if (k.sicher.pfad > 0) { P = S.wege[k.sicher.pfad - 1].pfad; s = clamp(k.sicher.s - 2, 0, P.laenge - 0.5); }
+    let P, s, bergung = 0;
+    const wg = k.pfad > 0 ? S.wege[k.pfad - 1] : null;
+    if (wg && wg.luecke && k.wagnisSturz) {
+      // in die Lücke des Wagnisses gestürzt: auf der anderen Seite bergen (nie zurück vor die Lücke, sonst fiele man wieder hinein)
+      P = wg.pfad; s = Math.min(P.laenge - 0.5, wg.luecke.bis + 4); k.sicher.pfad = k.pfad; k.sicher.s = s; bergung = CONFIG.wagnis.bergung; k.wagnisFehl = true;
+      this.melde('wagnisSturz', k.idx, wg.idx);
+    } else if (k.sicher.pfad > 0) { P = S.wege[k.sicher.pfad - 1].pfad; s = clamp(k.sicher.s - 2, 0, P.laenge - 0.5); }
     else { P = S.haupt; s = (k.sicher.s - 2 + L) % L; }
+    k.wagnisLuft = false; k.wagnisSturz = false; k.bergung = bergung;
     const o = P.ort(s, 0, {});
     const i = Math.min(P.n - 1, Math.floor(s / P.ds));
     k.x = o.x; k.z = o.z; k.y = o.y; k.vy = 0; k.luft = false; k.v = 0;
@@ -2391,24 +2543,45 @@ class Rennen {
     else { bw.benutzt = true; if (this.netz) this.netz.benutzt(k.idx, bw.id); }
   }
 
-  abkuerzungBenutzt(k, w) {
+  abkuerzungBenutzt(k, w, sAus) {
     for (const bw of this.bauwerke) {
-      if (bw.art === 'abkuerzung' && bw.besitzer === k.idx && this.S.slots[bw.slot].weg === w.idx && !bw.benutzt) {
-        this.melde('abkuerzung', k.idx, bw.id);
+      if (EIGENER_WEG[bw.art] && bw.besitzer === k.idx && this.S.slots[bw.slot].weg === w.idx && !bw.benutzt) {
+        if (bw.art === 'abkuerzung') this.melde('abkuerzung', k.idx, bw.id);
         if (k.typ !== 'fern' || this.schiri) this.benutzt(k, bw);
       }
     }
+    if (w.art === 'wagnis' && k.typ !== 'fern') this.wagnisBilanz(k, w, sAus);
+  }
+
+  // Wagnis ausgewertet: Zeit von der Abzweigung bis zur Einmündung gegen die feste Vergleichszeit über die Strasse (Optimierer, gleiches Auto).
+  // a = gewonnene Sekunden (negativ: verloren), b = geschafft (ohne Absturz)
+  wagnisBilanz(k, w, sAus) {
+    const L = this.L, t0 = k.wagnisVon[w.idx];
+    if (t0 < 0) return;
+    k.wagnisVon[w.idx] = -99;
+    const rest = sAus != null ? rundenDiff(w.bis, sAus, L) : 0;                 // die Einmündung liegt noch so weit voraus (+) oder schon hinter uns (−)
+    const t = this.zeit - t0 + rest / Math.max(k.v, 5);
+    const ref = w.vergleich ? (w.vergleich[k.fahrzeug] || w.vergleich.sport) : null;
+    const geschafft = !k.wagnisFehl;
+    if (geschafft) k.wagnisGeschafft++;
+    k.wagnisFehl = false;
+    k.wagnisZeit = t;
+    this.melde('wagnis', k.idx, ref ? +(ref - t).toFixed(2) : null, geschafft);
   }
 
   // Darf das Fahrzeug diesen Nebenweg befahren?
   wegOffen(k, w) {
     if (w.art === 'umleitung' || w.art === 'gabelung') return true;      // Gabelungen sind immer für alle offen
     if (k.pfad === w.idx + 1) return true;
+    if (w.art === 'wagnis' && CONFIG.wagnis.zwang != null) return !!CONFIG.wagnis.zwang;      // nur für Messungen
     for (const bw of this.bauwerke) {
-      if (bw.art === 'abkuerzung' && bw.besitzer === k.idx && bw.fertig && !bw.benutzt && this.S.slots[bw.slot].weg === w.idx) return true;
+      if (EIGENER_WEG[bw.art] && bw.besitzer === k.idx && bw.fertig && !bw.benutzt && this.S.slots[bw.slot].weg === w.idx) return true;
     }
     return false;
   }
+
+  // Gibt es dieses Bauwerk auf der Strecke? «Wagnis» nur, wo eine Wagnis-Abkürzung liegt
+  bauwerkDa(art) { return art !== 'wagnis' || this.S.wagnisWege.length > 0; }
 
   // ── Regeln (nur der Schiedsrichter): Rangliste, Runden, Baupunkte, Lebensdauer der Bauwerke ──
   ordne() {
@@ -2465,7 +2638,7 @@ class Rennen {
     // Überholen: +BP, sobald man klar vorbei ist (mit Abstand und Pause gegen Hin-und-her-Zählen)
     if (this.phase === 'rennen') {
       // Wer gerade seine Abkürzung fährt, hat sich die Plätze erkauft: dafür gibt es keine BP
-      for (const k of K) if (k.pfad > 0 && this.S.wege[k.pfad - 1].art === 'abkuerzung') k.erkauftBis = this.zeit + B.erkauftZeit;
+      for (const k of K) if (k.pfad > 0 && EIGENER_WEG[this.S.wege[k.pfad - 1].art]) k.erkauftBis = this.zeit + B.erkauftZeit;
       // Bestwert des Rangs: Lohn gibt es nur für neu gewonnene Plätze, nicht fürs Zurückholen eben verlorener. Der Bestwert «verjährt» langsam.
       for (const k of K) {
         if (k.bestRang > 90) k.bestRang = k.rang;
@@ -2515,7 +2688,7 @@ class Rennen {
       let weg = this.zeit >= bw.tEnde;
       if (bw.eigen) {
         const b = K[bw.besitzer];
-        if (b.strecke > bw.verfall || b.zielZeit != null) weg = weg || !(bw.art === 'abkuerzung' && b.pfad === this.S.slots[bw.slot].weg + 1);
+        if (b.strecke > bw.verfall || b.zielZeit != null) weg = weg || !(EIGENER_WEG[bw.art] && b.pfad === this.S.slots[bw.slot].weg + 1);
       } else if (bw.fertig) {
         for (let a = 0; a < n; a++) {
           if (bw.offen & (1 << a)) { if (K[a].strecke > bw.zielStrecke[a] || K[a].zielZeit != null) bw.offen &= ~(1 << a); }
@@ -2603,7 +2776,7 @@ class Rennen {
       if (eigen) {
         const vor = wegVor(k.sHaupt, sl.s, L);
         if (vor < B.minVorlaufEigen * Math.max(k.v, 16) + 4 || vor > L * 0.85) continue;
-        if (k.pfad > 0 && art === 'abkuerzung' && S.slots[sl.idx].weg === k.pfad - 1) continue;
+        if (k.pfad > 0 && EIGENER_WEG[art] && S.slots[sl.idx].weg === k.pfad - 1) continue;
         liste.push({ slot: sl.idx, wert: vor });
       } else {
         let ok = true, erreicht = false;
@@ -2641,7 +2814,8 @@ class Rennen {
       const preis = this.preis(k, b.art);
       let grund = '';
       const slots = this.gueltigeSlots(k, b.art);
-      if (k.rang === 1) grund = 'Führender';
+      if (!this.bauwerkDa(b.art)) grund = 'keins';
+      else if (k.rang === 1) grund = 'Führender';
       else if (k.bp < preis) grund = 'zu wenig BP';
       else if (!slots.length) grund = 'kein Slot';
       else if (k.bauSperre > 0) grund = 'Pause';
@@ -2670,7 +2844,7 @@ class Rennen {
         if (vor < reichweite) { bw.offen |= 1 << a.idx; bw.zielStrecke[a.idx] = a.strecke + vor + bw.laenge + 12; }
       }
     } else {
-      bw.verfall = k.strecke + wegVor(k.sHaupt, bw.s, this.L) + (art === 'abkuerzung' ? 45 : 30);
+      bw.verfall = k.strecke + wegVor(k.sHaupt, bw.s, this.L) + (EIGENER_WEG[art] ? 45 : 30);
     }
     this.bauwerke.push(bw);
     this.melde('bau', k.idx, bw.id);
@@ -2905,6 +3079,7 @@ class Bot {
   routenPunkt(R, k, voraus, versatz, aus) {
     const S = R.S, H = S.haupt, L = S.laenge;
     let sm, seite = 0, seiteW = 0;
+    this.punktWeg = null;
     if (k.pfad > 0) {
       const w = S.wege[k.pfad - 1];
       const sz = k.s + voraus;
@@ -2959,8 +3134,18 @@ class Bot {
 
   // Punkt auf einem Nebenweg: auf Gabelungs-Wegen der Ideallinie entlang, sonst nahe der Mitte
   wegPunkt(w, sz, versatz, aus) {
+    this.punktWeg = w;                     // der Punkt liegt auf diesem Weg (für den Belag in der Tempo-Planung)
     const lim = Math.max(0, w.pfad.bei(w.pfad.hb, sz) - 1.6);
     if (!w.ideal) { w.pfad.ort(sz, clamp(versatz * 0.4, -lim, lim), aus); return w.pfad.bei(w.pfad.kr, sz); }
+    if (w.art === 'wagnis') {
+      // Wagnis: vor der Absprungkante zielt der Bot auf ihre Mitte, nur mit seiner Ungenauigkeit dieser Durchfahrt (wagnisZiel);
+      // weiter weg zählt die ganze eigene Ungenauigkeit. Für Messungen ein fester Versatz (CONFIG.wagnis.fehler)
+      const fw = CONFIG.wagnis.fehler, extra = fw && fw.art === 'linie' ? fw.wert : 0, lw = w.pfad.bei(w.pfad.hb, sz) + w.rand - 0.2;
+      const lu = w.luecke, f = lu ? clamp((sz - (lu.von - lu.kanteL - 45)) / 20, 0, 1) * clamp((lu.bis + 20 - sz) / 10, 0, 1) : 0;
+      const v = versatz * (1 - f) + (this.wagnisZiel || 0) * f;
+      w.pfad.ort(sz, clamp(w.pfad.bei(w.ideal, sz) + v + extra, -lw, lw), aus);
+      return w.pfad.bei(w.idealKr, sz);
+    }
     w.pfad.ort(sz, clamp(w.pfad.bei(w.ideal, sz) + versatz * 0.4, -lim, lim), aus);
     return w.pfad.bei(w.idealKr, sz);
   }
@@ -3017,7 +3202,7 @@ class Bot {
     if (vorne !== null) p += vorne ? -G.folgen : G.folgen;
     // Hindernis auf dem ersten Weg (zwischen Abzweigung und Einmündung), das er gesehen hat: lieber der zweite Weg
     for (const bw of R.bauwerke) {
-      if (bw.eigen || bw.art === 'rampe' || bw.art === 'abkuerzung' || !(bw.betroffen & (1 << k.idx))) continue;
+      if (bw.eigen || bw.art === 'rampe' || EIGENER_WEG[bw.art] || !(bw.betroffen & (1 << k.idx))) continue;
       if (S.imBereich(bw.s, w.von, w.bis) && R.zufall() < this.p.sehen) { p += G.sehen; break; }
     }
     return R.zufall() < clamp(p, 0.08, 0.92);
@@ -3047,9 +3232,10 @@ class Bot {
       // Nie mehr in eine Einfahrt lenken, die schon hinter ihm liegt (seit Fassung 1.4 alle Bots, vorher nur «Ultra»): Wer von einer kurzen
       // Umleitung zurückkommt, ist sonst noch keine 70 m nach der Einfahrt, will wieder hinein und fährt einen Kreis (bis 7 s verloren)
       if (bis < 0 && vorher !== w.idx) continue;
+      if (w.art === 'wagnis' && CONFIG.wagnis.zwang) { this.weg = w.idx; continue; }               // nur für Messungen: jeder nimmt das Wagnis
       for (const bw of R.bauwerke) {
         if (bw.weg || R.S.slots[bw.slot].weg !== w.idx) continue;
-        if (bw.art === 'abkuerzung' && bw.besitzer === k.idx && !bw.benutzt) this.weg = w.idx;       // eigene Abkürzung
+        if (EIGENER_WEG[bw.art] && bw.besitzer === k.idx && !bw.benutzt) this.weg = w.idx;       // eigene Abkürzung oder eigenes Wagnis
         if (bw.art === 'umleitung' && (bw.betroffen & (1 << k.idx))) this.weg = w.idx;              // Umleitung gilt für mich
       }
     }
@@ -3197,6 +3383,11 @@ class Bot {
     }
     this.ausweich += (clamp(seit, -3.4, 3.4) - this.ausweich) * Math.min(1, 3.5 * dt);
     const versatz = this.versatz + this.rausch + this.ausweich;
+    // Wagnis: bei jeder Durchfahrt zielt der Bot etwas neben die Mitte der Absprungkante (Profis wenig, Anfänger viel)
+    if (k.pfad > 0 && R.S.wege[k.pfad - 1].art === 'wagnis' && this.wagnisNr !== k.wagnisVersuche) {
+      this.wagnisNr = k.wagnisVersuche;
+      this.wagnisZiel = (z() + z() - 1) * (this.p.wagnisStreu || 0);
+    }
 
     // Lenken: auf einen Punkt voraus zielen
     const Lh = clamp(k.v * CONFIG.bots.vorausZeit, 8, 20) * (this.frei ? CONFIG.bots.vorausHindernis : 1);
@@ -3217,7 +3408,8 @@ class Bot {
     for (const dist of BOT_VORAUS) {
       const kr = Math.abs(this.routenPunkt(R, k, dist, versatz, this.o));
       if (kr < 1e-4) continue;
-      const bl = CONFIG.belag[R.S.belagArt[Math.floor((((k.s + dist) % R.S.laenge) + R.S.laenge) % R.S.laenge / R.S.haupt.ds) % R.S.haupt.n]];      // Belag dort vorn
+      // Belag dort vorn; liegt der Punkt auf einem vereisten Weg (seit Fassung 1.5: Eisrinne am Himalaya), rechnet der Bot mit Eis
+      const bl = this.punktWeg && this.punktWeg.belag === 'eis' ? CONFIG.belag.eis : CONFIG.belag[R.S.belagArt[Math.floor((((k.s + dist) % R.S.laenge) + R.S.laenge) % R.S.laenge / R.S.haupt.ds) % R.S.haupt.n]];      // Belag dort vorn
       const l1 = lr1 * (bl ? bl.lenk : 1), l2 = lr2 * (bl ? bl.lenk : 1);
       const vKurve = (c * l1) / (kr + (c * (l1 - l2)) / F.vmax);
       const vJetzt = Math.sqrt(vKurve * vKurve + 2 * (this.p.bremsen || 22) * Math.max(0, dist - 4));      // bremsen: mit so viel Verzögerung rechnet der Bot (später Bremspunkt = höherer Wert)
@@ -3240,9 +3432,22 @@ class Bot {
           && !k.luft && k.aufStrasse && !k.driftGesperrt && e.lenk * krNah > 0 && Math.abs(e.lenk) > 0.3) this.driftAn = true;
     } else {
       if (driftAnteil < D.lenkMitte - D.lenkBereich - 0.12) this.driftAusUhr += dt; else this.driftAusUhr = 0;
-      this.driftAn = !(this.driftAusUhr > 0.14 || krNah * k.drift < 0.004);
+      let aus = this.driftAusUhr > 0.14 || krNah * k.drift < 0.004;
+      // wie ein guter Spieler, der auf die blauen Funken wartet: knapp vor dem Mini-Turbo den Drift noch halten (pro Strecke, CONFIG «turboHalten»)
+      const halten = this.p.turboHalten || 0;
+      if (aus && halten > 0 && k.driftStufe === 0 && !k.luft && k.driftZeit >= D.stufe1 * k.w.driftLaden - halten && this.driftAusUhr < 0.5) aus = false;
+      this.driftAn = !aus;
     }
     e.drift = this.driftAn;
+
+    // nur für Messungen (tools/wagnistest.js): eingebauter Fahrfehler auf dem Wagnisweg
+    const fw = CONFIG.wagnis.fehler;
+    if (fw && k.pfad > 0 && R.S.wege[k.pfad - 1].art === 'wagnis') {
+      const w = R.S.wege[k.pfad - 1], vor = w.luecke ? w.luecke.von - k.s : 99;
+      if (fw.art === 'tempo' && vor > 0 && vor < 60) { const vg = fw.wert * CONFIG.fahren.vmax * k.w.vmax; if (k.v > vg) { e.gas = 0; e.bremse = k.v > vg + 0.5 ? 1 : 0; } else e.gas = k.v < vg - 0.3 ? 1 : 0; }
+      if (fw.art === 'spaet') { const q = this.lenkSpur || (this.lenkSpur = []); q.push(e.lenk); const n = Math.round(fw.wert / SCHRITT); while (q.length > n + 1) q.shift(); e.lenk = q[0]; }
+      if (fw.art === 'wand' && vor > 14 && vor < 30) e.lenk = (fw.wert || 1) > 0 ? 1 : -1;      // in der Kurve vor der Rampe nach aussen ans Geländer
+    } else if (this.lenkSpur) this.lenkSpur = null;
 
     this.denkeBau(R, k, dt);
     return e;
@@ -3280,6 +3485,12 @@ class Bot {
     // Die Stärke des eigenen Autos zählt mit: Geländewagen lieben Abkürzungen, Rallye-Autos Rampen, Sportwagen meiden Kies
     pruefe('abkuerzung', 9 + clamp((1 - k.w.gelaende) * 6, -3.5, 3), 300);      // lohnt sich am meisten: spart rund 2 s
     pruefe('rampe', 4.2 + clamp((k.w.rampe - 1) * 7, -2, 3.5), 240);
+    // Wagnis: je nach Stufe (p.wagnis), Lage (wer weiter hinten liegt, wagt mehr), Auto (starke Rampen ja, schwache Bande nein) und danach,
+    // ob es ihm in diesem Rennen schon misslungen ist. Ob er es schafft, entscheidet seine Fahrt, nicht ein Würfel.
+    if (R.bauwerkDa('wagnis') && this.p.wagnis) {
+      const lust = this.p.wagnis * (1 + 0.15 * Math.min(vorne, 4)) * (k.wagnisVersuche > k.wagnisGeschafft ? 0.4 : 1) * clamp(1 + (k.w.rampe - 1) * 1.5 - (k.w.bande - 1) * 0.8, 0.5, 1.4);
+      if (z() < lust) pruefe('wagnis', 10.5, 320);
+    }
     // Hindernisse für die anderen. «Ultra» baut sie nur selten (p.hindernisse) und spart lieber für Abkürzung und Rampe.
     const hind = this.p.hindernisse, gegen = (art, wert) => { if (hind == null || z() < hind) pruefe(art, wert, 0); };
     gegen('umleitung', 4.4 + m * 0.7);
@@ -3620,6 +3831,7 @@ const Grafik = {
     if (this.welt) { this.szene.remove(this.welt); this.welt.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     for (const id in this.bauObjekte) this.entferneBauwerk(+id);
     this.strecke = S;
+    Abenteuer.leeren();                                                            // Baustelle, Regungen, Wetter der neuen Strecke (Teil 8i)
     const W = (this.welt = new THREE.Group());
     this.szene.add(W);
     const def = S.def, H = S.haupt, F = Geo.farbe;
@@ -3645,7 +3857,16 @@ const Grafik = {
     const stuetzen = [];
     for (let i = 0; i < H.n; i += 3) stuetzen.push([H.x[i], H.z[i], H.y[i], H.hb[i] + Math.max(S.randL[i], S.randR[i]), S.bruecke[i]]);
     for (const w of S.wege) if (w.belag !== 'holz') for (let i = 0; i < w.pfad.n; i += 2) stuetzen.push([w.pfad.x[i], w.pfad.z[i], w.pfad.y[i], w.pfad.hb[i] + w.rand, 0]);
+    // Fassung 1.5: unter einem Holzsteg (Wagnis) bleibt das Gelände unter dem Steg, auch zwischen den Rasterpunkten (bis 10 m daneben ansteigend)
+    const stege = [];
+    for (const w of S.wege) if (w.belag === 'holz') for (let i = 0; i < w.pfad.n; i++) stege.push([w.pfad.x[i], w.pfad.z[i], w.pfad.y[i], w.pfad.hb[i] + w.rand]);
+    const unterSteg = (x, z, y) => { for (const p of stege) { const d = Math.hypot(x - p[0], z - p[1]) - p[3]; if (d < 10) y = Math.min(y, p[2] - 0.8 + Math.max(0, d) * 0.35); } return y; };
     const hoehe = (x, z) => {
+      const r = hoehe0(x, z);
+      if (stege.length) r.y = unterSteg(x, z, r.y);
+      return r;
+    };
+    const hoehe0 = (x, z) => {
       let sw = 0, sh = 0, dMin = 1e9, yNah = 0;
       for (const p of stuetzen) {
         if (p[4]) continue;
@@ -3663,7 +3884,11 @@ const Grafik = {
       for (const g of def.gelaende || []) { const q = ((x - g[0]) * (x - g[0]) + (z - g[1]) * (z - g[1])) / (2 * g[3] * g[3]); if (q < 6) extra += g[2] * Math.exp(-q); }
       const fern = clamp((dMin - 70) / 150, 0, 1);
       extra += fern * (16 + 14 * Math.sin(x * 0.012 + 2) * Math.cos(z * 0.014)) * (def.fern == null ? 1 : def.fern);
-      return { y: h - 0.45 + f * extra, d: dMin };
+      let y = h - 0.45 + f * extra;
+      // Fassung 1.5 (def.randHang = [Breite, Steigung]): nahe der Strasse steigt das Gelände nur sanft an. Das Raster hat 9 m Maschen;
+      // stand eine Masche neben der Strasse hoch am Hang (zwischen zwei Serpentinen), ragte ihre schräge Fläche über den Seitenstreifen.
+      if (def.randHang && dMin < 2 + def.randHang[0]) y = Math.min(y, yNah - 0.45 + (dMin - 2) * def.randHang[1]);
+      return { y, d: dMin };
     };
     this.hoehe = hoehe;
 
@@ -3677,11 +3902,29 @@ const Grafik = {
       raster.push([x, h.y, -z, h.d]);
     }
     const B = def.boden || {};
-    this.baueBoden(W, raster, nx, nz, zelle, B);
+    // Fassung 1.5 (def.feinBoden): ragt das grobe Raster irgendwo über eine Fahrbahn oder ihren Seitenstreifen (zwei Strassen übereinander am Hang),
+    // werden diese Maschen fein unterteilt (Teil 8e, baueBoden); ragt es deutlich (mehr als 0,3 m), auch ihre Nachbarn.
+    let fein = null;
+    if (def.feinBoden) {
+      const N = nx + 1, x0 = g.x0 - aussen, z0 = g.z0 - aussen, stark = [];
+      fein = new Uint8Array(nx * nz);
+      for (const q of pfade) {
+        const P = q.P;
+        for (let i = 0; i < P.n; i++) for (const sd of [1, -1]) for (let d = 0, dE = P.hb[i] + q.rand(i, sd); d <= dE + 0.01; d += 1) {
+          const x = P.x[i] + P.nx[i] * sd * d, z = P.z[i] + P.nz[i] * sd * d, fx = (x - x0) / zelle, fz = (z - z0) / zelle, ci = Math.floor(fx), cj = Math.floor(fz);
+          if (ci < 0 || cj < 0 || ci >= nx || cj >= nz) continue;
+          const u = fx - ci, v = fz - cj, hA = raster[cj * N + ci][1], hB = raster[cj * N + ci + 1][1], hC = raster[(cj + 1) * N + ci + 1][1], hD = raster[(cj + 1) * N + ci][1];
+          const yGrob = u >= v ? hA + u * (hB - hA) + v * (hC - hB) : hA + v * (hD - hA) + u * (hC - hD), yBahn = P.y[i] + (P.quer ? P.quer[i] * sd * d : 0);
+          if (yGrob > yBahn - 0.1) { fein[cj * nx + ci] = 1; if (yGrob > yBahn + 0.3) stark.push(cj * nx + ci); }
+        }
+      }
+      for (const k of stark) { const i = k % nx, j = (k - i) / nx; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (i + a >= 0 && j + b >= 0 && i + a < nx && j + b < nz) fein[(j + b) * nx + i + a] = 1; }
+    }
+    this.baueBoden(W, raster, nx, nz, zelle, B, fein, hoehe);
     yield 0.3;
 
     // 2. und 3. Fahrbahn, Randsteine, Markierungen, Leitplanken, Nebenwege (siehe Teil 8e)
-    const pt = (P, i, d, dy) => [P.x[i] + P.nx[i] * d, P.y[i] + dy, -(P.z[i] + P.nz[i] * d)];
+    const pt = (P, i, d, dy) => [P.x[i] + P.nx[i] * d, P.y[i] + dy + (P.quer ? P.quer[i] * d : 0), -(P.z[i] + P.nz[i] * d)];
     this.baueBahn(S, W, pfade, imKorridor, hoehe);
     Boostfelder.baue(this, S, W);
     yield 0.4;
@@ -3746,14 +3989,16 @@ const Grafik = {
       const w = (q / 26) * TAU + zuf() * 0.2, r = rad + zuf() * 160, h = 70 + zuf() * 110;
       deko.zyl(mx + Math.cos(w) * r, h / 2 - 12, -(mz + Math.sin(w) * r), 95 + zuf() * 70, 0, h, 6, F(q % 3 ? 0x7f8f9c : 0x93a0a8), null, zuf() * 3);
     }
+    Abenteuer.baue(this, S, W, bk, deko);                                          // wachsende Baustelle, Szenen und Regungen (Teil 8i)
     W.add(deko.netz(this.mat, true));
     bk.fertig(W);
     yield 0.8;
     Leben.baue(this, S, W, bk);                                                         // Gras, Blumen, Vögel (Teil 7d)
+    Abenteuer.nachLeben();
 
     // 6. Slot-Schilder am Streckenrand
     const schild = new Geo();
-    const sf = { rampe: 0x3fb54a, abkuerzung: 0xff7a1a, hindernis: 0xe0362c, umleitung: 0x8d55d9 };
+    const sf = { rampe: 0x3fb54a, abkuerzung: 0xff7a1a, hindernis: 0xe0362c, umleitung: 0x8d55d9, wagnis: 0x17181a };
     for (const sl of S.slots) {
       const i = sl.i, s = sl.art === 'hindernis' ? -sl.seite : sl.seite, r = s > 0 ? S.randL[i] : S.randR[i];
       const o = pt(H, i, s * (H.hb[i] + Math.min(r, 1.2)), 0), dreh = Math.atan2(H.tz[i], H.tx[i]);
@@ -4452,7 +4697,8 @@ Object.assign(Grafik, {
     for (const k of R.karts) {
       const o = this.kartObjekte[k.idx];
       if (!o) continue;
-      const x = lerp(k.px, k.x, alpha), z = lerp(k.pz, k.z, alpha), y = lerp(k.py, k.y, alpha);
+      const hub = k.bergung > 0 ? CONFIG.wagnis.hub * Math.pow(clamp(k.bergung / CONFIG.wagnis.bergung, 0, 1), 1.5) : 0;   // Wagnis-Absturz: aus der Schlucht heben
+      const x = lerp(k.px, k.x, alpha), z = lerp(k.pz, k.z, alpha), y = lerp(k.py, k.y, alpha) - hub;
       const blick = k.pblick + winkelDiff(k.blick, k.pblick) * alpha;
       k.sx = x; k.sy = y; k.sz = z; k.sblick = blick;           // dargestellte Position (für Kamera und Anzeige)
       k.sv = lerp(k.pv != null ? k.pv : k.v, k.v, alpha);       // dargestelltes Tempo und Fahrtrichtung (Federung und Kamera)
@@ -4634,14 +4880,17 @@ Object.assign(Grafik, {
       g.quad(e(RA.laenge, -hb, 0), e(RA.laenge, hb, 0), e(RA.laenge, hb, RA.hoehe), e(RA.laenge, -hb, RA.hoehe), F(0x55595f));
       fuege(g);
       lampe = [0, RA.hoehe + 0.8, 0];
-    } else if (bw.art === 'abkuerzung') {
-      // grünes Tor an der Einfahrt der Abkürzung
+    } else if (bw.art === 'abkuerzung' || bw.art === 'wagnis') {
+      // grünes Tor an der Einfahrt der Abkürzung (beim Wagnis ein rot-schwarz gestreifter Balken)
       const g = new Geo(), w = S.wege[sl.weg], P = w.pfad, j = Math.min(P.n - 1, w.nase.j + 3), f = F(FARBEN[R.karts[bw.besitzer].farbe % FARBEN.length].hex);
       const hb = P.hb[j] + w.rand;
       const a = lok(P.x[j] + P.nx[j] * hb, P.y[j], P.z[j] + P.nz[j] * hb), b = lok(P.x[j] - P.nx[j] * hb, P.y[j], P.z[j] - P.nz[j] * hb);
       const wi = Math.atan2(P.nz[j], P.nx[j]);
       g.box(a[0], a[1] + 2.4, a[2], 0.4, 4.8, 0.4, f); g.box(b[0], b[1] + 2.4, b[2], 0.4, 4.8, 0.4, f);
-      g.box((a[0] + b[0]) / 2, a[1] + 4.9, (a[2] + b[2]) / 2, hb * 2 + 0.4, 0.9, 0.3, F(0x3fb54a), wi);
+      if (bw.art === 'wagnis') for (let q = 0; q < 6; q++) {
+        const t0 = (q + 0.5) / 6 - 0.5;
+        g.box((a[0] + b[0]) / 2 + (a[0] - b[0]) * t0, a[1] + 4.9, (a[2] + b[2]) / 2 + (a[2] - b[2]) * t0, (hb * 2 + 0.4) / 6, 0.9, 0.3, F(q % 2 ? 0x17181a : 0xd0231a), wi);
+      } else g.box((a[0] + b[0]) / 2, a[1] + 4.9, (a[2] + b[2]) / 2, hb * 2 + 0.4, 0.9, 0.3, F(0x3fb54a), wi);
       fuege(g);
       lampe = [(a[0] + b[0]) / 2, a[1] + 5.9, (a[2] + b[2]) / 2];
     }
@@ -4740,6 +4989,8 @@ Object.assign(Grafik, {
       this.delle(ko, k, w, e.b * 1.2); if (o2) this.delle(o2, k2, w + Math.PI, e.b * 1.2);
     }
     if (e.typ === 'landung' && k) for (let q = 0; q < 7; q++) Dunst.neu(k.x + (Math.random() - 0.5) * 2, k.y + 0.2, k.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5, 0.8, (Math.random() - 0.5) * 5, 1.0, 0.7, this.staubFarbe || 0xb9a886, 0.3, 2.2, 0);
+    Abenteuer.ereignis(e);                                                              // z. B. die Startglocke schwingt (Teil 8i)
+    if (e.typ === 'wagnisLandung') Leben.jubeln(e.a);                                   // Zuschauer an der Lücke des Wagnisses jubeln
     if (e.typ === 'landung' && k) Teilchen.wolke(k.x, k.y + 0.2, k.z, 10, 4 + e.a * 0.2, 0xc9b48a, 0.5, 0.5, 4);
     else if (e.typ === 'wand' && k) Teilchen.wolke(k.x, k.y + 0.5, k.z, 8, 6, 0xffd98a, 0.16, 0.3, 12);
     else if (e.typ === 'turbo' && k) Teilchen.wolke(k.x, k.y + 0.4, k.z, 12, 7, e.a === 2 ? 0xff8a1a : 0x4db8ff, 0.2, 0.35, 6);
@@ -5889,6 +6140,10 @@ const Ton = {
       case 'letzte': [659, 784, 988, 1319].forEach((f, i) => this.ton(f, 0.16, 'square', 0.15, 0, i * 0.09)); this.ton(1319, 0.5, 'triangle', 0.14, 0, 0.4); break;      // letzte Runde
       case 'ziel': [523, 659, 784, 1047].forEach((f, i) => this.ton(f, 0.24, 'square', 0.16, 0, i * 0.13)); this.ton(1568, 0.7, 'triangle', 0.12, 0, 0.55); break;
       case 'reset': this.ton(300, 0.3, 'sine', 0.2, 900); break;
+      // Wagnis: knarrendes Holz beim Auffahren auf den Steg, Fanfare beim Gelingen, fallender Ton beim Verpatzen
+      case 'knarren': this.ton(95, 0.32, 'sawtooth', 0.09, 70); this.ton(140, 0.22, 'sawtooth', 0.07, 105, 0.18); this.krach(0.35, 0.08, 700, 0.05); break;
+      case 'wagnisJa': [587, 740, 880, 1175].forEach((f, i) => this.ton(f, 0.18, 'square', 0.15, 0, i * 0.09)); this.ton(1480, 0.5, 'triangle', 0.13, 0, 0.36); break;
+      case 'wagnisNein': this.ton(440, 0.7, 'sawtooth', 0.14, 110); this.krach(0.5, 0.25, 300, 0.45); break;
     }
   },
 
@@ -6182,30 +6437,160 @@ Object.assign(Grafik, {
   belagRau(k) { const b = CONFIG.belag[k.belag]; return 0.003 * (b && k.aufStrasse ? b.ruettel : 1); },
 
   // Boden: weiche Formen statt Dreiecksflächen, Farbe je nach Nähe zur Strecke und Steilheit
-  baueBoden(W, raster, nx, nz, zelle, B) {
+  // fein (Fassung 1.5, nur mit def.feinBoden): Maschen, die über eine Fahrbahn ragen würden, werden fein unterteilt (siehe Grafik.weltSchritte)
+  baueBoden(W, raster, nx, nz, zelle, B, fein, hoehe) {
     const F = Geo.farbe, f = new Form(), fGras = F(B.gras || 0x8a9a4c), fKies = F(B.kies || 0xb9a886), fFels = F(B.fels || 0x8d8472), zuf = zufallsGenerator(4711), K = this.belag('boden'), N = nx + 1;
     const tief = B.schneeAb != null, gT = tief ? F(B.grasTief || 0x7d8a52) : fGras, kT = tief ? F(B.kiesTief || 0x9a8f78) : fKies, hl = B.hell || 1.5;      // unter der Schneegrenze Wiese und Erde
     const ras = B.rasen || [], fRas = F(B.rasenFarbe || 0x6c8a3e);
     const farben = [], gruenAnteil = [];
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const a = raster[j * N + i], l = raster[j * N + Math.max(0, i - 1)], r = raster[j * N + Math.min(nx, i + 1)], o = raster[Math.max(0, j - 1) * N + i], u = raster[Math.min(nz, j + 1) * N + i];
-      const steil = Math.max(Math.abs(l[1] - r[1]), Math.abs(o[1] - u[1])) / (2 * zelle);
-      const t = clamp((steil - 0.3) / 0.25, 0, 1), k = clamp(1 - (a[3] - 4) / 9, 0, 1), hell = (0.9 + zuf() * 0.2) * hl, sl = tief ? clamp((a[1] - B.schneeAb) / 6 + (zuf() - 0.5) * 0.3, 0, 1) : 1;
+    // Farbe eines Bodenpunkts a = [x, y, -z, Abstand zur Strasse] bei der Steilheit steil (Z: Zufallszahlen für Helligkeit und Schneegrenze)
+    const farbe = (a, steil, Z) => {
+      const t = clamp((steil - 0.3) / 0.25, 0, 1), k = clamp(1 - (a[3] - 4) / 9, 0, 1), hell = (0.9 + Z() * 0.2) * hl, sl = tief ? clamp((a[1] - B.schneeAb) / 6 + (Z() - 0.5) * 0.3, 0, 1) : 1;
       let gruen = 0;
       for (const r of ras) if (a[0] > r[0] && a[0] < r[2] && -a[2] > r[1] && -a[2] < r[3]) gruen = clamp((a[3] - 2.5) / 5, 0, 1);      // Rasen, an den Wegen läuft er aus
-      const c = [0, 1, 2].map((q) => lerp(lerp(lerp(lerp(gT[q], fGras[q], sl), lerp(kT[q], fKies[q], sl), k), fRas[q], gruen), fFels[q], t) * hell);
+      return [0, 1, 2].map((q) => lerp(lerp(lerp(lerp(gT[q], fGras[q], sl), lerp(kT[q], fKies[q], sl), k), fRas[q], gruen), fFels[q], t) * hell);
+    };
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const a = raster[j * N + i], l = raster[j * N + Math.max(0, i - 1)], r = raster[j * N + Math.min(nx, i + 1)], o = raster[Math.max(0, j - 1) * N + i], u = raster[Math.min(nz, j + 1) * N + i];
+      const c = farbe(a, Math.max(Math.abs(l[1] - r[1]), Math.abs(o[1] - u[1])) / (2 * zelle), zuf);
       f.pkt(a[0], a[1], a[2], c, a[0] / K.kachel, a[2] / K.kachel);
       farben.push(c[0], c[1], c[2]); gruenAnteil.push(clamp((c[1] / Math.max(c[0], c[2], 0.001) - 1.03) * 6, 0, 1));   // wie grün ist der Boden hier? (für Gras und Blumen)
     }
-    this.bodenRaster = { raster, nx, nz, zelle, farben, gruen: gruenAnteil };
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const A = j * N + i; f.vier(A, A + 1, A + N + 1, A + N); }
+    this.bodenRaster = { raster, nx, nz, zelle, farben, gruen: gruenAnteil, fein: fein || null };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (fein && fein[j * nx + i]) continue; const A = j * N + i; f.vier(A, A + 1, A + N + 1, A + N); }
+    // Fassung 1.5: feine Maschen (höchstens 1,5 m, auf «Niedrig» 2 m) dort, wo das grobe Raster über eine Fahrbahn ragen würde (zwei Strassen
+    // übereinander am Hang). Auf «Niedrig» sind die groben Maschen 14 m gross: mit 1,4 m kostete der feine Boden am Himalaya 46'000 Dreiecke.
+    // Punkte auf einer Kante zu einer groben Masche liegen genau auf deren Kante (sonst klafft eine Lücke), alle anderen folgen hoehe().
+    if (fein) {
+      const kf = Math.max(2, Math.ceil(zelle / (this.qualitaet === 'niedrig' ? 2 : 1.5))), hS = zelle / kf, NF = nx * kf + 1, x0 = raster[0][0], z0 = -raster[0][2], z2 = zufallsGenerator(4713), punkte = new Map();
+      const istF = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && fein[j * nx + i] === 1;
+      const mische = (A, A2, t) => {
+        const p = raster[A], q = raster[A2], x = lerp(p[0], q[0], t), zw = lerp(p[2], q[2], t);
+        return f.pkt(x, lerp(p[1], q[1], t), zw, [0, 1, 2].map((m) => lerp(farben[A * 3 + m], farben[A2 * 3 + m], t)), x / K.kachel, zw / K.kachel);
+      };
+      const fp = (I, J) => {
+        const key = J * NF + I;
+        let v = punkte.get(key);
+        if (v !== undefined) return v;
+        const i = Math.floor(I / kf), a = I - i * kf, j = Math.floor(J / kf), b = J - j * kf;
+        if (a === 0 && b === 0) v = j * N + i;                                                                       // grober Eckpunkt
+        else if (a === 0 && !(istF(i - 1, j) && istF(i, j))) v = mische(j * N + i, (j + 1) * N + i, b / kf);         // Kante zu einer groben Masche
+        else if (b === 0 && !(istF(i, j - 1) && istF(i, j))) v = mische(j * N + i, j * N + i + 1, a / kf);
+        else {
+          const x = x0 + I * hS, z = z0 + J * hS, h = hoehe(x, z);
+          const steil = Math.max(Math.abs(hoehe(x - hS, z).y - hoehe(x + hS, z).y), Math.abs(hoehe(x, z - hS).y - hoehe(x, z + hS).y)) / (2 * hS);
+          v = f.pkt(x, h.y, -z, farbe([x, h.y, -z, h.d], steil, z2), x / K.kachel, -z / K.kachel);
+        }
+        punkte.set(key, v);
+        return v;
+      };
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (fein[j * nx + i]) for (let b = 0; b < kf; b++) for (let a = 0; a < kf; a++) {
+        const I = i * kf + a, J = j * kf + b;
+        f.vier(fp(I, J), fp(I + 1, J), fp(I + 1, J + 1), fp(I, J + 1));
+      }
+      this.feineMaschen = fein.reduce((s, q) => s + q, 0);
+    }
     W.add(f.netz(K.mat));
+  },
+
+  // Wagnis-Lücke: Seitenwände und Stirnseite der Absprungkante (gelb-schwarz), Stirnseite der Landeseite, abgebrochene Bohlen, Gerüst
+  baueLuecke(g, P, lu, rand, pt, W, wIdx) {
+    const F = Geo.farbe, iA = Math.max(0, Math.floor((lu.von - lu.kanteL) / P.ds)), iV = Math.min(P.n - 1, Math.round(lu.von / P.ds)), iB = Math.min(P.n - 1, Math.round(lu.bis / P.ds));
+    const ky = (i) => Math.max(0, Math.min(lu.kanteH, (lu.kanteH * (i * P.ds - (lu.von - lu.kanteL))) / lu.kanteL));
+    if (lu.breite) {
+      // schmale Bohlenrampe in der Mitte des Stegs (lu.breite): Bohlen oben mit gelber Mittellinie, gelb-schwarze Seiten, davor eine gelbe Leitlinie
+      const h = lu.breite / 2, iL = Math.max(0, Math.floor((lu.von - lu.kanteL - 40) / P.ds));
+      for (let i = iA; i < iV; i++) {
+        g.quad(pt(P, i, -h, ky(i) + 0.04), pt(P, i, h, ky(i) + 0.04), pt(P, i + 1, h, ky(i + 1) + 0.04), pt(P, i + 1, -h, ky(i + 1) + 0.04), (i & 1) ? F(0x9a6a3c) : F(0x8a5c32));
+        g.quad(pt(P, i, -0.09, ky(i) + 0.05), pt(P, i, 0.09, ky(i) + 0.05), pt(P, i + 1, 0.09, ky(i + 1) + 0.05), pt(P, i + 1, -0.09, ky(i + 1) + 0.05), F(0xffc61a));
+        for (const s of [-1, 1]) {
+          const d = s * h, a = pt(P, i, d, 0), b = pt(P, i + 1, d, 0), a2 = pt(P, i, d, ky(i) + 0.04), b2 = pt(P, i + 1, d, ky(i + 1) + 0.04);
+          if (s > 0) g.quad(a, b, b2, a2, (i >> 1) & 1 ? F(0x17181a) : F(0xffc61a)); else g.quad(b, a, a2, b2, (i >> 1) & 1 ? F(0x17181a) : F(0xffc61a));
+        }
+      }
+      for (let i = iL; i < iA; i++) if ((i >> 1) % 2 === 0) g.quad(pt(P, i, -0.12, 0.05), pt(P, i, 0.12, 0.05), pt(P, i + 1, 0.12, 0.05), pt(P, i + 1, -0.12, 0.05), F(0xffc61a));
+      // rot-weisse Kanten an beiden Enden der Lücke: oben auf den Bohlen und an der Stirnseite (dort hört der Steg auf)
+      for (const [i, rich] of [[iV, -1], [iB, 1]]) {
+        const hb = P.hb[i] + rand, tx = P.tx[i], tz = P.tz[i], n = Math.max(4, Math.round((2 * hb) / 0.62));
+        const vor = (p, l) => [p[0] + tx * l, p[1], p[2] - tz * l];         // l Meter weiter auf dem Weg
+        for (let q = 0; q < n; q++) {
+          const d0 = -hb + (2 * hb * q) / n, d1 = -hb + (2 * hb * (q + 1)) / n, f = q & 1 ? F(0xf4f2ee) : F(0xd8261c);
+          const a = pt(P, i, d0, 0.05), b = pt(P, i, d1, 0.05), a2 = vor(a, rich * 0.8), b2 = vor(b, rich * 0.8);
+          if (rich < 0) g.quad(a2, b2, b, a, f); else g.quad(a, b, b2, a2, f);
+          const r = rich < 0 ? -0.03 : 0, u0 = vor(pt(P, i, d0, -0.6), r), u1 = vor(pt(P, i, d1, -0.6), r), o0 = vor(pt(P, i, d0, 0.06), r), o1 = vor(pt(P, i, d1, 0.06), r);
+          if (rich < 0) g.quad(u0, u1, o1, o0, f); else g.quad(u1, u0, o0, o1, f);
+        }
+      }
+      { const a = pt(P, iV, -h, -0.6), b = pt(P, iV, h, -0.6), a2 = pt(P, iV, -h, ky(iV) + 0.04), b2 = pt(P, iV, h, ky(iV) + 0.04);
+        g.quad(a, b, b2, a2, F(0xffc61a)); }
+    } else {
+      for (let i = iA; i < iV; i++) for (const s of [-1, 1]) {
+        const d = s * (P.hb[i] + rand), a = pt(P, i, d, 0), b = pt(P, i + 1, d, 0), a2 = pt(P, i, d, ky(i) + 0.04), b2 = pt(P, i + 1, d, ky(i + 1) + 0.04);
+        g.quad(a, b, b2, a2, (i >> 1) & 1 ? F(0x17181a) : F(0xffc61a));
+      }
+      const hb = P.hb[iV] + rand, a = pt(P, iV, -hb, -0.6), b = pt(P, iV, hb, -0.6), a2 = pt(P, iV, -hb, ky(iV) + 0.04), b2 = pt(P, iV, hb, ky(iV) + 0.04);
+      g.quad(a, b, b2, a2, F(0xffc61a));
+    }
+    if (!lu.breite) { const hb = P.hb[iB] + rand, a = pt(P, iB, -hb, -0.6), b = pt(P, iB, hb, -0.6), a2 = pt(P, iB, -hb, 0.04), b2 = pt(P, iB, hb, 0.04);
+      g.quad(b, a, a2, b2, F(0x6b4424)); }
+    for (const q of [0.2, 0.55, 0.8]) {                                    // abgebrochene Bohlen ragen in die Lücke
+      const i = Math.min(P.n - 1, iB - 1), d = (q - 0.5) * 2 * P.hb[i], l = 1.4 + q * 2;
+      const a = pt(P, iB, d - 0.25, 0.02), b = pt(P, iB, d + 0.25, 0.02), x = [P.tx[iB], P.tz[iB]];
+      g.quad([a[0] - x[0] * l, a[1] - 0.35, a[2] + x[1] * l], [b[0] - x[0] * l, b[1] - 0.35, b[2] + x[1] * l], b, a, F(0x7a5434));
+    }
+    if (W && lu.breite) {
+      // Tempo-Tafeln vor der Kurve zur Rampe: blau mit «100» (km/h: so schnell muss man mindestens abspringen), auf beiden Seiten
+      const sT = Math.max(0, lu.von - lu.kanteL - 26), iT = Math.min(P.n - 1, Math.round(sT / P.ds));
+      if (!this.tafelMat) {
+        const c = document.createElement('canvas'); c.width = c.height = 128;
+        const x = c.getContext('2d');
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(64, 64, 62, 0, TAU); x.fill();
+        x.fillStyle = '#1d5fc4'; x.beginPath(); x.arc(64, 64, 55, 0, TAU); x.fill();
+        x.fillStyle = '#ffffff'; x.font = '800 50px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('100', 64, 68, 96);
+        this.tafelMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 });
+        this.tafelGeo = new THREE.PlaneGeometry(1.5, 1.5);
+      }
+      for (const sd of [-1, 1]) {
+        const o = pt(P, iT, sd * (P.hb[iT] + rand + 0.45), 0);
+        g.box(o[0], o[1] + 1.25, o[2], 0.12, 2.5, 0.12, F(0xd8dde2));
+        const m = new THREE.Mesh(this.tafelGeo, this.tafelMat);
+        m.position.set(o[0], o[1] + 2.75, o[2]); m.rotation.y = Math.atan2(-P.tx[iT], P.tz[iT]);
+        W.add(m);
+      }
+      // Zuschauer an der schwersten Stelle: Gerüst mit Bohlenboden neben dem Steg gleich nach der Lücke, zwei Reihen auf Bänken.
+      // Sie schauen auf die Lücke und jubeln alle zusammen, wenn jemand drüben landet (Leben.jubeln)
+      const sd = lu.zuschauer || 1, iM = Math.min(P.n - 1, Math.round((lu.bis + 7) / P.ds)), tx = P.tx[iM], tz = P.tz[iM], dr = Math.atan2(tx, -tz), L = 10;
+      const db = P.hb[iM] + rand, ort = (d, dy, l) => { const o = pt(P, iM, sd * d, dy); return [o[0] + tx * l, o[1], o[2] - tz * l]; };
+      const holz = F(0x8a5c32), stange = F(0xd8dde2), dunkel = F(0x5a3a20);
+      { const m = ort(db + 2.2, -0.15, 0); g.box(m[0], m[1], m[2], 3.8, 0.3, L, holz, dr); }                      // Boden
+      for (const [d, h] of [[db + 1.5, 0.45], [db + 2.8, 0.95]]) { const m = ort(d, h / 2, 0); g.box(m[0], m[1], m[2], 0.55, h, L - 1, dunkel, dr); }   // Bänke
+      for (const d of [db + 0.45, db + 3.95]) {                                                                 // Geländer vorn und hinten
+        const m = ort(d, 1.05, 0); g.box(m[0], m[1], m[2], 0.08, 0.1, L, stange, dr);
+        for (let l = -L / 2; l <= L / 2 + 0.01; l += 2.5) { const p = ort(d, 0.5, l); g.box(p[0], p[1], p[2], 0.08, 1.1, 0.08, stange, dr); }
+      }
+      { const m = ort(db + 0.42, 0.62, 0); g.box(m[0], m[1], m[2], 0.04, 0.5, L - 2, F(0xd8261c), dr); }          // rotes Tuch am Geländer
+      for (const d of [db + 0.45, db + 3.95]) for (const l of [-L / 2, L / 2]) { const p = ort(d, -6.3, l); g.box(p[0], p[1], p[2], 0.22, 12.3, 0.22, stange, dr); }   // Stützen
+      const farben = [0x8c2f24, 0xe8a317, 0xd8261c, 0x2f7fe6, 0x3fb54a, 0xf2f0e6, 0x8c2f24, 0xffc61a], blick = Math.atan2(-sd * P.nx[iM], sd * P.nz[iM]) - Math.PI;
+      let nr = 0;
+      for (const [d, y] of [[db + 1.5, 0.45 + 0.35], [db + 2.8, 0.95 + 0.35]]) for (let l = -L / 2 + 0.8; l <= L / 2 - 0.8; l += 0.95) {
+        if ((nr++ * 5 + 3) % 7 === 0) continue;
+        const p = ort(d, y, l), f = farben[nr % farben.length];
+        if (this.qualitaet !== 'niedrig') Leben.zuschauer(p[0], p[1], p[2], blick, f);
+        else { g.box(p[0], p[1] + 0.3, p[2], 0.45, 0.7, 0.4, F(f)); g.box(p[0], p[1] + 0.8, p[2], 0.28, 0.28, 0.28, F(0xe8b88a)); }
+      }
+      if (wIdx != null) Leben.jubelOrte[wIdx] = ort(db + 2.2, 1, 0);
+    }
+    for (const i of [iV, iB]) for (const s of [-1, 1]) {                   // Gerüststangen an beiden Rändern der Lücke
+      const o = pt(P, i, s * (P.hb[i] + rand), 0);
+      g.box(o[0], o[1] - 6, o[2], 0.22, 12 + (i === iV ? ky(i) : 0) + 1.2, 0.22, F(0xd8dde2));
+    }
   },
 
   // Fahrbahn, Randsteine, Seitenstreifen, Markierungen, Leitplanken, Nebenwege
   baueBahn(S, W, pfade, imKorridor, hoehe) {
+    Leben.jubelOrte = [];
     const def = S.def, H = S.haupt, n = H.n, F = Geo.farbe, B = def.boden || {}, zuf = zufallsGenerator(991), einfach = this.qualitaet === 'niedrig';
-    const pt = (P, i, d, dy) => [P.x[i] + P.nx[i] * d, P.y[i] + dy, -(P.z[i] + P.nz[i] * d)];
+    const pt = (P, i, d, dy) => [P.x[i] + P.nx[i] * d, P.y[i] + dy + (P.quer ? P.quer[i] * d : 0), -(P.z[i] + P.nz[i] * d)];
     const formen = {}, form = (art) => formen[art] || (formen[art] = new Form());
     // Band entlang eines Pfads: fn(i, q) liefert [d0, y0, d1, y1, farbe] oder null (Lücke)
     const band = (f, P, a, b, fn, kachel) => {
@@ -6214,8 +6599,9 @@ Object.assign(Grafik, {
         const i = P.geschlossen ? q % P.n : q, e = fn(i, q);
         if (!e) { vor = -1; continue; }
         const v = (q * P.ds) / kachel, c = e[4] || WEISS3;
-        const A = f.pkt(P.x[i] + P.nx[i] * e[0], P.y[i] + e[1], -(P.z[i] + P.nz[i] * e[0]), c, e[0] / kachel, v);
-        f.pkt(P.x[i] + P.nx[i] * e[2], P.y[i] + e[3], -(P.z[i] + P.nz[i] * e[2]), c, e[2] / kachel, v);
+        const qn = P.quer ? P.quer[i] : 0;      // Querneigung eines Weges an seinen Enden
+        const A = f.pkt(P.x[i] + P.nx[i] * e[0], P.y[i] + e[1] + qn * e[0], -(P.z[i] + P.nz[i] * e[0]), c, e[0] / kachel, v);
+        f.pkt(P.x[i] + P.nx[i] * e[2], P.y[i] + e[3] + qn * e[2], -(P.z[i] + P.nz[i] * e[2]), c, e[2] / kachel, v);
         if (vor >= 0) f.vier(vor, A, A + 1, vor + 1);
         vor = A;
       }
@@ -6251,7 +6637,12 @@ Object.assign(Grafik, {
       const s = e ? -1 : 1, j = (i + 1) % n, r = s > 0 ? S.randL[i] : S.randR[i];
       if (s > 0 ? S.offenL[i] : S.offenR[i]) continue;
       const mx = (H.x[i] + H.x[j]) / 2 + H.nx[i] * s * (H.hb[i] + r + 0.2), mz = (H.z[i] + H.z[j]) / 2 + H.nz[i] * s * (H.hb[i] + r + 0.2), q = imKorridor(mx, mz, pfade[0], -0.4);
-      seg[e][i] = !q ? (S.bruecke[i] ? 3 : bau[i] ? 2 : 1) : q.weg.art === 'abkuerzung' ? 4 + q.weg.idx : 0;
+      seg[e][i] = !q ? (S.bruecke[i] ? 3 : bau[i] ? 2 : 1) : q.weg.art === 'abkuerzung' || q.weg.art === 'wagnis' ? 4 + q.weg.idx : 0;
+      // Fassung 1.5, nur Strecken mit Schnee (Himalaya): der Schneewall ist 2,5 m breit. Liegt sein Fuss in einem Nebenweg, keine Wand (sonst ragt er hinein)
+      if (hatWeiss && seg[e][i] >= 1 && seg[e][i] <= 3) for (const ex of [1.0, 2.0, 2.8]) {
+        const fx = (H.x[i] + H.x[j]) / 2 + H.nx[i] * s * (H.hb[i] + r + 0.2 + ex), fz = (H.z[i] + H.z[j]) / 2 + H.nz[i] * s * (H.hb[i] + r + 0.2 + ex);
+        if (imKorridor(fx, fz, pfade[0], -0.2)) { seg[e][i] = 0; break; }
+      }
     }
     const D = (i, s) => H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + WV;
     // Bauart der Brücke pro Abschnitt (def.brueckenArt in der Reihenfolge der Brücken): Hängebrücken bekommen ein Holzgeländer statt Mauern
@@ -6284,6 +6675,7 @@ Object.assign(Grafik, {
         const j = (i + 1) % n, t = seg[e][i];
         if (t === 3 && brArt[i] === 'haenge') wandStueck(fest, H, i, j, s * D(i, s), s * D(j, s), 0.95, i & 1 ? F(0x7a5434) : F(0x684628), 0.3);
         else if (t === 3) wandStueck(fest, H, i, j, s * D(i, s), s * D(j, s), 1.1, i & 1 ? F(0xc2beb2) : F(0xaeaa9e), 0.4);
+        else if (t >= 4 && S.wege[t - 4].art === 'wagnis') wandStueck(sperrGeo[t - 4], H, i, j, s * D(i, s), s * D(j, s), 1.45, i & 1 ? F(0xd0231a) : F(0x17181a), 0.25);   // Wagnis: rot-schwarz und höher
         else if (t >= 4) wandStueck(sperrGeo[t - 4], H, i, j, s * D(i, s), s * D(j, s), 1.25, i & 1 ? F(0xe0362c) : F(0xf5f1e6), 0.2);
       }
     }
@@ -6329,23 +6721,29 @@ Object.assign(Grafik, {
       const fw = art === 'schotter' ? F(def.wegFarbe || 0xb59c6c, 2.2) : WEISS3, fg = holz ? F(0x6b4424) : gabel ? F(0xa4a8ab) : F(0x8f8a7c), fs = gabel ? F(0xc8ccce) : F(0xff7a1a);
       // an den Enden nur zeichnen, was neben der Fahrbahn der Hauptstrecke liegt (sonst läge der Weg wie ein Teppich auf der Strasse)
       const aufBahn = (i, o) => { const p = H.projiziere(P.x[i] + P.nx[i] * o, P.z[i] + P.nz[i] * o, -1, 0); return Math.abs(p.d) < H.hb[p.i] - 0.3; };
+      const lu = w.luecke, inLuecke = (i) => lu && i * P.ds > lu.von + 0.2 && i * P.ds < lu.bis - 0.2;
+      const kanteY = (i) => { if (!lu || lu.breite) return 0; const r = i * P.ds - (lu.von - lu.kanteL); return r > 0 && i * P.ds <= lu.von + 0.2 ? Math.min(lu.kanteH, (lu.kanteH * r) / lu.kanteL) : 0; };   // schmale Kante: eigene Rampe (baueLuecke)
       band(form(art), P, 0, P.n - 1, (i) => {
+        if (inLuecke(i)) return null;
         let l = -P.hb[i] - w.rand, r = P.hb[i] + w.rand;
         if (i * P.ds < 36 || (P.n - 1 - i) * P.ds < 36) {
           const il = aufBahn(i, l), ir = aufBahn(i, r);
           if (il && ir) return null;
           if (il || ir) { let a = il ? l : r, b = il ? r : l; for (let q = 0; q < 7; q++) { const m = (a + b) / 2; if (aufBahn(i, m)) a = m; else b = m; } if (il) l = b; else r = b; }
         }
-        return [l, 0.035, r, 0.035, fw];
+        const ky = kanteY(i);
+        return [l, 0.035 + ky, r, 0.035 + ky, fw];
       }, this.belag(art).kachel);
+      if (lu) this.baueLuecke(fest, P, lu, w.rand, pt, W, w.idx);
       for (let i = 0; i < P.n - 1; i++) {
         const j = i + 1, hb = P.hb[i], hb2 = P.hb[j];
+        if (lu && (inLuecke(i) || inLuecke(j) || kanteY(j) > 0)) continue;        // über der Lücke und an der Absprungkante kein Geländer
         for (const s of [1, -1]) {
           const mx = (P.x[i] + P.x[j]) / 2 + P.nx[i] * s * (hb + w.rand + 0.2), mz = (P.z[i] + P.z[j]) / 2 + P.nz[i] * s * (hb + w.rand + 0.2);
           if (imKorridor(mx, mz, pfade[w.idx + 1], -0.4)) continue;
           wandStueck(fest, P, i, j, s * (hb + w.rand), s * (hb2 + w.rand), holz ? 1.0 : 0.8, i % 4 === 0 ? fs : fg, holz ? 0.5 : 1.4);
         }
-        if (holz && i % 8 === 4) { const bo = hoehe(P.x[i], P.z[i]).y; fest.box(P.x[i], (P.y[i] + bo) / 2 - 0.3, -P.z[i], 1.0, Math.max(0.5, P.y[i] - bo), hb * 2 + 1, F(0x5a5d62), Math.atan2(P.tz[i], P.tx[i])); }
+        if (holz && i % 8 === 4 && !(lu && inLuecke(i))) { const bo = hoehe(P.x[i], P.z[i]).y; fest.box(P.x[i], (P.y[i] + bo) / 2 - 0.3, -P.z[i], 1.0, Math.max(0.5, P.y[i] - bo), hb * 2 + 1, F(0x5a5d62), Math.atan2(P.tz[i], P.tx[i])); }
       }
     }
     for (const art in formen) { if (!formen[art].n) continue; const m = formen[art].netz(this.belag(art).mat); if (art === 'farbe') m.renderOrder = 0.2; W.add(m); }
@@ -7003,10 +7401,11 @@ const Orte = {
     const st = G.stimmung;
     Boostfelder.proBild(dt);
     Leben.proBild(G, dt);
+    Abenteuer.proBild(G, R, dt);                                                   // Baustelle, Regungen, Wetter (Teil 8i)
     NY.proBild(G, dt);
     if (this._wellen && dt > 0) { this._wellen.offset.x += dt * 0.012; this._wellen.offset.y += dt * 0.02; }
     if (!st || !st.schneefall || dt <= 0 || !G.ansichten.length) return;
-    this._schnee = Math.min(40, (this._schnee || 0) + dt * 70 * st.schneefall * (G.qualitaet === 'niedrig' ? 0.4 : 1));
+    this._schnee = Math.min(40, (this._schnee || 0) + dt * 70 * st.schneefall * (G.qualitaet === 'niedrig' ? 0.4 : 1 + 2.2 * Abenteuer.boe.value));   // in einer Böe (Teil 8i) dichter
     const v = this._v || (this._v = new THREE.Vector3());
     while (this._schnee >= 1) {
       this._schnee -= 1;
@@ -7023,15 +7422,17 @@ const Orte = {
 
 const FAHNEN = [0x2f6fd6, 0xf4f4f0, 0xd63a2f, 0x3aa655, 0xf2c530];      // die fünf Farben der Gebetsfahnen
 
-// Schnur mit Gebetsfahnen von A nach B (Weltkoordinaten), hängt in der Mitte um «hang» durch
+// Schnur mit Gebetsfahnen von A nach B (Weltkoordinaten), hängt in der Mitte um «hang» durch.
+// Seit Fassung 1.5 flattern die Tücher (Werkstoff «fahnenleine», Teil 8i): im Wind, in Böen und im Fahrtwind darunter durchfahrender Autos.
 function fahnenschnur(b, A, B, hang, anzahl) {
-  const F = b.f('stein'), seil = Geo.farbe(0x4a4640), n = anzahl || Math.max(4, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 0.85));
+  const F = b.f('stein'), T = b.f('fahnenleine'), seil = Geo.farbe(0x4a4640), n = anzahl || Math.max(4, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 0.85));
   const P = (t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - hang * 4 * t * (1 - t), lerp(A[2], B[2], t)];
   let vor = P(0);
   for (let k = 1; k <= n; k++) {
     const p = P(k / n), f = Geo.farbe(FAHNEN[k % 5]), q = [lerp(vor[0], p[0], 0.82), lerp(vor[1], p[1], 0.82), lerp(vor[2], p[2], 0.82)];
     if (k % 3 === 1) { const e = P(Math.min(1, (k + 2) / n)); F.rohr(vor[0], vor[1], vor[2], e[0], e[1], e[2], 0.025, 0.025, seil, 3); }
-    F.vier(F.pkt(vor[0], vor[1] - 0.04, vor[2], f), F.pkt(q[0], q[1] - 0.04, q[2], f), F.pkt(q[0], q[1] - 0.7, q[2], f), F.pkt(vor[0], vor[1] - 0.7, vor[2], f));
+    const u = k / n;
+    T.vier(T.pkt(vor[0], vor[1] - 0.04, vor[2], f, u, 0), T.pkt(q[0], q[1] - 0.04, q[2], f, u, 0), T.pkt(q[0], q[1] - 0.7, q[2], f, u, 1), T.pkt(vor[0], vor[1] - 0.7, vor[2], f, u, 1));
     vor = p;
   }
 }
@@ -7073,6 +7474,7 @@ function tanne(b, x, y, z, zuf) {
     F.rohr(x, y0, z, x, y0 + h * 0.36, z, r, 0.02, g, 7);
     F.rohr(x, y0 + h * 0.2, z, x, y0 + h * 0.375, z, r * 0.48, 0.01, ws, 7);
   }
+  return h;
 }
 // Steinhaus im Bergdorf: weisse Mauern, dunkle Fenster, rotbraunes Band unter dem flachen Schneedach (Eingang zeigt nach lokal +z)
 function berghaus(b, x, y, z, dreh, br, tf, h, zuf) {
@@ -7100,6 +7502,8 @@ function berghaus(b, x, y, z, dreh, br, tf, h, zuf) {
 // ── Hängebrücke: Steinpfeiler, durchhängende Tragseile, Hänger, Gebetsfahnen ──
 BRUECKEN.haenge = function (b, a, e) {
   const S = b.S, H = S.haupt, n = H.n, F = b.f('stein'), st = Geo.farbe(0x8f887c), st2 = Geo.farbe(0x6f6a62), seil = Geo.farbe(0x33373c), holz = Geo.farbe(0x5a3d24), len = e - a, hT = 10;
+  // liegt der Punkt (Physik-Koordinaten) auf einem Nebenweg (mit 1.5 m Luft)?
+  const aufWeg = (x, z) => S.wege.some((w) => { const p = w.pfad.projiziere(x, z, -1, 0); return !p.vorAnfang && !p.nachEnde && Math.abs(p.d) < w.pfad.hb[p.i] + w.rand + 1.5; });
   let vor = null, vl = null, vr = null;
   for (let k = 0; k <= len; k++) {
     const i = (a + k) % n, s = (a + k) * H.ds, d = H.hb[i] + S.randL[i] + WV + 0.75, l = b.ort(s, d), r = b.ort(s, -d), yD = l[1], t = k / len, hC = 1.5 + (hT - 1.5) * (2 * t - 1) * (2 * t - 1);
@@ -7108,9 +7512,10 @@ BRUECKEN.haenge = function (b, a, e) {
     const cl = [l[0], yD + hC, l[2]], cr = [r[0], yD + hC, r[2]];
     if (vl) {
       F.rohr(vl[0], vl[1], vl[2], cl[0], cl[1], cl[2], 0.11, 0.11, seil, 4); F.rohr(vr[0], vr[1], vr[2], cr[0], cr[1], cr[2], 0.11, 0.11, seil, 4);
+      const T = b.f('fahnenleine'), u = k / len;                                     // Fassung 1.5: die Fahnen an den Tragseilen flattern (Teil 8i)
       for (const pq of [[vl, cl], [vr, cr]]) {
         const p = pq[0], q = pq[1], f = Geo.farbe(FAHNEN[k % 5]), m = [lerp(p[0], q[0], 0.8), lerp(p[1], q[1], 0.8), lerp(p[2], q[2], 0.8)];
-        F.vier(F.pkt(p[0], p[1] - 0.14, p[2], f), F.pkt(m[0], m[1] - 0.14, m[2], f), F.pkt(m[0], m[1] - 0.85, m[2], f), F.pkt(p[0], p[1] - 0.85, p[2], f));
+        T.vier(T.pkt(p[0], p[1] - 0.14, p[2], f, u, 0), T.pkt(m[0], m[1] - 0.14, m[2], f, u, 0), T.pkt(m[0], m[1] - 0.85, m[2], f, u, 1), T.pkt(p[0], p[1] - 0.85, p[2], f, u, 1));
       }
     }
     if (k % 2 === 0 && k > 0 && k < len) { F.rohr(l[0], yD + 0.8, l[2], cl[0], cl[1], cl[2], 0.04, 0.04, seil, 3); F.rohr(r[0], yD + 0.8, r[2], cr[0], cr[1], cr[2], 0.04, 0.04, seil, 3); }
@@ -7120,6 +7525,8 @@ BRUECKEN.haenge = function (b, a, e) {
       for (const q of [l, r]) {
         stumpf(F, q[0], q[1] - 9, q[2], 3, 3, q[1] + hT + 0.5, 1.8, 1.8, st, st2, Geo.farbe(0xf3f6fa, 0.95));
         const o = b.ort(s + ri * 14, q === l ? d + 1.5 : -d - 1.5), yo = b.hoehe(o[0], -o[2]).y;
+        // Fassung 1.5: führt ein Nebenweg (der Bausteg) über den Anker, auf dieser Seite kein Seil und kein Block (sie lägen auf dem Weg)
+        if ([1, 0.75, 0.5].some((f) => aufWeg(lerp(q[0], o[0], f), -lerp(q[2], o[2], f)))) continue;
         F.rohr(q[0], q[1] + hT, q[2], o[0], yo - 0.3, o[2], 0.11, 0.11, seil, 4);
         kasten(F, o[0], yo - 1, o[2], 2, 1.8, 2, st2);
       }
@@ -7139,8 +7546,10 @@ Szenen.hochgebirge = function (b, deko, zuf, dichte) {
     if (S.belagArt[i] !== 'pflaster' || wurf < 0.18) continue;
     const ab = H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + 5.5 + tf / 2, x = H.x[i] + H.nx[i] * s * ab, z = H.z[i] + H.nz[i] * s * ab;
     if (!b.frei(x, z, 3)) continue;
-    berghaus(b, x, b.hoehe(x, z).y, -z, Math.atan2(H.tz[i], H.tx[i]) + (s > 0 ? 0 : Math.PI), br, tf, h, zuf);
+    const yb = b.hoehe(x, z).y, dr = Math.atan2(H.tz[i], H.tx[i]) + (s > 0 ? 0 : Math.PI);
+    berghaus(b, x, yb, -z, dr, br, tf, h, zuf);
     b.belegt.push([x, z, Math.max(br, tf) / 2 + 1.5]);
+    Abenteuer.daecher.push({ x, y: yb + h + 0.52, z: -z, dreh: dr, br, tf, ab: ab - tf / 2 - H.hb[i] });   // Flachdach: dort winken Kinder (Teil 8i)
   }
   // am Weg verstreut: Felsblöcke, Schneehaufen, Steinmänner, Fahnenmasten, Eisblöcke, unten Tannen
   for (let i = 0; i < n; i += 3) for (const s of [1, -1]) {
@@ -7153,13 +7562,18 @@ Szenen.hochgebirge = function (b, deko, zuf, dichte) {
     if (!ok) continue;
     const y = b.hoehe(x, z).y, tief = y < 8, gr = 0.7 + w3 * 1.7;
     const steil = Math.max(Math.abs(b.hoehe(x + 2, z).y - b.hoehe(x - 2, z).y), Math.abs(b.hoehe(x, z + 2).y - b.hoehe(x, z - 2).y)) / 4;   // Gefälle am Ort
-    if (steil > 0.3) { if (w2 < 0.55) felsblock(b, x, y - steil * gr * 1.4, -z, zuf, gr); continue; }    // am Steilhang nur halb eingesunkene Felsen
-    if (tief && w2 < 0.5) tanne(b, x, y, -z, zuf);
-    else if (w2 < 0.42) felsblock(b, x, y - steil * gr * 1.4, -z, zuf, gr);
-    else if (w2 < 0.68) { if (steil < 0.15) schneehaufen(b, x, y, -z, zuf); }
-    else if (w2 < 0.76) steinmann(b, x, y, -z, zuf);
-    else if (w2 < 0.86) fahnenmast(b, x, y, -z, zuf);
-    else if (!tief && w2 < 0.94) eisblock(b, x, y, -z, zuf);
+    // am Steilhang nur halb eingesunkene Felsen
+    const art = steil > 0.3 ? (w2 < 0.55 ? 'fels' : null) : tief && w2 < 0.5 ? 'tanne' : w2 < 0.42 ? 'fels' : w2 < 0.68 ? (steil < 0.15 ? 'haufen' : null) : w2 < 0.76 ? 'mann' : w2 < 0.86 ? 'mast' : !tief && w2 < 0.94 ? 'eis' : 'gross';
+    if (!art) continue;
+    // Fassung 1.5: Abstand zu allen Wegen nach der Grösse des Stücks (grosse Felsen ragten sonst bis auf den Seitenstreifen)
+    const R = { fels: gr * 1.6, tanne: 2.4, haufen: 5, mann: 1, mast: 1, eis: 3.4, gross: (1.6 + w3 * 2.2) * 1.6 }[art];
+    if (R + 0.6 > 2.8 && !b.frei(x, z, R + 0.6)) continue;
+    if (art === 'fels') felsblock(b, x, y - steil * gr * 1.4, -z, zuf, gr);
+    else if (art === 'tanne') { const h = tanne(b, x, y, -z, zuf); if (ab < H.hb[i] + r + 9) Abenteuer.baeume.push([x, y, -z, h]); }   // nahe der Strasse: Schnee fällt von den Ästen (Teil 8i)
+    else if (art === 'haufen') schneehaufen(b, x, y, -z, zuf);
+    else if (art === 'mann') steinmann(b, x, y, -z, zuf);
+    else if (art === 'mast') fahnenmast(b, x, y, -z, zuf);
+    else if (art === 'eis') eisblock(b, x, y, -z, zuf);
     else felsblock(b, x, y, -z, zuf, 1.6 + w3 * 2.2);
   }
   bruecken(b);
@@ -7193,6 +7607,23 @@ Horizont.hochgebirge = function (b, deko, mx, mz, rad, zuf) {
 
 // ── Bauwerke des Himalaya ─────────────────────────────────────────────────
 Object.assign(Bauten, {
+  // einzelner Gipfel im Wolkental (Szene «Über den Wolken», Fassung 1.5): breiter Felsgipfel mit Graten, oben weiss verschneit,
+  // in den Rinnen zwischen den Graten liegt Schnee. Er ragt mit der Spitze aus dem Wolkenmeer.
+  gipfel(b, x, y, z, dreh, d) {
+    const F = b.f('steinFern'), zuf = zufallsGenerator(Math.round(Math.abs(d.x * 3 + d.z)) + 7), NU = 10, NV = 7, cx = d.x, cz = d.z, R = d.r, Hh = d.h, y0 = d.y0 != null ? d.y0 : y - 4;
+    const fels = Geo.farbe(0x6b665f), fels2 = Geo.farbe(0x57524c), schnee = Geo.farbe(0xf4f7fb, 0.97), blau = Geo.farbe(0xd6e2f0, 0.97);
+    const p1 = zuf() * TAU, p2 = zuf() * TAU, k1 = 2 + Math.floor(zuf() * 2), k2 = 4 + Math.floor(zuf() * 2), gx = (zuf() - 0.5) * R * 0.2, gz = (zuf() - 0.5) * R * 0.2;
+    const P = (i, j) => {
+      const a = (i / NU) * TAU + (j % 2) * 0.15, t = j / NV, rip = 0.5 + 0.5 * Math.sin(a * k1 + p1) * Math.sin(a * k2 + p2);
+      const r = R * Math.pow(t, 0.95) * (0.7 + 0.45 * rip), h = j === 0 ? Hh : Hh * Math.pow(1 - t, 1.15) * (0.85 + 0.2 * rip);
+      return [cx + gx * (1 - t) + Math.cos(a) * r, y0 + h, -(cz + gz * (1 - t) + Math.sin(a) * r), rip];
+    };
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+      const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1), t = (j + 0.5) / NV, rip = (A[3] + B[3] + C[3] + D[3]) / 4;
+      const grat = rip > 0.56 - t * 0.25, f = t < 0.2 ? (zuf() < 0.3 ? blau : schnee) : grat ? (zuf() < 0.5 ? fels : fels2) : zuf() < 0.25 ? blau : schnee;
+      F.vier(F.pkt(A[0], A[1], A[2], f), F.pkt(B[0], B[1], B[2], f), F.pkt(C[0], C[1], C[2], f), F.pkt(D[0], D[1], D[2], f));
+    }
+  },
   // Stupa: gestufter Sockel, weisse Kuppel, goldener Aufsatz, Gebetsfahnen in alle Richtungen (klein: Wegstupa)
   stupa(b, x, y, z, dreh, d) {
     const F = b.f('stein'), k = d && d.klein ? 0.45 : 1, ws = Geo.farbe(0xf4f1ea, 0.95), gold = Geo.farbe(0xe2b33c, 1.1), rot = Geo.farbe(0x8c2f24);
@@ -7204,7 +7635,7 @@ Object.assign(Bauten, {
     for (let q = 0; q < 7; q++) { const r = (1.25 - q * 0.15) * k; F.rohr(x, y + (8.2 + q * 0.68) * k, z, x, y + (8.2 + q * 0.68 + 0.5) * k, z, r, r * 0.92, gold, 8, true); }
     F.rohr(x, y + 12.9 * k, z, x, y + 13.2 * k, z, 0.95 * k, 0.6 * k, gold, 8, true);
     F.rohr(x, y + 13.2 * k, z, x, y + 14.8 * k, z, 0.16 * k, 0.03 * k, gold, 5);
-    const nS = d && d.klein ? 4 : 8;
+    const nS = d && d.fahnen === 0 ? 0 : d && d.klein ? 4 : 8;                    // fahnen: 0 = ohne Fahnenschnüre (z. B. eng neben Strasse und Weg)
     for (let q = 0; q < nS; q++) {
       const w = (q / nS) * TAU + 0.4, rr = (d && d.klein ? 9 : 17), px = x + Math.cos(w) * rr, pz = z + Math.sin(w) * rr, py = b.hoehe(px, -pz).y;
       F.rohr(px, py - 0.4, pz, px, py + 2.6, pz, 0.07, 0.05, Geo.farbe(0x6a4a2e), 4);
@@ -7279,6 +7710,35 @@ Object.assign(Bauten, {
     fahnenschnur(b, [l[0], l[1] + h, l[2]], [r[0], r[1] + h, r[2]], 1.5);
     fahnenschnur(b, [l[0], l[1] + h - 1.1, l[2]], [r[0], r[1] + h - 1.1, r[2]], 1.9);
   },
+  // Lawinengalerie (neu in Fassung 1.5): Betondach über der Strasse, zum Berg eine geschlossene Wand, zum Tal offene Bögen auf Pfeilern
+  // (Licht und Schatten im Wechsel), Schnee auf dem Dach. d.von, d.bis: Anfang und Ende auf der Hauptstrecke
+  galerie(b, x, y, z, dreh, d) {
+    const S = b.S, H = S.haupt, L = S.laenge, F = b.f('stein');
+    const s0 = H.projiziere(d.von[0], d.von[1], -1, 0).s, lang = (((H.projiziere(d.bis[0], d.bis[1], -1, 0).s - s0) % L) + L) % L;
+    const beton = Geo.farbe(0xbdb6aa), dunkel = Geo.farbe(0x7c766c), dach = Geo.farbe(0x9d978c), schnee = Geo.farbe(0xf4f7fb), innen = Geo.farbe(0x5d5850);
+    const n = Math.max(2, Math.round(lang / 4)), hoch = 6.4;
+    const P = (q, seite, dy) => { const sq = (s0 + (lang * q) / n) % L, i = Math.floor(sq / H.ds) % H.n, D = H.hb[i] + Math.max(S.randL[i], S.randR[i]) + 0.9, o = b.ort(sq, seite * D); return [o[0], o[1] + dy, o[2]]; };
+    for (let q = 0; q < n; q++) {
+      const a0 = P(q, 1, hoch), a1 = P(q + 1, 1, hoch), b0 = P(q, -1, hoch), b1 = P(q + 1, -1, hoch);
+      F.vier(F.pkt(a0[0], a0[1], a0[2], innen), F.pkt(b0[0], b0[1], b0[2], innen), F.pkt(b1[0], b1[1], b1[2], innen), F.pkt(a1[0], a1[1], a1[2], innen));          // Decke
+      F.vier(F.pkt(a1[0], a1[1] + 0.9, a1[2], schnee), F.pkt(b1[0], b1[1] + 1.4, b1[2], schnee), F.pkt(b0[0], b0[1] + 1.4, b0[2], schnee), F.pkt(a0[0], a0[1] + 0.9, a0[2], schnee));   // Dach mit Schnee, zum Berg höher
+      const w0 = P(q, -1, -0.5), w1 = P(q + 1, -1, -0.5);
+      F.vier(F.pkt(w0[0], w0[1], w0[2], dunkel), F.pkt(w1[0], w1[1], w1[2], dunkel), F.pkt(b1[0], b1[1] + 1.4, b1[2], beton), F.pkt(b0[0], b0[1] + 1.4, b0[2], beton));   // Bergwand
+      F.vier(F.pkt(a0[0], a0[1] - 0.9, a0[2], beton), F.pkt(a1[0], a1[1] - 0.9, a1[2], beton), F.pkt(a1[0], a1[1] + 0.9, a1[2], dach), F.pkt(a0[0], a0[1] + 0.9, a0[2], dach));  // Sturz über den Bögen
+      if (q % 2 === 0) { const f0 = P(q, 1, -0.6); F.rohr(f0[0], f0[1], f0[2], f0[0], a0[1] - 0.5, f0[2], 0.55, 0.45, beton, 6); }     // Pfeiler zum Tal
+    }
+    const e = P(n, 1, -0.6); F.rohr(e[0], e[1], e[2], e[0], e[1] + hoch - 0.1, e[2], 0.55, 0.45, beton, 6);
+  },
+  // Tor des Klosterhofs (neu in Fassung 1.5): zwei weisse Pfeiler, roter Balken, goldenes Dach; d.breite = lichte Weite
+  tor(b, x, y, z, dreh, d) {
+    const F = b.f('stein'), ws = Geo.farbe(0xf2ede2, 0.95), rot = Geo.farbe(0x8c2f24), gold = Geo.farbe(0xe2b33c, 1.1), w = (d.breite || 10) / 2 + 0.7;
+    F.lage(x, y, z, dreh);
+    for (const s of [-1, 1]) { kasten(F, 0, -1, s * w, 1.4, 6.6, 1.4, ws, ws, false); kasten(F, 0, 5.6, s * w, 1.6, 0.4, 1.6, rot, rot, false); }
+    kasten(F, 0, 5.6, 0, 1.2, 1.3, w * 2 + 1.6, rot, rot, false);
+    stumpf(F, 0, 6.9, 0, 2.6, w * 2 + 3, 8.2, 0.5, w * 2 + 0.4, gold, gold, false);
+    F.rohr(0, 8.2, 0, 0, 9.4, 0, 0.25, 0.04, gold, 6);
+    F.lage();
+  },
   // kleine Yakherde
   yaks(b, x, y, z, dreh, d) {
     const F = b.f('stein'), zuf = zufallsGenerator(4004), anzahl = (d && d.anzahl) || 6;
@@ -7288,8 +7748,9 @@ Object.assign(Bauten, {
       F.kugel(0, 1.08 * g, 0, 1.15 * g, 0.7 * g, 0.62 * g, fell, 7, 5);
       F.kugel(0.45 * g, 1.5 * g, 0, 0.55 * g, 0.42 * g, 0.5 * g, fell, 6, 4);
       F.kugel(0, 0.66 * g, 0, 1.2 * g, 0.42 * g, 0.7 * g, du, 7, 4);
-      F.kugel(1.22 * g, 1.0 * g, 0, 0.42 * g, 0.4 * g, 0.34 * g, fell, 6, 4);
-      for (const s of [-1, 1]) F.rohr(1.25 * g, 1.28 * g, s * 0.22 * g, 1.5 * g, 1.75 * g, s * 0.52 * g, 0.06 * g, 0.015, Geo.farbe(0xd8d0c0), 4);
+      // Fassung 1.5: Hals und Kopf sind eigene Teile (Teil 8i), sie grasen und heben sich, wenn das Feld vorbeidonnert. Drehpunkt an der Schulter.
+      const dr = F.m ? Math.atan2(-F.m.elements[2], F.m.elements[0]) : 0, cx = Math.cos(dr), sx = Math.sin(dr);
+      Abenteuer.yakKoepfe.push({ px: px + 0.5 * g * cx, py: py + 1.3 * g, pz: pz - 0.5 * g * sx, dreh: dr, g });
       for (const lx of [-0.65, 0.65]) for (const lz of [-0.3, 0.3]) F.rohr(lx * g, 0, lz * g, lx * g, 0.72 * g, lz * g, 0.12 * g, 0.15 * g, du, 4);
       F.kugel(-1.22 * g, 0.9 * g, 0, 0.17 * g, 0.45 * g, 0.17 * g, du, 4, 3);
       if (q % 3 === 0) F.kugel(-0.15 * g, 1.42 * g, 0, 0.62 * g, 0.36 * g, 0.68 * g, Geo.farbe(q % 2 ? 0x2f6fd6 : 0xd63a2f), 6, 3);
@@ -8561,6 +9022,15 @@ const Leben = {
   // ── Zuschauer auf den Tribünen: Rumpf in Shirt-Farbe, Kopf, Arme. Im Shader hüpfen sie, reissen die Arme hoch und winken.
   menschen: [],
   zuschauer(x, y, z, dreh, hex) { this.menschen.push({ x, y, z, dreh, hex }); },
+  // Zuschauer an der Lücke eines Wagnisses (Fassung 1.5): jubeln alle zusammen, wenn jemand drüben landet (Ereignis «wagnisLandung»).
+  // jubelOrte[w] = Mitte der Gruppe am Weg w; uJubel = (Ort, Stärke), die Stärke klingt nach gut 3 s ab.
+  jubelOrte: [], jubelRest: 0,
+  jubelU: { value: null },
+  jubeln(w) {
+    const o = this.jubelOrte[w] || this.jubelOrte.find(Boolean);
+    if (!o || !this.jubelU.value) return;
+    this.jubelU.value.set(o[0], o[1], o[2], 1); this.jubelRest = 3.4;
+  },
   menschGeo() {
     const P = [], N = [], C = [], HAUT = [0.62, 0.4, 0.27], HOSE = [0.07, 0.08, 0.11];
     const quader = (x0, y0, z0, x1, y1, z1, f) => {
@@ -8581,15 +9051,20 @@ const Leben = {
   menschStoff() {
     if (this.mats.mensch) return this.mats.mensch;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+    if (!this.jubelU.value) this.jubelU.value = new THREE.Vector4(0, -9999, 0, 0);
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uZeit = this.zeit;
-      sh.vertexShader = 'uniform float uZeit;\n' + sh.vertexShader
+      sh.uniforms.uZeit = this.zeit; sh.uniforms.uJubel = this.jubelU;
+      sh.vertexShader = 'uniform float uZeit;\nuniform vec4 uJubel;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float ph = 0.0;
           #ifdef USE_INSTANCING
             ph = dot(instanceMatrix[3].xyz, vec3(1.37, 0.71, 2.13));
           #endif
           float jubel = smoothstep(0.1, 0.6, sin(uZeit * 0.45 + ph));                   // mal jubeln, mal zuschauen
+          #ifdef USE_INSTANCING
+            float nahJ = 1.0 - smoothstep(20.0, 32.0, distance(instanceMatrix[3].xyz, uJubel.xyz));
+            jubel = mix(jubel, max(jubel * 0.3, uJubel.w), nahJ);                         // an der Lücke eines Wagnisses: ruhig, bis jemand drüben landet
+          #endif
           float seite = sign(position.x);
           if (abs(position.x) > 0.212 && position.y > 0.03 && position.y < 0.6) {       // Arm: um die Schulter hochdrehen und winken
             float w = seite * jubel * (2.3 + 0.45 * sin(uZeit * 9.0 + ph * 2.0));
@@ -8667,7 +9142,9 @@ const Leben = {
   publikum(W) {
     const liste = this.menschen; this.menschen = [];
     if (!liste.length) return;
-    const im = new THREE.InstancedMesh(this.menschGeo(), this.menschStoff(), liste.length), m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), e = new THREE.Euler(), po = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+    const stoff = this.menschStoff(), o = this.jubelOrte.find(Boolean); this.jubelRest = 0;
+    if (o) this.jubelU.value.set(o[0], o[1], o[2], 0); else this.jubelU.value.set(0, -9999, 0, 0);
+    const im = new THREE.InstancedMesh(this.menschGeo(), stoff, liste.length), m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), e = new THREE.Euler(), po = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
     liste.forEach((p, k) => {
       e.set(0, p.dreh + Math.PI, 0); qu.setFromEuler(e); const g = 0.92 + ((k * 37) % 17) / 100; sc.set(g, g, g); po.set(p.x, p.y, p.z);
       im.setMatrixAt(k, m4.compose(po, qu, sc)); c.setHex(p.hex); im.setColorAt(k, c);
@@ -8971,7 +9448,7 @@ const Leben = {
   },
 
   wiese(G, S, W, L, anzahl) {
-    const { raster, nx, nz, zelle, farben, gruen } = G.bodenRaster, N = nx + 1, def = S.def, zuf = zufallsGenerator(8642);
+    const { raster, nx, nz, zelle, farben, gruen, fein } = G.bodenRaster, N = nx + 1, def = S.def, zuf = zufallsGenerator(8642);
     const wasser = def.wasser || [], fluesse = def.fluesse || [], frei = (def.frei || []).filter((f) => !f[3]);
     const nBlumen = Math.round(anzahl * L.blumen), nGras = anzahl - nBlumen, gras = [], blumen = [];
     // Bodenwerte an einer Stelle der Zelle (i, j), u und v von 0 bis 1 (weich zwischen den vier Ecken)
@@ -8984,6 +9461,7 @@ const Leben = {
     let versuche = 0;
     while ((gras.length < nGras || blumen.length < nBlumen) && versuche++ < anzahl * 40) {
       const i = Math.floor(zuf() * nx), j = Math.floor(zuf() * nz), u = zuf(), v = zuf(), p = probe(i, j, u, v);
+      if (fein && fein[j * nx + i]) continue;                                                       // fein unterteilte Masche (steiler Hang zwischen zwei Strassen): kein Gras
       if (p.gw < 0.05 || p.d < L.band[0] || p.d > L.band[1]) continue;
       const rand = Math.min(1, (p.d - L.band[0]) / 3) * Math.min(1, (L.band[1] - p.d) / (L.band[1] * 0.35));
       const fleck = 0.5 + 0.5 * Math.sin(p.x * 0.13 + Math.sin(p.zw * 0.07) * 2.2) * Math.sin(p.zw * 0.1 + Math.cos(p.x * 0.05) * 1.7);   // Gras wächst in Flecken
@@ -9018,11 +9496,12 @@ const Leben = {
 
   // Steine: flache, unregelmässige Brocken in der Farbe des Bodens, dort wo kein Gras wächst (Kies, Erde, Fels)
   steine(G, S, W, L, anzahl) {
-    const { raster, nx, nz, zelle, farben, gruen } = G.bodenRaster, N = nx + 1, def = S.def, zuf = zufallsGenerator(5317), liste = [];
+    const { raster, nx, nz, zelle, farben, gruen, fein } = G.bodenRaster, N = nx + 1, def = S.def, zuf = zufallsGenerator(5317), liste = [];
     const wasser = def.wasser || [], fluesse = def.fluesse || [];
     let versuche = 0;
     while (liste.length < anzahl && versuche++ < anzahl * 60) {
       const i = Math.floor(zuf() * nx), j = Math.floor(zuf() * nz), u = zuf(), v = zuf(), a = j * N + i, b = a + 1, c = a + N, d = c + 1;
+      if (fein && fein[j * nx + i]) continue;                                                       // fein unterteilte Masche: keine Steine
       const wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v, m = (k) => raster[a][k] * wa + raster[b][k] * wb + raster[c][k] * wc + raster[d][k] * wd;
       const ab = m(3), gw = gruen[a] * wa + gruen[b] * wb + gruen[c] * wc + gruen[d] * wd;
       if (ab < 3.2 || ab > 40 || zuf() > (1 - gw) * (ab < 14 ? 1 : 0.4)) continue;
@@ -9092,6 +9571,7 @@ const Leben = {
   // pro Bild: Uhr weiter, Vögel auf ihren Kreisen bewegen
   proBild(G, dt) {
     this.zeit.value += dt;
+    if (this.jubelRest > 0 && this.jubelU.value) { this.jubelRest = Math.max(0, this.jubelRest - dt); this.jubelU.value.w = Math.min(1, this.jubelRest / 0.9); }
     for (const w of this.wellen) { w.offset.x += dt * 0.01; w.offset.y += dt * 0.017; }
     if (this.gaenger && dt > 0) this.gehen(this.zeit.value);
     for (const k of this.drehKraene) k.m.rotation.y = k.dreh + Math.sin(this.zeit.value * 0.06 + k.ph) * 0.9;      // Kräne schwenken langsam
@@ -9106,6 +9586,848 @@ const Leben = {
       V.im.setMatrixAt(k, V.m4.compose(V.po, V.qu, V.sc));
     });
     V.im.instanceMatrix.needsUpdate = true;
+  },
+};
+/* ══════════════════════════════════════════════════════════════════════════
+   TEIL 8i: Abenteuer (neu in Fassung 1.5) – was die kreativ umgebauten Strecken gemeinsam haben
+   · Grossbau: eine grosse Baustelle, die mit dem Rennen wächst und zur letzten Runde mit einem Fest fertig wird.
+     Der Fortschritt richtet sich nach dem Führenden: online, im Split-Screen und bei jeder Rundenzahl gleich.
+   · Regung: Dinge am Weg reagieren auf vorbeifahrende Autos (Gebetsmühlen, Tiere, Fahnen, Schnee, Vögel, winkende Leute).
+   · Wetter: Böen mit Schneegestöber und ein Wolkenmeer (ab «Mittel»).
+   · Kulisse: die eigenen Geräusche jeder Strecke, nur mit Web Audio erzeugt und leiser als Motor und Effekte.
+   Nur Bild und Ton: Fahrbahn, Wände, Bauplätze und Fahrphysik bleiben in jeder Runde gleich. Alle Teile entstehen vor dem
+   Start und werden nur ein- und ausgeblendet; Grafik.vorbereiten() übersetzt ihre Shader darum schon vor dem Countdown.
+   Was eine Strecke davon braucht, steht in ihrer Beschreibung (def.grossbau, def.wetter, def.klang) und in ABENTEUER_ORTE.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const AUTOS_MAX = 33;            // so viele Autos kennen die Shader (bis 22 Menschen und 11 Bots)
+// Shader-Baustein: Wie nahe ist das nächste Auto? 1 = näher als r0 m, 0 = weiter weg als r1 m (Höhenunterschied zählt etwas mit)
+const NAH_GLSL = `uniform vec3 uAutos[${AUTOS_MAX}];
+uniform float uAutoZahl;
+float autoNah(vec3 p, float r0, float r1) {
+  float n = 0.0;
+  for (int k = 0; k < ${AUTOS_MAX}; k++) {
+    if (float(k) >= uAutoZahl) break;
+    vec3 d = uAutos[k] - p;
+    n = max(n, 1.0 - smoothstep(r0, r1, length(d.xz) + abs(d.y) * 0.6));
+  }
+  return n;
+}
+`;
+
+// Gebetsfahnen an Schnüren (Himalaya): Der obere Rand hängt an der Schnur, der untere flattert. Im Wind immer etwas,
+// in einer Böe mehr und viel mehr, wenn ein Auto darunter durchfährt (Fahrtwind). In den Bildkoordinaten steht,
+// welcher Punkt frei ist (v: 0 an der Schnur, 1 am freien Rand) und wie die Welle läuft (u).
+ORTSTOFFE.fahnenleine = (einfach) => {
+  const m = einfach ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    Abenteuer.uniforms();
+    sh.uniforms.uZeit = Leben.zeit; sh.uniforms.uAutos = Abenteuer.autos; sh.uniforms.uAutoZahl = Abenteuer.autoZahl; sh.uniforms.uBoe = Abenteuer.boe;
+    sh.vertexShader = 'uniform float uZeit;\nuniform float uBoe;\n' + NAH_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float frei = uv.y;
+      if (frei > 0.0) {
+        vec3 wo = (modelMatrix * vec4(position, 1.0)).xyz;
+        float nah = autoNah(wo, 3.0, 15.0);
+        float ph = wo.x * 0.8 + wo.z * 0.6 + uv.x * 9.0;
+        float amp = (0.06 + 0.09 * uBoe + 0.3 * nah) * frei;
+        transformed += normal * amp * sin(uZeit * (4.5 + 2.0 * uBoe + 8.0 * nah) + ph);
+        transformed.y += amp * 0.35 * (1.0 - cos(uZeit * 3.3 + ph));
+      }`);
+  };
+  m.customProgramCacheKey = () => 'abenteuer-fahnenleine' + (einfach ? '-e' : '');
+  return m;
+};
+// Gold, das in der Sonne glänzt (Spitze der Stupa, Hörner): spiegelt den Himmel, leuchtet leicht von selbst
+ORTSTOFFE.gold = (einfach) => einfach ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a1c00, side: THREE.DoubleSide })
+  : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.8, emissive: 0x3a2600, side: THREE.DoubleSide });
+
+const Abenteuer = {
+  autos: { value: [] }, autoZahl: { value: 0 },
+  boe: { value: 0 },                        // Windböe 0…1 (siehe Wetter): Fahnen flattern stärker, Schnee treibt
+  fest: { value: null },                    // Ort des Fests (Welt) und Stärke des Jubels der Leute dort
+  gb: null, dinge: [], leute: [], voegel: [], schwaerme: [], muehlen: null, koepfe: null, glocke: null, quellen: [], blasen: null,
+  daecher: [], baeume: [],                  // beim Bauen der Szene gesammelt: Flachdächer im Dorf, Bäume nahe der Strasse
+
+  uniforms() {
+    if (!this.autos.value.length) for (let i = 0; i < AUTOS_MAX; i++) this.autos.value.push(new THREE.Vector3(0, -9999, 0));
+    if (!this.fest.value) this.fest.value = new THREE.Vector4(0, -9999, 0, 0);
+  },
+  // vor dem Bau einer neuen Welt (Grafik.weltSchritte)
+  leeren() {
+    this.uniforms();
+    this.gb = null; this.dinge = []; this.leute = []; this.schwaerme = []; this.muehlen = null; this.koepfe = null; this.glocke = null; this.quellen = []; this.blasen = null;
+    this.daecher = []; this.baeume = []; this.yakKoepfe = []; this.baeumeR = []; this.raster = null; this.wetter = null; this.wolken = []; this.R = null;
+    this.fest.value.set(0, -9999, 0, 0); this.boe.value = 0;
+  },
+
+  // ── Bauen: vor Baukasten.fertig (feste Teile landen noch in den Formen der Deko) ──
+  baue(G, S, W, bk, deko) {
+    const def = S.def, zuf = zufallsGenerator(5151);
+    this.G = G; this.S = S;
+    if (def.grossbau && GROSSBAU[def.grossbau.art]) {
+      const gb = def.grossbau, y = G.hoehe(gb.x, gb.z).y;
+      this.gb = { def: gb, x: gb.x, y, z: -gb.z, f: 0, fMax: 0, festT: -1, teile: [] };
+      GROSSBAU[gb.art](this, G, bk, deko, W, gb.x, y, -gb.z, gb.dreh || 0, gb);
+    }
+    if (ABENTEUER_ORTE[S.id]) ABENTEUER_ORTE[S.id](this, G, S, W, bk, deko, zuf);
+    this.leuteNetze(G, W);
+    this.wetterBauen(G, S, W);
+    this.rasterBauen();
+  },
+  // nach Leben.baue: den Kran der Baustelle unter den drehenden Kränen wiederfinden
+  nachLeben() {
+    const gb = this.gb;
+    if (gb && gb.kran) gb.kranNetz = (Leben.drehKraene.find((k) => Math.abs(k.m.position.x - gb.kran[0]) < 0.01 && Math.abs(k.m.position.z - gb.kran[2]) < 0.01) || {}).m || null;
+  },
+
+  // Form, die von unten nach oben wächst: Dreiecke nach Höhe sortiert; zeige(h) zeigt alles, dessen Mitte unter h (Welt) liegt
+  wachsend(F, mat, schatten) {
+    const g = F.geometrie(), P = g.attributes.position.array, I = g.index.array, n = I.length / 3, liste = new Array(n);
+    for (let t = 0; t < n; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2]; liste[t] = [(P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3, a, b, c]; }
+    liste.sort((p, q) => p[0] - q[0]);
+    const neu = new I.constructor(I.length), hoehen = new Float32Array(n);
+    liste.forEach((q, t) => { neu[t * 3] = q[1]; neu[t * 3 + 1] = q[2]; neu[t * 3 + 2] = q[3]; hoehen[t] = q[0]; });
+    g.setIndex(new THREE.BufferAttribute(neu, 1));
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = !!schatten; m.receiveShadow = true;
+    const w = { m, stand: -1 };
+    w.zeige = (h) => {
+      let lo = 0, hi = n;
+      while (lo < hi) { const mi = (lo + hi) >> 1; if (hoehen[mi] < h) lo = mi + 1; else hi = mi; }
+      if (lo !== w.stand) { w.stand = lo; g.setDrawRange(0, lo * 3); m.visible = lo > 0; }
+    };
+    return w;
+  },
+  // Formen eines Teils, das erst beim Fest erscheint (eigene Netze in einer Gruppe, sonst wie der Baukasten)
+  festFormen() { const fo = {}; return { formen: fo, f: (n) => fo[n] || (fo[n] = new Form()) }; },
+  festNetze(G, W, ff) {
+    const gr = new THREE.Group();
+    for (const n in ff.formen) { const fo = ff.formen[n]; if (fo.n) gr.add(fo.netz(G.ortStoff(n), n === 'stein' || n === 'gold')); }
+    gr.visible = false; W.add(gr);
+    return gr;
+  },
+
+  // ── Leute (Kinder auf den Dächern, Mönche, Dorfleute an der Baustelle): stehend, im langen Gewand. Sie winken, wenn ein Auto
+  //    vorbeifährt, und jubeln beim Fest. ruhig = Mönche: heben die Arme nur halb und hüpfen nicht.
+  mensch(x, y, z, dreh, hex, gr, ruhig) { this.leute.push({ x, y, z, dreh, hex, gr: gr || 1, ruhig: !!ruhig }); },
+  leuteGeo(kahl) {
+    const P = [], N = [], C = [], HAUT = [0.6, 0.4, 0.28], HAAR = [0.08, 0.06, 0.05], GURT = [0.86, 0.62, 0.14], SCHUH = [0.12, 0.08, 0.05];
+    const quader = (x0, y0, z0, x1, y1, z1, f) => {
+      const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+      for (const [a, b, c, d, n] of [[0, 1, 2, 3, [0, 0, -1]], [5, 4, 7, 6, [0, 0, 1]], [4, 0, 3, 7, [-1, 0, 0]], [1, 5, 6, 2, [1, 0, 0]], [3, 2, 6, 7, [0, 1, 0]], [4, 5, 1, 0, [0, -1, 0]]])
+        for (const i of [a, b, c, a, c, d]) { P.push(...v[i]); N.push(...n); C.push(...f); }
+    };
+    quader(-0.2, -0.9, -0.15, 0.2, 0.02, 0.15, [1, 1, 1]);                            // langes Gewand (bekommt die Farbe der Person)
+    quader(-0.21, 0.02, -0.13, 0.21, 0.62, 0.13, [1, 1, 1]);                            // Oberkörper
+    quader(-0.211, 0.1, -0.131, 0.211, 0.17, 0.131, GURT);                              // Gürtel
+    quader(-0.17, -0.95, -0.12, 0.17, -0.9, 0.18, SCHUH);
+    for (const s of [1, -1]) quader(s > 0 ? 0.215 : -0.315, 0.06, -0.06, s > 0 ? 0.315 : -0.215, 0.58, 0.06, [1, 1, 1]);   // Arme
+    const g = new THREE.IcosahedronGeometry(0.14, 1), pa = g.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), l = Math.hypot(x, y, z); P.push(x, y + 0.79, z); N.push(x / l, y / l, z / l); C.push(...(!kahl && y > 0.05 ? HAAR : HAUT)); }
+    g.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    return geo;
+  },
+  leuteStoff(ruhig) {
+    const key = ruhig ? 'leuteRuhig' : 'leute';
+    if (Leben.mats[key]) return Leben.mats[key];
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+    mat.onBeforeCompile = (sh) => {
+      this.uniforms();
+      sh.uniforms.uZeit = Leben.zeit; sh.uniforms.uAutos = this.autos; sh.uniforms.uAutoZahl = this.autoZahl; sh.uniforms.uFest = this.fest;
+      sh.vertexShader = 'uniform float uZeit;\nuniform vec4 uFest;\n' + NAH_GLSL + sh.vertexShader
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float ph = 0.0, jubel = 0.0;
+          #ifdef USE_INSTANCING
+            vec3 wo = instanceMatrix[3].xyz;
+            ph = dot(wo, vec3(1.37, 0.71, 2.13));
+            float nah = autoNah(wo, 9.0, 32.0);                                              // ein Auto kommt: winken
+            float festJ = uFest.w * (1.0 - smoothstep(45.0, 70.0, distance(wo, uFest.xyz)));   // Fest an der Baustelle: jubeln
+            jubel = max(smoothstep(0.6, 0.98, sin(uZeit * 0.31 + ph)) * 0.5, max(nah, festJ));
+          #endif
+          float seite = sign(position.x);
+          if (abs(position.x) > 0.212 && position.y > 0.03 && position.y < 0.6) {
+            float w = seite * jubel * (${ruhig ? '1.3 + 0.2' : '2.3 + 0.45'} * sin(uZeit * ${ruhig ? '3.0' : '9.0'} + ph * 2.0));
+            vec2 q = transformed.xy - vec2(seite * 0.24, 0.56);
+            transformed.xy = vec2(seite * 0.24, 0.56) + vec2(q.x * cos(w) - q.y * sin(w), q.x * sin(w) + q.y * cos(w));
+          }
+          ${ruhig ? '' : 'transformed.y += jubel * abs(sin(uZeit * 5.5 + ph)) * 0.16;'}`);
+      sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `vColor = color;
+          #ifdef USE_INSTANCING_COLOR
+            if (color.r > 0.95 && color.g > 0.95) vColor *= instanceColor;
+          #endif`);
+    };
+    mat.customProgramCacheKey = () => 'abenteuer-' + key;
+    return (Leben.mats[key] = mat);
+  },
+  leuteNetze(G, W) {
+    const liste = this.leute; this.leute = [];
+    for (const ruhig of [false, true]) {
+      const teil = liste.filter((p) => p.ruhig === ruhig);
+      if (!teil.length) continue;
+      const im = new THREE.InstancedMesh(this.leuteGeo(ruhig), this.leuteStoff(ruhig), teil.length), m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), e = new THREE.Euler(), po = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+      teil.forEach((p, k) => { e.set(0, p.dreh, 0); qu.setFromEuler(e); sc.setScalar(p.gr); po.set(p.x, p.y + 0.95 * p.gr, p.z); im.setMatrixAt(k, m4.compose(po, qu, sc)); im.setColorAt(k, c.setHex(p.hex)); });
+      im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true;
+      W.add(im);
+    }
+  },
+
+  // ── Regung: Dinge, die auf Autos reagieren. Ein Raster (16 m) findet zu jedem Auto die Dinge in seiner Nähe. ──
+  // d = { x, z (Welt), r (Reichweite in m), art, … }; pro Bild bekommt d.nah 0…1 (1 = Auto ganz nah) und d.wer (Auto)
+  regung(d) { d.nah = 0; this.dinge.push(d); return d; },
+  rasterBauen() {
+    const R = new Map(), Z = 16;
+    this.dinge.forEach((d, i) => {
+      for (let a = Math.floor((d.x - d.r) / Z); a <= Math.floor((d.x + d.r) / Z); a++) for (let b = Math.floor((d.z - d.r) / Z); b <= Math.floor((d.z + d.r) / Z); b++) {
+        const k = a * 4096 + b; if (!R.has(k)) R.set(k, []); R.get(k).push(i);
+      }
+    });
+    this.raster = R;
+  },
+  spueren(R) {
+    const D = this.dinge, A = this.autos.value, n = this.autoZahl.value;
+    for (const d of D) d.nah = 0;
+    if (!this.raster || !D.length) return;
+    for (let i = 0; i < n; i++) {
+      const p = A[i], liste = this.raster.get(Math.floor(p.x / 16) * 4096 + Math.floor(p.z / 16));
+      if (!liste) continue;
+      for (const j of liste) {
+        const d = D[j], ab = Math.hypot(d.x - p.x, d.z - p.z) + Math.abs((d.y == null ? p.y : d.y) - p.y) * 0.3;
+        if (ab < d.r) { const w = 1 - ab / d.r; if (w > d.nah) { d.nah = w; d.wer = i; } }
+      }
+    }
+  },
+
+  // ── pro Bild ──
+  proBild(G, R, dt) {
+    this.uniforms();
+    const A = this.autos.value;
+    let n = 0;
+    if (R && R.karts) for (const k of R.karts) {
+      if (n >= AUTOS_MAX) break;
+      A[n++].set(k.sx != null ? k.sx : k.x, k.sy != null ? k.sy : k.y, -(k.sz != null ? k.sz : k.z));
+    }
+    this.autoZahl.value = n;
+    this.spueren(R);
+    if (this.gb) this.grossbau(G, R, dt);
+    this.regungen(G, dt);
+    this.wetterBild(G, dt);
+  },
+  // Spielereignisse (aus Grafik.ereignis): die Glocke schwingt beim Start
+  ereignis(e) {
+    if (e.typ === 'los' && this.glocke) this.glocke.t = 0;
+  },
+
+  // ── Grossbau: Fortschritt 0…1 nach dem Führenden. Fertig, wenn er in die letzte Runde fährt (bei einer Runde: auf halber Strecke). ──
+  fortschritt(R) {
+    if (!R || !R.karts || !R.karts.length) return 0;
+    let s = -1e9;
+    for (const k of R.karts) if (k.strecke > s) s = k.strecke;
+    const L = R.L || R.S.laenge, ziel = R.runden > 1 ? (R.runden - 1) * L : 0.5 * L;
+    return clamp(s / ziel, 0, 1);
+  },
+  grossbau(G, R, dt) {
+    const gb = this.gb;
+    if (R !== this.R) { this.R = R; gb.fMax = 0; this.festZurueck(); }                    // neues Rennen: wieder von vorn
+    const f = this.fortschritt(R);
+    gb.fMax = Math.max(gb.fMax, f);
+    gb.f = gb.fMax;
+    if (gb.wachse) gb.wachse(gb.f, dt);
+    if (gb.f >= 1 && gb.festT < 0) this.festBeginn(G, R);
+    if (gb.festT >= 0) this.festBild(G, dt);
+  },
+  festZurueck() {
+    const gb = this.gb;
+    gb.festT = -1; this.fest.value.w = 0;
+    for (const t of gb.teile) if (t.zurueck) t.zurueck();
+  },
+  festBeginn(G, R) {
+    const gb = this.gb;
+    gb.festT = 0; gb.festNaechst = 0; gb.raketeNaechst = 0.6;
+    this.fest.value.set(gb.x, gb.y + 2, gb.z, 1);
+    for (const t of gb.teile) if (t.fest) t.fest();
+    if (typeof Spiel !== 'undefined' && !Spiel.demo) Kulisse.festKlang(gb);
+  },
+  // Kamera nahe genug, dass Teilchen sich lohnen?
+  nahDran(G, x, z, r) { for (const a of G.ansichten || []) { const p = a.kamera.position; if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < r * r) return true; } return false; },
+  festBild(G, dt) {
+    const gb = this.gb, t = (gb.festT += dt), F = this.fest.value;
+    F.w = t < 16 ? 1 : Math.max(0.3, 1 - (t - 16) * 0.12);                                     // erst alle, dann jubeln noch einige
+    for (const q of gb.teile) if (q.festBild) q.festBild(t, dt);
+    if (t > 14 || !this.nahDran(G, gb.x, gb.z, 520)) return;
+    const top = gb.spitzeY || gb.y + 30;
+    // Lungta: Papierchen in den fünf Farben der Gebetsfahnen, die der Wind über die Stupa trägt
+    if (t >= gb.festNaechst) {
+      gb.festNaechst = t + 0.75;
+      for (let q = 0; q < 22; q++) {
+        const w = Math.random() * TAU, v = 3 + Math.random() * 7;
+        Teilchen.neu(gb.x + Math.cos(w) * 2, top - 6 + Math.random() * 4, -gb.z + Math.sin(w) * 2, Math.cos(w) * v, 7 + Math.random() * 9, Math.sin(w) * v, 3.2 + Math.random() * 2, 0.28 + Math.random() * 0.18, (gb.def.konfetti || FAHNEN)[q % 5], 3.2);
+      }
+    }
+    // Feuerwerk am hellen Tag: Raketen mit Leuchtspur, die oben in Sterne zerplatzen
+    if (t >= gb.raketeNaechst && t < 11) {
+      gb.raketeNaechst = t + 0.9 + Math.random() * 0.6;
+      const w = Math.random() * TAU, ax = gb.x + Math.cos(w) * 20, az = gb.z + Math.sin(w) * 20, h = 34 + Math.random() * 22, farbe = [0xff4a3a, 0xffd24a, 0x4ab8ff, 0x6aff7a, 0xff7ae0][Math.floor(Math.random() * 5)];
+      gb.raketen = gb.raketen || [];
+      gb.raketen.push({ x: ax, y: gb.y + 1, z: az, vy: 30, ziel: gb.y + h, farbe });
+    }
+    for (let i = (gb.raketen || []).length - 1; i >= 0; i--) {
+      const r = gb.raketen[i];
+      r.y += r.vy * dt; r.vy = Math.max(9, r.vy - 12 * dt);
+      Teilchen.neu(r.x, r.y, -r.z, (Math.random() - 0.5) * 1.5, -2, (Math.random() - 0.5) * 1.5, 0.35, 0.18, 0xfff0c0, 0);
+      if (r.y >= r.ziel) {
+        for (let q = 0; q < 34; q++) {
+          const a = Math.random() * TAU, b = Math.acos(Math.random() * 2 - 1), v = 11 + Math.random() * 5;
+          Teilchen.neu(r.x, r.y, -r.z, Math.cos(a) * Math.sin(b) * v, Math.cos(b) * v, Math.sin(a) * Math.sin(b) * v, 1.1 + Math.random() * 0.6, 0.32, q % 3 ? r.farbe : 0xffffff, 6);
+        }
+        Dunst.neu(r.x, r.y, -r.z, 0, 0, 0, 1.4, 9, r.farbe, 0.55, 6, 0);
+        gb.raketen.splice(i, 1);
+      }
+    }
+  },
+
+  // ── Regungen pro Bild: Gebetsmühlen drehen, Yaks heben den Kopf, Schnee fällt von Ästen, Vögel fliegen auf ──
+  regungen(G, dt) {
+    if (dt <= 0) return;
+    const M = this.muehlen;
+    if (M) {
+      let neu = false;
+      for (const d of M.liste) {
+        if (d.nah > 0) { const om = 1.5 + 7 * d.nah; if (om > d.om + 0.5 && d.om < 1.5) d.klang = true; d.om = Math.max(d.om, om); }
+        if (d.om < 0.02) continue;
+        d.w += d.om * dt; d.om *= Math.exp(-0.2 * dt); neu = true;
+        M.po.set(d.px, d.py, d.pz); M.e.set(0, d.w, 0); M.qu.setFromEuler(M.e);
+        M.im.setMatrixAt(d.i, M.m4.compose(M.po, M.qu, M.sc));
+      }
+      if (neu) M.im.instanceMatrix.needsUpdate = true;
+    }
+    const K = this.koepfe;
+    if (K) {
+      let neu = false;
+      for (const d of K.liste) {
+        if (d.nah > 0) d.wach = 4 + Math.random();                                               // ein Auto donnert vorbei: Kopf hoch, ein paar Sekunden schauen
+        d.wach = Math.max(0, d.wach - dt);
+        const ziel = d.wach > 0 ? 0.12 : -0.9 + 0.15 * Math.sin(Leben.zeit.value * 0.7 + d.ph);    // sonst grasen
+        const alt = d.p; d.p += (ziel - d.p) * Math.min(1, dt * (d.wach > 0 ? 5 : 1.4));
+        if (Math.abs(d.p - alt) < 1e-4) continue;
+        K.po.set(d.px, d.py, d.pz); K.e.set(0, d.dreh, d.p, 'YZX'); K.qu.setFromEuler(K.e); K.sc.setScalar(d.g);
+        K.im.setMatrixAt(d.i, K.m4.compose(K.po, K.qu, K.sc)); neu = true;
+      }
+      if (neu) K.im.instanceMatrix.needsUpdate = true;
+    }
+    for (const d of this.baeumeR || []) {
+      d.kalt = Math.max(0, d.kalt - dt);
+      if (d.nah <= 0 || d.kalt > 0) continue;
+      d.kalt = 8 + Math.random() * 4;
+      for (let q = 0; q < 16; q++) {
+        const w = Math.random() * TAU, r = Math.random() * d.br;
+        Dunst.neu(d.x + Math.cos(w) * r, d.y + d.h * (0.35 + Math.random() * 0.55), -(d.z + Math.sin(w) * r), (Math.random() - 0.5) * 1.2, -0.6 - Math.random(), (Math.random() - 0.5) * 1.2, 1.6 + Math.random() * 1.2, 0.25 + Math.random() * 0.3, 0xffffff, 0.85, 0.5, 1.2);
+      }
+    }
+    for (const sw of this.schwaerme) this.schwarmBild(sw, dt);
+    const gl = this.glocke;
+    if (gl && gl.t >= 0) {
+      gl.t += dt;
+      gl.m.rotation.z = Math.sin(gl.t * 4.2) * 0.75 * Math.exp(-gl.t * 0.35);
+      if (gl.t > 14) { gl.t = -1; gl.m.rotation.z = 0; }
+    }
+    if (this.quellen.length && G.qualitaet !== 'niedrig') for (const q of this.quellen) this.quelleBild(G, q, dt);
+    else if (this.quellen.length) for (const q of this.quellen) this.quelleBild(G, q, dt * 0.4);
+    if (this.blasen) this.blasen.material.opacity = 0.5 + 0.18 * Math.sin(Leben.zeit.value * 0.9);
+  },
+  // Schnee rieselt durch die offenen Bögen (Galerie): nur, wenn eine Kamera in der Nähe ist. q.punkte: [x, y, z, vx, vz] wie in der Strecke (Dunst.neu kehrt z selbst um)
+  quelleBild(G, q, dt) {
+    if (!this.nahDran(G, q.mx, q.mz, q.sicht)) return;
+    q.rest = (q.rest || 0) + dt * q.rate;
+    while (q.rest >= 1) {
+      q.rest -= 1;
+      const p = q.punkte[Math.floor(Math.random() * q.punkte.length)];
+      Dunst.neu(p[0] + (Math.random() - 0.5) * 2.5, p[1] - Math.random() * 0.4, p[2] + (Math.random() - 0.5) * 2.5, p[3] * 0.6 + (Math.random() - 0.5) * 0.4, -1.1 - Math.random() * 0.6, p[4] * 0.6 + (Math.random() - 0.5) * 0.4, 3 + Math.random() * 1.5, 0.08 + Math.random() * 0.07, 0xffffff, 0.9, 0.04, 0.1);
+    }
+  },
+  // Vögel (Dohlen): sitzen, bis ein Auto nahe kommt, fliegen dann auf, kreisen und landen nach einer Weile wieder
+  schwarmBild(sw, dt) {
+    const d = sw.d;
+    if (d.nah > 0 && sw.t < 0) { sw.t = 0; sw.rufe = true; }
+    if (sw.t < 0) return;
+    sw.t += dt;
+    const T = sw.dauer, V = sw.flug, S = sw.sitz, e = sw.e;
+    sw.liste.forEach((b, k) => {
+      const t = sw.t - b.verz;
+      if (t < 0) return;
+      const a = b.a + t * b.w, kx = sw.cx + Math.cos(a) * b.r, kz = sw.cz + Math.sin(a) * b.r, ky = sw.cy + b.h + Math.sin(t * 1.3 + b.a) * 1.5;
+      const auf = clamp(t / 1.4, 0, 1), ab = clamp((T - t) / 1.8, 0, 1), m = Math.min(auf * auf * (3 - 2 * auf), ab * ab * (3 - 2 * ab));
+      const x = lerp(b.px, kx, m), y = lerp(b.py, ky, m), z = lerp(b.pz, kz, m);
+      if (t >= T) { b.vx = null; S.setMatrixAt(k, b.mSitz); V.setMatrixAt(k, sw.null); return; }
+      const vx = x - (b.lx == null ? x : b.lx), vz = z - (b.lz == null ? z : b.lz);
+      b.lx = x; b.lz = z;
+      const blick = Math.hypot(vx, vz) > 1e-4 ? Math.atan2(-vz, vx) : b.blick;
+      b.blick = blick;
+      sw.po.set(x, y, z); e.set(0.25 * Math.sign(b.w), blick, 0); sw.qu.setFromEuler(e); sw.sc.setScalar(b.gr);
+      V.setMatrixAt(k, sw.m4.compose(sw.po, sw.qu, sw.sc)); S.setMatrixAt(k, sw.null);
+    });
+    V.instanceMatrix.needsUpdate = true; S.instanceMatrix.needsUpdate = true;
+    if (sw.t > T + sw.verzMax + 0.1) { sw.t = -1; sw.dauer = 10 + Math.random() * 4; sw.liste.forEach((b) => { b.lx = b.lz = null; }); }
+  },
+  // Schwarm aufsetzen: punkte = Sitzplätze [x, y, z] (Welt), Mitte des Kreisens darüber
+  schwarm(W, punkte, r) {
+    const n = punkte.length, sitzGeo = (() => { const F = new Form(), sw = Geo.farbe(0x1c1d20), gr = Geo.farbe(0x6b6e74);
+      F.kugel(0, 0.13, 0, 0.17, 0.11, 0.1, sw, 7, 4); F.kugel(0.15, 0.24, 0, 0.075, 0.075, 0.07, gr, 6, 3); F.rohr(-0.12, 0.12, 0, -0.33, 0.09, 0, 0.06, 0.03, sw, 4); F.rohr(0.21, 0.25, 0, 0.27, 0.24, 0, 0.025, 0.004, Geo.farbe(0x111111), 4);
+      return F.geometrie(); })();
+    const S = new THREE.InstancedMesh(sitzGeo, this.G.ortStoff('stein'), n), V = new THREE.InstancedMesh(Leben.vogelGeo(), Leben.vogelStoff(), n);
+    const sw = { liste: [], t: -1, dauer: 10 + Math.random() * 4, sitz: S, flug: V, null: new THREE.Matrix4().makeScale(0, 0, 0), m4: new THREE.Matrix4(), qu: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), po: new THREE.Vector3(), sc: new THREE.Vector3() };
+    let cx = 0, cy = 0, cz = 0;
+    for (const p of punkte) { cx += p[0] / n; cy += p[1] / n; cz += p[2] / n; }
+    Object.assign(sw, { cx, cy, cz });
+    const zuf = zufallsGenerator(Math.round(cx * 7 + cz * 3));
+    punkte.forEach((p, k) => {
+      const blick = zuf() * TAU, m = new THREE.Matrix4().compose(new THREE.Vector3(p[0], p[1], p[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, blick, 0)), new THREE.Vector3(1, 1, 1));
+      sw.liste.push({ px: p[0], py: p[1], pz: p[2], mSitz: m, blick, a: zuf() * TAU, w: (0.9 + zuf() * 0.5) * (k % 2 ? 1 : -1) * (zuf() < 0.8 ? 1 : -1), r: 6 + zuf() * 8, h: 7 + zuf() * 9, gr: 0.55 + zuf() * 0.15, verz: zuf() * 0.5 });
+      S.setMatrixAt(k, m); V.setMatrixAt(k, sw.null);
+    });
+    sw.verzMax = Math.max(...sw.liste.map((b) => b.verz));
+    S.frustumCulled = false; V.frustumCulled = false; S.castShadow = true;
+    W.add(S, V);
+    sw.d = this.regung({ x: cx, y: cy, z: cz, r: r || 24, art: 'schwarm' });
+    this.schwaerme.push(sw);
+    return sw;
+  },
+
+  // ── Wetter: Böen (Schnee treibt, Fahnen flattern, Wind heult) und Wolkenmeer, ab «Mittel» ──
+  wetterBauen(G, S, W) {
+    const w = S.def.wetter;
+    this.wetter = w ? { def: w, t: 0, naechste: 6 + Math.random() * 8, boe: 0, dauer: 0, start: -99 } : null;
+    // Das Wolkenmeer gehört zu einer Szene und steht auf jeder Stufe (auf «Niedrig» mit weniger Ballen), nur Böen und Schneetreiben sind Wetter
+    if (w && w.wolkenmeer) for (const wm of w.wolkenmeer) this.wolkenmeer(G, S, W, wm);
+  },
+  // Wolkenmeer: weiche Wolkendecke im Tal (aussen ausgeblendet), darauf kantige Wolkenballen wie die Felsen; die Gipfel ragen heraus
+  wolkenmeer(G, S, W, wm) {
+    if (!this._wolkenBild) {
+      const N = 256, zuf = zufallsGenerator(2718), h = Struktur.wolkig(N, 6, 4, zuf), c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d'), d = x.createImageData(N, N);
+      for (let i = 0; i < N * N; i++) {
+        const v = h[i], a = clamp((v - 0.32) / 0.3, 0, 1), hell = 0.84 + 0.16 * clamp((v - 0.4) / 0.4, 0, 1);
+        d.data[i * 4] = 255 * hell; d.data[i * 4 + 1] = 255 * hell; d.data[i * 4 + 2] = 255 * Math.min(1, hell + 0.04); d.data[i * 4 + 3] = 255 * (0.55 + 0.45 * a);
+      }
+      x.putImageData(d, 0, 0);
+      this._wolkenBild = new THREE.CanvasTexture(c); this._wolkenBild.wrapS = this._wolkenBild.wrapT = THREE.RepeatWrapping; this._wolkenBild.colorSpace = THREE.SRGBColorSpace;
+    }
+    const SEG = 72, P = [], C = [], U = [], I = [], radien = [wm.innen, wm.innen + wm.rand, wm.aussen - wm.rand * 2, wm.aussen], deck = [wm.innen > 0 ? 0 : 1, 1, 1, 0];   // ohne Innenradius: volle Scheibe
+    for (let k = 0; k <= SEG; k++) {
+      const a = (k / SEG) * TAU;
+      radien.forEach((r, j) => { const x = Math.cos(a) * r, z = Math.sin(a) * r; P.push(x, 0, z); C.push(1, 1, 1, deck[j]); U.push(x / wm.kachel, z / wm.kachel); });
+      if (k < SEG) for (let j = 0; j < 3; j++) { const o = k * 4 + j; I.push(o, o + 4, o + 1, o + 1, o + 4, o + 5); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    const t = this._wolkenBild.clone(); t.needsUpdate = true;
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: wm.farbe || 0xffffff }));
+    m.position.set(wm.x, wm.y, -wm.z); m.renderOrder = -1; m.frustumCulled = false;
+    W.add(m);
+    this.wolken.push({ m, t, tempo: wm.tempo || 0.004 });
+    // Wolkenballen: flache, weiche Ballen auf der Decke, oben hell, unten bläulich im Schatten. Nur, wo das Tal tiefer liegt als die Decke.
+    const zuf = zufallsGenerator(Math.round(Math.abs(wm.x * 7 + wm.z * 3)) + 11), geo = new THREE.IcosahedronGeometry(1, 1), pos = geo.attributes.position, farben = [];
+    const oben = new THREE.Color(0xffffff), unten = new THREE.Color(0xaebdd2), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { c.copy(unten).lerp(oben, clamp(0.45 + pos.getY(i) * 0.75, 0, 1)); farben.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(farben, 3));
+    const liste = [], rMax = wm.aussen - wm.rand * 2, n = Math.round((G.qualitaet === 'niedrig' ? 0.6 : 1) * (wm.ballen || 150));
+    for (let versuch = 0; liste.length < n && versuch < n * 10; versuch++) {
+      const w = zuf() * TAU, r = Math.sqrt(zuf()) * rMax, x = wm.x + Math.cos(w) * r, z = wm.z + Math.sin(w) * r, gr = 7 + zuf() * 13;
+      const hz = G.hoehe(x, z);
+      if (hz.y > wm.y - 2 - gr * 0.3 || hz.d < 18 + gr) continue;                         // nur im Becken, nicht an der Strasse
+      liste.push([x, wm.y - 0.5 + zuf() * 2.2, -z, gr * 1.15, gr * (0.3 + zuf() * 0.14), gr * (0.8 + zuf() * 0.5), zuf() * TAU]);
+    }
+    if (!liste.length) return;
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), liste.length), m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), e = new THREE.Euler(), po = new THREE.Vector3(), sc = new THREE.Vector3();
+    liste.forEach((b, k) => { e.set(0, b[6], 0); qu.setFromEuler(e); po.set(b[0], b[1], b[2]); sc.set(b[3], b[4], b[5]); im.setMatrixAt(k, m4.compose(po, qu, sc)); });
+    im.frustumCulled = false; W.add(im);
+  },
+  wetterBild(G, dt) {
+    for (const w of this.wolken) { w.t.offset.x += dt * w.tempo; w.t.offset.y += dt * w.tempo * 0.6; }
+    const W = this.wetter;
+    if (!W || dt <= 0) return;
+    const bd = W.def.boeen;
+    W.t += dt;
+    if (bd && W.t >= W.naechste) { W.start = W.t; W.dauer = bd.dauer * (0.7 + Math.random() * 0.6); W.naechste = W.t + bd.abstand * (0.6 + Math.random() * 0.8); W.staerke = 0.6 + Math.random() * 0.4; }
+    const s = W.t - W.start, ziel = s < W.dauer ? Math.sin(Math.PI * clamp(s / W.dauer, 0, 1)) * (W.staerke || 1) : 0;
+    W.boe += (ziel - W.boe) * Math.min(1, dt * 2);
+    this.boe.value = W.boe;
+    // Schneegestöber: in der Böe treibt Schnee dicht und schnell über den Boden (rund um die Kameras)
+    if (!bd || G.qualitaet === 'niedrig' || W.boe < 0.08 || !G.ansichten.length) return;
+    W.rest = (W.rest || 0) + dt * 90 * W.boe * W.boe;
+    const v = this._v || (this._v = new THREE.Vector3()), rx = bd.richtung[0], rz = bd.richtung[1];
+    while (W.rest >= 1) {
+      W.rest -= 1;
+      const a = G.ansichten[Math.floor(Math.random() * G.ansichten.length)], p = a.kamera.position, w = 4 + Math.random() * 30, q = (Math.random() - 0.5) * (12 + w);
+      a.kamera.getWorldDirection(v);
+      const x = p.x + v.x * w - v.z * q, zl = -(p.z + v.z * w + v.x * q), yb = G.hoehe ? G.hoehe(x, zl).y : p.y - 2, tempo = 9 + Math.random() * 7 * W.boe;
+      Dunst.neu(x - rx * 8, Math.max(yb, p.y - 6) + 0.3 + Math.random() * 2.4, zl - rz * 8, rx * tempo, 0.2 + Math.random() * 0.8, rz * tempo, 1.4 + Math.random(), 0.25 + Math.random() * 0.35, 0xffffff, 0.5 + 0.3 * W.boe, 1.2, 0.3);
+    }
+  },
+};
+
+// ── Die grossen Baustellen ────────────────────────────────────────────────
+// GROSSBAU[art](A, G, bk, deko, W, x, y, z, dreh, def): baut alle Teile und setzt A.gb.wachse(f, dt) und A.gb.teile (fest(), zurueck(), festBild(t, dt))
+const GROSSBAU = {
+  // Himalaya: Auf dem Hügel über dem Kloster bauen die Dorfleute eine neue, grosse Stupa. In der ersten Runde stehen Gerüst und Sockel,
+  // dann wächst der weisse Körper, zur letzten Runde setzt man die goldene Spitze auf: Hörner, Glocken, Lungta und Jubel.
+  stupa(A, G, bk, deko, W, x, y, z, dreh) {
+    const gb = A.gb, ws = Geo.farbe(0xf4f1ea, 0.97), ws2 = Geo.farbe(0xe6dfd0, 0.95), rot = Geo.farbe(0x8c2f24), gelb = Geo.farbe(0xd9a23a), gold = Geo.farbe(0xffd36a, 1.05);
+    const stein = Geo.farbe(0xa39886), stein2 = Geo.farbe(0x7a7062), fuge = Geo.farbe(0x5e564c), holz = Geo.farbe(0x9a7a4e), holz2 = Geo.farbe(0x6a4a2e), plane = Geo.farbe(0x2f6fd6);
+    const c = Math.cos(dreh), sn = Math.sin(dreh), lok = (lx, ly, lz) => [x + lx * c + lz * sn, y + ly, z - lx * sn + lz * c];
+    const zuf = zufallsGenerator(1953);
+    // 1. Fundament (steht immer, in der Deko): mächtiger Sockel mit schrägen Mauern wie beim Kloster, reicht tief in den Hügel
+    const F = bk.f('stein'), breit = (h) => lerp(60, 50, (h + 16) / 16.6) / 2;
+    F.lage(x, y, z, dreh);
+    stumpf(F, 0, -16, 0, 60, 60, 0.6, 50, 50, stein2, stein, Geo.farbe(0xb8ae9c));
+    for (let q = 1; q <= 4; q++) { const y0 = -16 + q * 3.3; stumpf(F, 0, y0, 0, breit(y0) * 2 + 0.12, breit(y0) * 2 + 0.12, y0 + 0.4, breit(y0 + 0.4) * 2 + 0.12, breit(y0 + 0.4) * 2 + 0.12, fuge, fuge, false); }
+    const tor = Geo.farbe(0x3a2a22);
+    for (const s of [-1, 1]) F.vier(F.pkt(breit(-2.6) + 0.14, -2.6, s * 3.2 - 1.4, tor), F.pkt(breit(-2.6) + 0.14, -2.6, s * 3.2 + 1.4, tor), F.pkt(breit(0.1) + 0.14, 0.1, s * 3.2 + 1.4, tor), F.pkt(breit(0.1) + 0.14, 0.1, s * 3.2 - 1.4, tor));   // zwei Tore im Sockel (Lager)
+    kasten(F, 0, 0.6, 0, 32, 2.0, 32, ws, ws); kasten(F, 0, 2.2, 0, 32.3, 0.4, 32.3, rot, rot, false);
+    // Werkplatz auf dem Sockel: Steinblöcke, Holzstapel, Zelt der Arbeiter, Sandhaufen
+    for (const [px, pz, n] of [[19.5, 9, 9], [-19.5, -12, 7], [12, -20.5, 6], [-14, 20, 8]]) for (let q = 0; q < n; q++) {
+      const lx = px + (q % 3) * 1.3 - 1.3, lz = pz + Math.floor(q / 3) * 1.1, hy = 0.6 + Math.floor(q / 5) * 0.8;
+      kasten(F, lx, hy, lz, 1.2, 0.8, 1, Geo.farbe(q % 2 ? 0xd9d2c4 : 0xc4bcae, 0.92 + zuf() * 0.12));
+    }
+    for (const [px, pz, quer] of [[20, -6, false], [-20.5, 6, false], [-6, -20.5, true]]) for (let r = 0; r < 2; r++) for (let k = 0; k < 4 - r; k++) {   // Holzstapel
+      const o = (k - 1.5 + r * 0.5) * 0.42, hy = 0.82 + r * 0.36;
+      if (quer) F.rohr(px - 3, hy, pz + o, px + 3, hy, pz + o, 0.2, 0.2, holz2, 6, true); else F.rohr(px + o, hy, pz - 3, px + o, hy, pz + 3, 0.2, 0.2, holz2, 6, true);
+    }
+    F.kugel(20.5, 0.6, -15, 2.4, 1.3, 2.2, Geo.farbe(0xc9b48a), 8, 4);                     // Sandhaufen
+    F.kugel(-19, 0.5, 15.5, 2.6, 1.9, 2.0, Geo.farbe(0xe8501e), 8, 5, 3);                   // Zelt der Arbeiter
+    wandV(F, -16.6, 15, -16.6, 16, 0.6, 1.9, Geo.farbe(0x1c1a1a), Geo.farbe(0x1c1a1a));
+    F.lage();
+    // Arbeiter auf dem Platz (Leben: Arme schwingen wie beim Schaufeln) und Dorfleute, die zuschauen und beim Fest jubeln
+    for (const [lx, lz] of [[18, 3], [-18, -4], [6, 18.5], [-8, -18.5], [17.5, -14], [-17, 11]]) { const p = lok(lx, 0.6, lz); Leben.arbeiter.push({ x: p[0], y: p[1], z: p[2], dreh: zuf() * TAU, hex: zuf() < 0.6 ? 0xff7a1a : 0xf2e23a }); }
+    const tracht = [0x8c2f24, 0x2f4f8c, 0x6a3a7a, 0x3a6a3a, 0xc8601e, 0x7a5a3a, 0xb02a3a, 0x2f6f8c];
+    for (let q = 0; q < 26; q++) {
+      const w = (q / 26) * TAU + zuf() * 0.1, r = 22.5 + zuf() * 1.3, lx = Math.cos(w) * r, lz = Math.sin(w) * r;
+      if (Math.abs(lx) > 24.2 || Math.abs(lz) > 24.2 || (Math.abs(lz) < 6 && lx > 0)) continue;
+      const p = lok(lx, 0.6, lz);
+      A.mensch(p[0], p[1], p[2], Math.atan2(-(lx * c + lz * sn), -(-lx * sn + lz * c)), tracht[q % tracht.length], 0.9 + zuf() * 0.15);
+    }
+    // 2. Der weisse Körper wächst: zweite und dritte Stufe (erste Runde), Trommel und Kuppel (zweite Runde)
+    const K = new Form();
+    K.lage(x, y, z, dreh);
+    kasten(K, 0, 2.6, 0, 26, 2.0, 26, ws, ws); kasten(K, 0, 4.2, 0, 26.3, 0.4, 26.3, rot, rot, false);
+    kasten(K, 0, 4.6, 0, 20.5, 1.8, 20.5, ws, ws); kasten(K, 0, 6.0, 0, 20.8, 0.4, 20.8, rot, rot, false);
+    K.rohr(0, 6.4, 0, 0, 7.4, 0, 9.5, 9.3, ws2, 28, true);
+    K.rohr(0, 7.3, 0, 0, 7.7, 0, 9.45, 9.35, gelb, 28);
+    K.gitter(28, 9, (i, j) => { const a = (i / 28) * TAU, b = (j / 9) * Math.PI * 0.5; return [Math.cos(a) * 9.2 * Math.cos(b), 7.6 + 8.0 * Math.sin(b), Math.sin(a) * 9.2 * Math.cos(b)]; }, ws, true, false, true);
+    kasten(K, 0, 15.1, 0, 5.2, 0.9, 5.2, ws, ws);
+    K.lage();
+    const koerper = A.wachsend(K, G.ortStoff('stein'), true);
+    W.add(koerper.m);
+    // 3. Gerüst aus Holzstangen rund um die Kuppel, mit Laufbrettern und Planen; wächst dem Körper voraus
+    const Ge = new Form(), a = 11.4, lagen = [4.6, 6.9, 9.2, 11.5, 13.8, 16.1, 17.6];
+    Ge.lage(x, y, z, dreh);
+    const rundum = (fn) => { for (const s of [-1, 1]) { fn(-a, s * a, a, s * a); fn(s * a, -a, s * a, a); } };
+    for (let q = -3; q <= 3; q++) for (const s of [-1, 1]) { const t = (q / 3) * a; Ge.rohr(t, 4.6, s * a, t, 17.6, s * a, 0.09, 0.08, holz, 4); if (Math.abs(q) < 3) Ge.rohr(s * a, 4.6, t, s * a, 17.6, t, 0.09, 0.08, holz, 4); }
+    for (const L of lagen.slice(1)) rundum((x0, z0, x1, z1) => Ge.rohr(x0, L, z0, x1, L, z1, 0.06, 0.06, holz, 4));
+    for (let k = 0; k < lagen.length - 1; k++) rundum((x0, z0, x1, z1) => { const u = k % 2 ? [x0, z0, x1, z1] : [x1, z1, x0, z0]; Ge.rohr(u[0], lagen[k], u[1], u[2], lagen[k + 1], u[3], 0.05, 0.05, holz2, 4); });
+    for (const L of [9.2, 13.8, 17.6]) {
+      for (const s of [-1, 1]) { kasten(Ge, 0, L, s * (a - 0.7), 2 * a, 0.12, 1.3, holz2, holz2); kasten(Ge, s * (a - 0.7), L, 0, 1.3, 0.12, 2 * a - 2.6, holz2, holz2); }
+    }
+    wandV(Ge, -a * 0.9, -(a + 0.12), a * 0.2, -(a + 0.12), 9.4, 13.6, plane, plane);       // blaue Plane gegen den Wind, nur auf der Bergseite (von der Strecke aus sieht man die Kuppel wachsen)
+    Ge.lage();
+    const geruest = A.wachsend(Ge, G.ortStoff('stein'), true);
+    W.add(geruest.m);
+    // 4. Kran auf dem Sockel (Leben: dreht langsam hin und her)
+    const kp = lok(-20, 0.6, -20);
+    Leben.kran(deko, kp[0], kp[1], kp[2], dreh + 0.8);
+    gb.kran = [kp[0], kp[1], kp[2]];
+    // 5. Goldene Spitze: Harmika, dreizehn Ringe, Schirm und Knauf; schwebt beim Fest von oben herab
+    const Sp = new Form(), spitzeY = 16.0;
+    kasten(Sp, 0, 0, 0, 4.6, 2.4, 4.6, gold); kasten(Sp, 0, 2.4, 0, 4.9, 0.35, 4.9, rot, rot, false); kasten(Sp, 0, 2.75, 0, 5.3, 0.32, 5.3, gold);
+    for (let q = 0; q < 13; q++) { const r = 2.1 - q * 0.11; Sp.rohr(0, 3.1 + q * 0.72, 0, 0, 3.1 + q * 0.72 + 0.56, 0, r, r * 0.93, gold, 14, true); }
+    Sp.rohr(0, 12.5, 0, 0, 12.95, 0, 1.95, 1.15, gold, 14, true); Sp.rohr(0, 12.95, 0, 0, 13.4, 0, 0.5, 0.36, gold, 8, true);
+    Sp.kugel(0, 13.9, 0, 0.46, 0.62, 0.46, gold, 8, 5); Sp.rohr(0, 14.4, 0, 0, 15.7, 0, 0.12, 0.02, gold, 6);
+    const spitze = Sp.netz(G.ortStoff('gold'), true);
+    spitze.position.set(x, y + spitzeY, z); spitze.rotation.y = dreh; spitze.visible = false;
+    W.add(spitze);
+    gb.spitzeY = y + spitzeY + 15.7;
+    // 6. Was zum Fest dazukommt: Fahnenschnüre von der Spitze, Butterlampen auf den Stufen, Licht an der Spitze
+    const ff = A.festFormen(), L = ff.f('licht'), lichter = [];
+    for (let q = 0; q < 8; q++) {
+      const w = (q / 8) * TAU + 0.39, p = lok(Math.cos(w) * 23.5, 0.6, Math.sin(w) * 23.5);
+      ff.f('stein').rohr(p[0], p[1] - 0.2, p[2], p[0], p[1] + 4.2, p[2], 0.08, 0.06, holz2, 5);
+      fahnenschnur(ff, [x, gb.spitzeY - 2.2, z], [p[0], p[1] + 4.2, p[2]], 1.6);
+    }
+    for (const [hh, r] of [[2.6, 15.6], [4.6, 12.6], [6.4, 9.9]]) for (let q = 0; q < 24; q++) {
+      const t = (q / 24) * 4, seite = Math.floor(t), u = (t - seite) * 2 - 1, P = [[u, -1], [1, u], [-u, 1], [-1, -u]][seite], p = lok(P[0] * r, hh, P[1] * r);
+      L.kugel(p[0], p[1] + 0.12, p[2], 0.09, 0.13, 0.09, Geo.farbe(0xffc25a, 1.6), 5, 3);
+      lichter.push(p[0], p[1] + 0.2, p[2], 0.9, 0xffb54a, 0.85);
+    }
+    lichter.push(x, gb.spitzeY + 0.3, z, 7, 0xfff0b0, 0.8);
+    const festGr = A.festNetze(G, W, ff);
+    Lichter.setze(festGr, lichter);
+    // Fortschritt → Teile: Gerüst steht bis f = 0,35 ganz; Stufen 2 und 3 bis f = 0,45; Kuppel und Harmika von f = 0,5 bis 0,97; Spitze beim Fest
+    let staub = 0;
+    gb.wachse = (f, dt) => {
+      const hK = f < 0.45 ? 2.6 + 3.8 * (f / 0.45) : f < 0.5 ? 6.4 : 6.4 + 9.7 * Math.min(1, (f - 0.5) / 0.47);
+      if (gb.festT < 0) {
+        geruest.zeige(y + 4.6 + 13.2 * Math.min(1, 0.15 + f / 0.35));
+        koerper.zeige(y + hK);
+        // wo gerade gebaut wird, staubt es ab und zu
+        if (dt > 0 && f > 0.01 && f < 0.98 && (staub -= dt) < 0 && A.nahDran(G, x, z, 260)) {
+          staub = 0.5 + Math.random() * 0.6;
+          const w = Math.random() * TAU, r = hK < 6.4 ? 10 + Math.random() * 3 : 9.3 * Math.cos(Math.asin(clamp((hK - 7.6) / 8, 0, 0.99)));
+          Dunst.neu(x + Math.cos(w) * r, y + hK + 0.3, -(z + Math.sin(w) * r), (Math.random() - 0.5) * 1.5, 0.6, (Math.random() - 0.5) * 1.5, 1.6, 1.4, 0xe9e3d6, 0.45, 1.6, 0);
+        }
+      }
+    };
+    gb.teile.push({
+      fest() { koerper.zeige(y + 100); spitze.visible = true; spitze.position.y = y + spitzeY + 14; festGr.visible = true; gb.gelandet = false; },
+      zurueck() { spitze.visible = false; festGr.visible = false; geruest.stand = -1; koerper.stand = -1; geruest.m.visible = true; gb.raketen = []; },
+      festBild(t) {
+        // die Spitze senkt sich in gut zwei Sekunden auf die Harmika, federt kurz nach, dann fällt das Gerüst
+        const u = clamp(t / 2.3, 0, 1), sinken = 1 - Math.pow(1 - u, 3);
+        spitze.position.y = y + spitzeY + 14 * (1 - sinken) + (u >= 1 ? Math.sin(Math.min(1, (t - 2.3) / 0.5) * Math.PI) * 0.25 * Math.exp(-(t - 2.3) * 3) : 0);
+        if (u >= 1 && !gb.gelandet) {
+          gb.gelandet = true; geruest.m.visible = false;
+          if (A.nahDran(G, x, z, 520)) {
+            for (let q = 0; q < 28; q++) { const w = Math.random() * TAU; Dunst.neu(x + Math.cos(w) * 11.5, y + 4.6 + Math.random() * 12, -(z + Math.sin(w) * 11.5), Math.cos(w) * 2, 0.4, Math.sin(w) * 2, 2.2, 2.2, 0xe9e3d6, 0.5, 2.5, 0); }
+            for (let q = 0; q < 30; q++) { const w = Math.random() * TAU; Dunst.neu(x + Math.cos(w) * 2.5, y + spitzeY + 3 + Math.random() * 12, -(z + Math.sin(w) * 2.5), Math.cos(w) * 3, 1 + Math.random() * 2, Math.sin(w) * 3, 1.2 + Math.random(), 0.5, 0xffe9a0, 0.9, 0.3, -0.3); }
+          }
+        }
+      },
+    });
+  },
+};
+
+// ── Was jede Strecke an Szenen und Regungen dazubaut ──────────────────────
+const ABENTEUER_ORTE = {
+  himalaya(A, G, S, W, bk, deko, zuf) {
+    const def = S.def, H = S.haupt, L = S.laenge, F = bk.f('stein');
+    const kl = (def.deko || []).find((d) => d.art === 'kloster');
+    // Kloster: Mönche in roten Gewändern schauen von der Terrasse über der Treppe; beim Fest blasen vier Mönche auf den Seitendächern die langen Hörner
+    if (kl) {
+      const ky = G.hoehe(kl.x, kl.z).y, c = Math.cos(kl.dreh), sn = Math.sin(kl.dreh), zw = -kl.z, lok = (lx, ly, lz) => [kl.x + lx * c + lz * sn, ky + ly, zw - lx * sn + lz * c];
+      for (const lz of [-17, -14.5, -12, -9.5, -7.4, 7.4, 9.5, 12, 14.5, 17]) { const p = lok(19.6 + (zuf() - 0.5) * 0.8, 0.6, lz + (zuf() - 0.5) * 0.6); A.mensch(p[0], p[1], p[2], kl.dreh + Math.PI / 2, zuf() < 0.25 ? 0xc88a1e : 0x7a1f1a, 0.95 + zuf() * 0.1, true); }
+      const ff = A.festFormen(), M = ff.f('stein'), Gd = ff.f('gold'), robe = Geo.farbe(0x7a1f1a), haut = Geo.farbe(0x9a6a48), gelbM = Geo.farbe(0xc88a1e);
+      M.lage(kl.x, ky, zw, kl.dreh); Gd.lage(kl.x, ky, zw, kl.dreh);
+      for (const s of [-1, 1]) for (const dz of [-2.2, 2.2]) {
+        const lz = s * 20.5 + dz;
+        M.rohr(2.9, 9.1, lz, 2.9, 10.55, lz, 0.32, 0.22, robe, 7, true); M.kugel(2.9, 10.55, lz, 0.26, 0.2, 0.24, gelbM, 6, 3);   // Mönch im Gewand mit gelbem Umhang
+        M.kugel(3.0, 10.92, lz, 0.15, 0.17, 0.15, haut, 6, 4);
+        for (const q of [-0.18, 0.18]) M.rohr(2.95, 10.5, lz + q, 3.55, 10.75, lz + q * 0.4, 0.06, 0.05, robe, 4);
+        Gd.rohr(3.5, 10.82, lz, 7.4, 10.05, lz, 0.05, 0.09, Geo.farbe(0xc9923a), 8);              // langes Horn, über die Dachkante hinaus
+        for (const t of [0.3, 0.6]) Gd.rohr(3.5 + 3.9 * t, 10.82 - 0.77 * t, lz, 3.5 + 3.9 * t + 0.12, 10.82 - 0.77 * t - 0.024, lz, 0.1, 0.1, Geo.farbe(0xd9d2c4), 8);
+        Gd.rohr(7.4, 10.05, lz, 7.95, 9.94, lz, 0.09, 0.4, Geo.farbe(0xc9923a), 10);
+      }
+      M.lage(); Gd.lage();
+      const hoerner = A.festNetze(G, W, ff);
+      A.gb && A.gb.teile.push({ fest() { hoerner.visible = true; }, zurueck() { hoerner.visible = false; } });
+    }
+    // Bergdorf: Kinder winken von den Flachdächern (nur Häuser nahe der Strasse)
+    const tracht = [0xd63a2f, 0x2f6fd6, 0xf2c530, 0x3aa655, 0xe8501e, 0x9a6ad8];
+    let kinder = 0;
+    for (const d of A.daecher) {
+      if (kinder >= 18 || d.ab > 24 || zuf() < 0.35) continue;
+      const n = 1 + Math.floor(zuf() * 2.4);
+      for (let q = 0; q < n; q++) {
+        const lx = (zuf() - 0.5) * (d.br - 1.6), lz = d.tf / 2 - 0.9 - zuf() * 1.2, c = Math.cos(d.dreh), sn = Math.sin(d.dreh);
+        A.mensch(d.x + lx * c + lz * sn, d.y, d.z - lx * sn + lz * c, d.dreh + (zuf() - 0.5) * 0.6, tracht[(kinder + q) % tracht.length], 0.62 + zuf() * 0.12);
+        kinder++;
+      }
+    }
+    // Glocke zum Start: kleiner Glockenstuhl links neben der Startlinie; sie schwingt, wenn das Rennen losgeht (Ton: Kulisse)
+    {
+      const i = Math.floor(10 / H.ds), D = H.hb[i] + S.randL[i] + 3.2, o = bk.ort(10, D), yb = G.hoehe(o[0], -o[2]).y, dr = Math.atan2(H.tz[i], H.tx[i]), c = Math.cos(dr), sn = Math.sin(dr);
+      const holzG = Geo.farbe(0x6a4326), dach = Geo.farbe(0x8c2f24);
+      for (const s of [-1, 1]) F.rohr(o[0] + s * 1.6 * c, yb - 0.3, o[2] - s * 1.6 * sn, o[0] + s * 1.6 * c, yb + 5.2, o[2] - s * 1.6 * sn, 0.16, 0.14, holzG, 6);
+      F.rohr(o[0] - 2.1 * c, yb + 5.1, o[2] + 2.1 * sn, o[0] + 2.1 * c, yb + 5.1, o[2] - 2.1 * sn, 0.14, 0.14, holzG, 6);
+      F.lage(o[0], yb + 5.5, o[2], dr); stumpf(F, 0, 0, 0, 4.8, 1.6, 0.9, 1.2, 0.4, dach, dach, Geo.farbe(0xe2b33c)); F.lage();
+      const Gl = new Form(), bronze = Geo.farbe(0xb07a3a);
+      Gl.rohr(0, -0.2, 0, 0, -0.55, 0, 0.12, 0.3, bronze, 10, true); Gl.rohr(0, -0.55, 0, 0, -1.45, 0, 0.3, 0.55, bronze, 12, true); Gl.rohr(0, -1.45, 0, 0, -1.6, 0, 0.58, 0.6, bronze, 12);
+      Gl.kugel(0, -1.5, 0, 0.1, 0.1, 0.1, Geo.farbe(0x4a3a2a), 5, 3);
+      const m = Gl.netz(G.ortStoff('gold'), true), gr = new THREE.Group();
+      gr.position.set(o[0], yb + 5.0, o[2]); gr.rotation.y = dr; gr.add(m); W.add(gr);
+      A.glocke = { m, t: -1 };
+    }
+    // Gebetsmühlen in einer Mauer an der Felswand (Serpentine hinauf): drehen sich, wenn ein Auto vorbeifährt (dazu kleine Glöckchen)
+    if (def.muehlen) {
+      const md = def.muehlen, Fm = new Form(), rotM = Geo.farbe(0xa8301e), goldM = Geo.farbe(0xe2b33c, 1.1), dunkel = Geo.farbe(0x2a1a12);
+      for (let q = 0; q < 12; q++) { const a0 = (q / 12) * TAU, a1 = ((q + 1) / 12) * TAU, f = q % 2 ? rotM : goldM; for (const [y0, y1] of [[-0.3, -0.1], [-0.1, 0.1], [0.1, 0.3]]) { const ff = (y0 === -0.1) ? f : (q % 2 ? goldM : rotM); Fm.vier(Fm.pkt(Math.cos(a0) * 0.3, y0, Math.sin(a0) * 0.3, ff), Fm.pkt(Math.cos(a1) * 0.3, y0, Math.sin(a1) * 0.3, ff), Fm.pkt(Math.cos(a1) * 0.3, y1, Math.sin(a1) * 0.3, ff), Fm.pkt(Math.cos(a0) * 0.3, y1, Math.sin(a0) * 0.3, ff)); } }
+      Fm.rohr(0, 0.3, 0, 0, 0.38, 0, 0.31, 0.2, goldM, 12, true); Fm.rohr(0, -0.3, 0, 0, -0.38, 0, 0.31, 0.2, goldM, 12, true); Fm.rohr(0, -0.62, 0, 0, 0.62, 0, 0.03, 0.03, dunkel, 4);
+      const liste = [];
+      const s0 = md.von, s1 = md.bis, seite = md.seite || -1, holzM = Geo.farbe(0x6a4326), mauer = Geo.farbe(0xd9d2c4), dachM = Geo.farbe(0x8c2f24);
+      for (let s = s0; s <= s1; s += 1.25) {
+        const i = Math.floor(s / H.ds) % H.n, D = H.hb[i] + (seite > 0 ? S.randL[i] : S.randR[i]) + 1.6, o = bk.ort(s, seite * D), yb = H.bei(H.y, s);
+        liste.push({ px: o[0], py: yb + 1.05, pz: o[2] });
+        const o2 = bk.ort(s, seite * (D + 0.75)), o3 = bk.ort(s + 1.25, seite * (D + 0.75));
+        if (s + 1.25 <= s1) {
+          F.vier(F.pkt(o2[0], yb - 0.3, o2[2], mauer), F.pkt(o3[0], yb - 0.3, o3[2], mauer), F.pkt(o3[0], yb + 2.3, o3[2], mauer), F.pkt(o2[0], yb + 2.3, o2[2], mauer));     // Rückwand
+          const o4 = bk.ort(s, seite * (D - 0.55)), o5 = bk.ort(s + 1.25, seite * (D - 0.55));
+          F.vier(F.pkt(o4[0], yb + 2.35, o4[2], dachM), F.pkt(o5[0], yb + 2.35, o5[2], dachM), F.pkt(o3[0], yb + 2.75, o3[2], dachM), F.pkt(o2[0], yb + 2.75, o2[2], dachM));    // Dächlein
+          F.vier(F.pkt(o4[0], yb + 0.35, o4[2], mauer), F.pkt(o5[0], yb + 0.35, o5[2], mauer), F.pkt(o3[0], yb + 0.35, o3[2], mauer), F.pkt(o2[0], yb + 0.35, o2[2], mauer));    // Sockel
+        }
+        if (Math.round((s - s0) / 1.25) % 3 === 0) F.rohr(o[0], yb - 0.2, o[2], o[0], yb + 2.4, o[2], 0.07, 0.07, holzM, 4);
+      }
+      const im = new THREE.InstancedMesh(Fm.geometrie(), G.ortStoff('stein'), liste.length), M4 = new THREE.Matrix4(), e = new THREE.Euler(), qu = new THREE.Quaternion(), po = new THREE.Vector3(), sc = new THREE.Vector3(1.1, 1.1, 1.1);
+      liste.forEach((p, k) => { p.i = k; p.w = zuf() * TAU; p.om = 0; e.set(0, p.w, 0); qu.setFromEuler(e); po.set(p.px, p.py, p.pz); im.setMatrixAt(k, M4.compose(po, qu, sc)); A.regung(Object.assign(p, { x: p.px, y: p.py, z: p.pz, r: 9, art: 'muehle' })); });
+      im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; W.add(im);
+      A.muehlen = { im, liste, m4: M4, e, qu, po, sc };
+    }
+    // Yaks heben den Kopf (die Körper baut Bauten.yaks, die Köpfe stehen hier in A.yakKoepfe)
+    if (A.yakKoepfe && A.yakKoepfe.length) {
+      const Fk = new Form(), fell = Geo.farbe(0x2a2018), horn = Geo.farbe(0xd8d0c0), maul = Geo.farbe(0x15110e);
+      Fk.kugel(0.32, -0.1, 0, 0.5, 0.38, 0.34, fell, 7, 4);                                            // Hals (Drehpunkt an der Schulter)
+      Fk.kugel(0.76, -0.3, 0, 0.36, 0.34, 0.3, fell, 6, 4); Fk.kugel(1.02, -0.42, 0, 0.18, 0.16, 0.18, maul, 5, 3);
+      for (const s of [-1, 1]) Fk.rohr(0.78, -0.1, s * 0.2, 0.98, 0.33, s * 0.5, 0.06, 0.015, horn, 4);
+      Fk.kugel(0.72, -0.02, 0, 0.3, 0.12, 0.26, fell, 5, 3);                                           // Stirnlocke
+      const liste = A.yakKoepfe, im = new THREE.InstancedMesh(Fk.geometrie(), G.ortStoff('stein'), liste.length), m4 = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YZX'), qu = new THREE.Quaternion(), po = new THREE.Vector3(), sc = new THREE.Vector3();
+      liste.forEach((d, k) => { d.i = k; d.p = -0.9; d.wach = 0; d.ph = zuf() * TAU; e.set(0, d.dreh, d.p, 'YZX'); qu.setFromEuler(e); po.set(d.px, d.py, d.pz); sc.setScalar(d.g); im.setMatrixAt(k, m4.compose(po, qu, sc)); A.regung(Object.assign(d, { x: d.px, y: d.py, z: d.pz, r: 30, art: 'yak' })); });
+      im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; W.add(im);
+      A.koepfe = { im, liste, m4, e, qu, po, sc };
+    }
+    // Schnee fällt von den Ästen, wenn ein Auto dicht an einer Tanne vorbeifährt
+    A.baeumeR = A.baeume.map((b) => A.regung({ x: b[0], y: b[1], z: b[2], h: b[3], br: b[3] * 0.25, r: 8.5, art: 'baum', kalt: 0 }));
+    // Dohlen: auf den Toren des Klosterhofs, auf dem Dach der Lawinengalerie und auf den Pfeilern der Hängebrücke
+    // drei Schreibweisen: a/b (Strecke zwischen zwei Punkten), s/d/dy (entlang der Strasse), punkte (feste Sitzplätze, x/y/z wie in der Strecke)
+    for (const sp of def.dohlen || []) {
+      const P = [];
+      if (sp.punkte) for (const p of sp.punkte) P.push([p[0], p[1], -p[2]]);
+      else if (sp.s) for (let q = 0; q < sp.n; q++) {
+        const t = sp.n > 1 ? q / (sp.n - 1) : 0.5, s = lerp(sp.s[0], sp.s[1], t), o = bk.ort(s, sp.d || 0);
+        P.push([o[0] + (zuf() - 0.5) * 0.3, H.bei(H.y, s) + (sp.dy || 0), o[2] + (zuf() - 0.5) * 0.3]);
+      }
+      else for (let q = 0; q < sp.n; q++) { const t = sp.n > 1 ? q / (sp.n - 1) : 0.5; P.push([lerp(sp.a[0], sp.b[0], t) + (zuf() - 0.5) * 0.3, (sp.y != null ? sp.y : G.hoehe(lerp(sp.a[0], sp.b[0], t), lerp(sp.a[1], sp.b[1], t)).y + (sp.dy || 0)), -(lerp(sp.a[1], sp.b[1], t)) + (zuf() - 0.5) * 0.3]); }
+      if (P.length) A.schwarm(W, P, sp.r || 24);
+    }
+    // Lawinengalerie: durch die offenen Bögen rieselt Schnee vom Dach (nur, wenn eine Kamera in der Nähe ist)
+    const ga = (def.deko || []).find((d) => d.art === 'galerie');
+    if (ga) {
+      const s0 = H.projiziere(ga.von[0], ga.von[1], -1, 0).s, lang = (((H.projiziere(ga.bis[0], ga.bis[1], -1, 0).s - s0) % L) + L) % L, P = [];
+      let mx = 0, mz = 0;
+      for (let q = 0.5; q < lang; q += 4) {
+        const sq = (s0 + q) % L, i = Math.floor(sq / H.ds) % H.n, D = H.hb[i] + Math.max(S.randL[i], S.randR[i]) + 0.9, o = bk.ort(sq, D), o2 = bk.ort(sq, D - 3);
+        P.push([o[0], o[1] + 6.2, -o[2], (o2[0] - o[0]) / 3, -(o2[2] - o[2]) / 3]); mx += o[0]; mz += o[2];
+      }
+      if (P.length) A.quellen.push({ punkte: P, mx: mx / P.length, mz: mz / P.length, sicht: 70, rate: 26 });
+    }
+    // Luftblasen unter dem Eis des Sees: helle Ringe und Punkte, die leicht schimmern
+    const see = (def.wasser || []).find((w) => w.eis);
+    if (see) {
+      const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d'), z2 = zufallsGenerator(4242);
+      for (let g = 0; g < 70; g++) {
+        const gx = z2() * N, gy = z2() * N, n = 3 + Math.floor(z2() * 14), r0 = 2 + z2() * 9;
+        for (let q = 0; q < n; q++) {
+          const bx = gx + (z2() - 0.5) * 40, by = gy + (z2() - 0.5) * 40, r = r0 * (0.3 + z2() * 0.9), hell = 0.35 + z2() * 0.5;
+          x.strokeStyle = 'rgba(255,255,255,' + hell.toFixed(2) + ')'; x.lineWidth = 1 + z2() * 1.5; x.beginPath(); x.arc(bx, by, r, 0, TAU); x.stroke();
+          x.fillStyle = 'rgba(230,245,255,' + (hell * 0.35).toFixed(2) + ')'; x.beginPath(); x.arc(bx, by, r * 0.8, 0, TAU); x.fill();
+        }
+      }
+      for (let q = 0; q < 26; q++) { x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 1; x.beginPath(); let px = z2() * N, py = z2() * N; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (z2() - 0.5) * 60; py += (z2() - 0.5) * 60; x.lineTo(px, py); } x.stroke(); }   // feine Risse
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(see.r / 22, see.r / 22);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(see.r - 0.6, 40), new THREE.MeshBasicMaterial({ map: t, color: 0xdff2ff, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(see.x, see.y + 0.02, -see.z); m.renderOrder = 0.35;
+      W.add(m); A.blasen = m;
+    }
+    // Almwiese: niedrige Steinmäuerchen entlang der S-Kurven (ausserhalb des Seitenstreifens)
+    for (const mq of def.maeuerchen || []) for (const seite of [1, -1]) for (let s = mq.von; s < mq.bis; s += 2.4) {
+      if (zuf() < 0.12) continue;
+      const i = Math.floor(s / H.ds) % H.n, D = H.hb[i] + (seite > 0 ? S.randL[i] : S.randR[i]) + 1.4, a = bk.ort(s, seite * D), b = bk.ort(s + 2.3, seite * D);
+      if (!bk.frei(a[0], -a[2], 0.6) || !bk.frei(b[0], -b[2], 0.6)) continue;
+      const ya = G.hoehe(a[0], -a[2]).y, yb = G.hoehe(b[0], -b[2]).y, h = 0.75 + zuf() * 0.3, f = Geo.farbe([0x8a847a, 0x7d766e, 0x9a9388][Math.floor(zuf() * 3)]), sch = Geo.farbe(0xf2f6fb, 0.95);
+      const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), nx = (-dz / l) * 0.32, nz = (dx / l) * 0.32;
+      for (const [o, yo] of [[1, 0], [-1, 0]]) F.vier(F.pkt(a[0] + nx * o, ya - 0.3, a[2] + nz * o, f), F.pkt(b[0] + nx * o, yb - 0.3, b[2] + nz * o, f), F.pkt(b[0] + nx * o * 0.8, yb + h + yo, b[2] + nz * o * 0.8, f), F.pkt(a[0] + nx * o * 0.8, ya + h + yo, a[2] + nz * o * 0.8, f));
+      F.vier(F.pkt(a[0] + nx * 0.8, ya + h, a[2] + nz * 0.8, sch), F.pkt(b[0] + nx * 0.8, yb + h, b[2] + nz * 0.8, sch), F.pkt(b[0] - nx * 0.8, yb + h, b[2] - nz * 0.8, sch), F.pkt(a[0] - nx * 0.8, ya + h, a[2] - nz * 0.8, sch));
+    }
+  },
+};
+
+// ── Kulisse: Geräusche der Strecke (Wind mit Böen, Glocken, Hörner, knarrendes Holz, Vögel, Gebetsmühlen) ──
+const Kulisse = {
+  an: false, wind: null, def: null,
+  start(S) {
+    this.stopp();
+    const c = Ton.ctx, k = S && S.def.klang;
+    this.def = k || null; this.S = S; this.naechsteGlocke = 6; this.knarrT = 0; this.zeit = 0;
+    if (!c || !k) return;
+    const quelle = Ton.quelle(), f = c.createBiquadFilter(), g = c.createGain(), quelle2 = Ton.quelle(), f2 = c.createBiquadFilter(), g2 = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.55; g.gain.value = 0;
+    f2.type = 'bandpass'; f2.frequency.value = 1300; f2.Q.value = 6; g2.gain.value = 0;      // Pfeifen des Winds an Kanten (in Böen)
+    quelle.connect(f); f.connect(g); g.connect(Ton.fx); quelle2.connect(f2); f2.connect(g2); g2.connect(Ton.fx);
+    this.wind = { quelle, f, g, quelle2, f2, g2 };
+    this.an = true;
+  },
+  stopp() {
+    if (this.wind) { try { this.wind.quelle.stop(); this.wind.quelle2.stop(); } catch (e) { /* schon gestoppt */ } this.wind.g.disconnect(); this.wind.g2.disconnect(); }
+    this.wind = null; this.an = false;
+  },
+  // Glocke: Schlag mit unharmonischen Teiltönen (laut = Stärke, tief = Grundton in Hz)
+  glocke(tief, laut, wann) {
+    const T = [[1, 1, 3.2], [2.0, 0.55, 2.4], [2.76, 0.42, 1.8], [5.4, 0.22, 0.9], [8.9, 0.1, 0.5]];
+    for (const [m, a, d] of T) Ton.ton(tief * m, d * (tief < 300 ? 1.4 : 1), 'sine', laut * a, 0, wann || 0, null, 0.004);
+  },
+  // langes Horn der Mönche (Dungchen): tiefer, schnarrender Ton, schwillt an und ab
+  horn(hz, dauer, laut, wann) {
+    const c = Ton.ctx; if (!c) return;
+    const t = c.currentTime + (wann || 0), o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = hz; o2.frequency.value = hz * 1.005; f.type = 'lowpass'; f.frequency.value = hz * 5; f.Q.value = 2;
+    vib.frequency.value = 5.2; vg.gain.value = hz * 0.012; vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + 0.5); g.gain.setValueAtTime(laut, t + dauer - 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    f.frequency.setValueAtTime(hz * 3, t); f.frequency.linearRampToValueAtTime(hz * 7, t + 0.8);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(Ton.fx); g.connect(Ton.hallEin);
+    for (const q of [o, o2, vib]) { q.start(t); q.stop(t + dauer + 0.05); }
+  },
+  // Fest an der Baustelle: Hörner, Glocken, Becken, Jubel (leiser, wenn man weit weg ist)
+  festKlang(gb) {
+    if (!Ton.ctx || !this.def) return;
+    const k = this.def, laut = clamp(1.15 - this.abstand(gb.x, gb.z) / 700, 0.4, 1);
+    if (k.hoerner) { for (const [hz, w] of [[73.4, 0], [110, 0.05], [73.4, 5.4], [110, 5.45]]) this.horn(hz, 4.6, 0.05 * laut, w); }
+    for (let q = 0; q < 7; q++) this.glocke(k.festGlocke || 784, 0.035 * laut, 0.4 + q * 0.45 + Math.random() * 0.1);
+    for (let q = 0; q < 4; q++) Ton.krach(0.9, 0.06 * laut, 6500, 0.2 + q * 1.3, null, 3000, 0.6);
+    Ton.jubel(1.1 * laut);
+  },
+  abstand(x, z) {
+    let d = 1e9;
+    for (const a of Grafik.ansichten || []) { const p = a.kamera.position; d = Math.min(d, Math.hypot(p.x - x, p.z - z)); }
+    return d;
+  },
+  ereignis(e, R) {
+    if (!this.def || !Ton.ctx) return;
+    if (e.typ === 'los' && this.def.startGlocke) for (let q = 0; q < 3; q++) this.glocke(this.def.startGlocke, 0.06, q * 1.1);
+  },
+  // pro Bild (nur im Rennen, nicht im Menü): Wind nach der Böe, Glocken beim Kloster, Holz knarrt unter dem eigenen Auto, Vögel und Mühlen
+  proBild(R, dt, still, spieler) {
+    if (!this.an || !Ton.ctx || !this.def) return;
+    const k = this.def, t = Ton.ctx.currentTime, w = this.wind, boe = Abenteuer.boe.value;
+    this.zeit += dt;
+    w.g.gain.setTargetAtTime(still ? 0 : (k.wind || 0.03) * (0.55 + 1.1 * boe), t, 0.4);
+    w.f.frequency.setTargetAtTime(360 + 520 * boe + Math.sin(this.zeit * 0.37) * 60, t, 0.5);
+    w.g2.gain.setTargetAtTime(still ? 0 : (k.wind || 0.03) * 0.35 * boe * boe, t, 0.5);
+    w.f2.frequency.setTargetAtTime(1100 + 500 * Math.sin(this.zeit * 0.9), t, 0.3);
+    if (still || dt <= 0) return;
+    // Glocken beim Kloster (leiser mit dem Abstand)
+    if (k.glocken && (this.naechsteGlocke -= dt) < 0) {
+      this.naechsteGlocke = 8 + Math.random() * 9;
+      const g = k.glocken, d = this.abstand(g[0], -g[1]);
+      if (d < g[2]) this.glocke(g[3] || 330, 0.04 * (1 - d / g[2]), 0);
+    }
+    // eigenes Auto auf Holz (Hängebrücke, Bausteg): Bohlen knarren
+    const S = R.S;
+    for (const sp of spieler || []) {
+      const kt = R.karts[sp.kart];
+      if (!kt || Math.abs(kt.v) < 4 || kt.luft) continue;
+      const aufHolz = kt.pfad ? S.wege[kt.pfad - 1] && S.wege[kt.pfad - 1].belag === 'holz' : S.belagArt[Math.floor(kt.sHaupt / S.haupt.ds) % S.haupt.n] === 'holz';
+      if (aufHolz && (this.knarrT -= dt) < 0) {
+        this.knarrT = 0.35 + Math.random() * 0.7;
+        const hz = 70 + Math.random() * 60;
+        Ton.ton(hz, 0.22 + Math.random() * 0.2, 'sawtooth', 0.035, hz * 0.7, 0, null, 0.02); Ton.krach(0.12, 0.025, 900 + Math.random() * 600, 0.03);
+      }
+    }
+    // Gebetsmühlen und Dohlen nahe einer Kamera
+    const M = Abenteuer.muehlen;
+    if (M) for (const d of M.liste) if (d.klang) { d.klang = false; const ab = this.abstand(d.px, d.pz); if (ab < 40) Ton.ton(1568 + Math.random() * 200, 0.6, 'sine', 0.025 * (1 - ab / 40), 0, Math.random() * 0.1, null, 0.003); }
+    for (const sw of Abenteuer.schwaerme) if (sw.rufe) {
+      sw.rufe = false;
+      const ab = this.abstand(sw.cx, sw.cz);
+      if (ab < 60) for (let q = 0; q < 5; q++) { const wann = q * 0.18 + Math.random() * 0.25, hz = 820 + Math.random() * 220; Ton.ton(hz, 0.09, 'square', 0.03 * (1 - ab / 60), hz * 0.72, wann, null, 0.005); }
+    }
   },
 };
 /* ══════════════════════════════════════════════════════════════════════════
@@ -9132,14 +10454,14 @@ const Eingabe = {
   neu: {},              // seit dem letzten Lesen neu gedrückt
   padVorher: [{}, {}, {}, {}],
   touch: { lenk: 0, drift: false, bremse: false, neu: {} },
-  ziffer: 0,            // zuletzt gedrückte Zahlentaste 1–6
+  ziffer: 0,            // zuletzt gedrückte Zahlentaste 1–7 (7 = Wagnis, nur wo es eines gibt)
 
   start() {
     window.addEventListener('keydown', (ev) => {
       if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT')) return;
       if (!this.unten[ev.code]) this.neu[ev.code] = true;
       this.unten[ev.code] = true;
-      const m = /^Digit([1-6])$/.exec(ev.code);
+      const m = /^Digit([1-7])$/.exec(ev.code);
       if (m && !ev.repeat) this.ziffer = +m[1];
       if (App.imRennen() && /^(Arrow|Space|Tab|Backspace|Slash|Quote)/.test(ev.code)) ev.preventDefault();
       App.taste(ev);
@@ -9867,6 +11189,7 @@ const SYMBOLE = {
   schlamm: '<path d="M12 10c6 0 10 2 10 5.5S18 21 12 21 2 19 2 15.5 6 10 12 10zM7 2c2 2.5 2 4 0 5-2-1-2-2.5 0-5zm10 0c2 2.5 2 4 0 5-2-1-2-2.5 0-5z"/>',
   absperrung: '<path d="M1 6h22v8H1zM4 14h3v7H4zm13 0h3v7h-3z"/><path d="M5 8l3 4h3L8 8zm7 0 3 4h3l-3-4z" fill="#17181a"/>',
   umleitung: '<path d="M4 21V9h9V4l8 7-8 7v-5H8v8z"/>',
+  wagnis: '<path d="M1 21h8v-5zM15 16h8v5h-8z"/><path d="M5 11.5Q12 1 19.5 10l1.6-1.6.3 5.2-5.2-.3 1.7-1.6Q12 5.6 6.4 13z"/>',
 };
 
 // ── Anzeige im Rennen: pro lokalem Spieler ein eigenes Feld ───────────────
@@ -9913,7 +11236,7 @@ const Hud = {
         '<div class="h-mitte"><div class="h-warnung versteckt"></div><div class="h-meldung"></div></div>' +
         '<div class="h-gross versteckt"></div><div class="h-abstand"></div><div class="h-bauinfo"></div>' +
         '<div class="h-bau"><div class="h-bp"><b>0</b><span>BP</span><div class="lade"><i></i></div></div>' +
-        BAUWERKE.map((b, q) => '<div class="bw ' + (b.eigen ? 'selbst' : 'gegen') + '" title="' + b.name + ': ' + b.text + '"><span class="t">' + (sp.geraet === 'tasten' ? q + 1 : '') + '</span><svg viewBox="0 0 24 24" fill="currentColor">' + SYMBOLE[b.art] + '</svg><span class="n">' + b.kurz + '</span><span class="p">' + R.preis(R.karts[sp.kart], b.art) + '</span></div>').join('') +
+        BAUWERKE.map((b, q) => '<div class="bw ' + (b.eigen ? 'selbst' : 'gegen') + '"' + (R.bauwerkDa(b.art) ? '' : ' style="display:none"') + ' title="' + b.name + ': ' + b.text + '"><span class="t">' + (sp.geraet === 'tasten' ? q + 1 : '') + '</span><svg viewBox="0 0 24 24" fill="currentColor">' + SYMBOLE[b.art] + '</svg><span class="n">' + b.kurz + '</span><span class="p">' + R.preis(R.karts[sp.kart], b.art) + '</span></div>').join('') +
         '</div><div class="h-falsch versteckt">Falsche Richtung!</div>';
       wurzel.appendChild(d);
       const q = (s) => d.querySelector(s);
@@ -9959,7 +11282,10 @@ const Hud = {
     for (const w of S.wege) linie(w.pfad, false, w.art === 'gabelung' ? 9 : 6, 'rgba(0,0,0,.8)');
     linie(H, true, 9, 'rgba(0,0,0,.85)');
     // Gabelungen wie die Strasse selbst (hell und breit), Abkürzungen grün, Umleitungen grau
-    for (const w of S.wege) linie(w.pfad, false, w.art === 'gabelung' ? 5 : 3, w.art === 'abkuerzung' ? '#7ad67f' : w.art === 'gabelung' ? '#ebe7dc' : '#c9c5b8');
+    for (const w of S.wege) {
+      if (w.art === 'wagnis') { x.setLineDash([5, 4]); linie(w.pfad, false, 3, '#ff4a3a'); x.setLineDash([]); continue; }      // Wagnis: rot gestrichelt, solange gesperrt
+      linie(w.pfad, false, w.art === 'gabelung' ? 5 : 3, w.art === 'abkuerzung' ? '#7ad67f' : w.art === 'gabelung' ? '#ebe7dc' : '#c9c5b8');
+    }
     // Hauptstrecke: Die Höhe zeigt sich als Helligkeit (tief = dunkler, hoch = heller)
     let y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < H.n; i++) { y0 = Math.min(y0, H.y[i]); y1 = Math.max(y1, H.y[i]); }
@@ -9994,6 +11320,11 @@ const Hud = {
   zeichneKarte(t, R, k) {
     const c = t.karte, x = c.getContext('2d'), s = c.width / 256, f = this.kf;
     x.setTransform(s, 0, 0, s, 0, 0); x.clearRect(0, 0, 256, 256); x.drawImage(this.grund, 0, 0);
+    for (const w of R.S.wagnisWege) if (R.wegOffen(k, w)) {         // freigeschaltetes Wagnis: rot ausgezogen
+      const P = w.pfad; x.beginPath();
+      for (let i = 0; i < P.n; i += 2) { const px = this.kx + P.x[i] * f, py = this.ky - P.z[i] * f; if (i) x.lineTo(px, py); else x.moveTo(px, py); }
+      x.lineWidth = 3.5; x.strokeStyle = '#ff4a3a'; x.stroke();
+    }
     const ziel = k.rang > 1 && k.zielZeit == null ? R.zielSlot(k) : -1;
     for (const sl of R.S.slots) {                     // freie Bauplätze blau, der gewählte blinkt
       if (sl.idx !== ziel && R.slotBelegt(sl.idx)) continue;
@@ -10022,6 +11353,8 @@ const Hud = {
   },
 
   meldung(t, text, plus) { t.meldung.textContent = text; t.meldung.className = 'h-meldung' + (plus ? ' plus' : ''); t.meldZeit = 2.4; },
+  // Rückmeldung nach einem Wagnis: grün bei Gewinn, rot bei Verlust, etwas länger sichtbar
+  wagnis(t, text, gut) { t.meldung.textContent = text; t.meldung.className = 'h-meldung ' + (gut ? 'wagnis-gut' : 'wagnis-schlecht'); t.meldZeit = 3.2; },
   setzeGross(t, text, klein) {
     if (t.alt.gross === text) return;
     t.alt.gross = text; t.gross.textContent = text;
@@ -10117,7 +11450,15 @@ const Hud = {
         setze(t.warnung, 'warn', '<span class="pf">↖</span> ' + li + ' · Gabelung in ' + Math.max(10, Math.round(gd / 10) * 10) + ' m · ' + re + ' <span class="pf">↗</span>');
       }
       if (a.gabelAn !== !!gabel) { a.gabelAn = !!gabel; t.warnung.classList.toggle('gabel', !!gabel); }
-      zeige(t.warnung, 'warnAn', !!warn || !!gabel);
+      let wag = null, wgd = CONFIG.wagnis.hinweis;
+      if (!warn && !gabel && k.zielZeit == null && k.pfad === 0) for (const w of R.S.wagnisWege) {
+        if (!R.wegOffen(k, w)) continue;
+        const d = wegVor(k.sHaupt, w.von, R.L);
+        if (d > 4 && d < wgd) { wgd = d; wag = w; }
+      }
+      if (wag) setze(t.warnung, 'warn', '<span class="pf">' + (wag.seite > 0 ? '↖' : '↗') + '</span> Wagnis ' + wag.name + ' in ' + Math.max(10, Math.round(wgd / 10) * 10) + ' m' + (wag.tipp ? ' · ' + wag.tipp : ''));
+      if (a.wagAn !== !!wag) { a.wagAn = !!wag; t.warnung.classList.toggle('wagnis', !!wag); }
+      zeige(t.warnung, 'warnAn', !!warn || !!gabel || !!wag);
       zeige(t.falsch, 'falsch', k.falschZeit > 1 && k.zielZeit == null);
       if (t.meldZeit > 0) { t.meldZeit -= dt; if (t.meldZeit <= 0) t.meldung.textContent = ''; }
       // Countdown und grosse Einblendungen
@@ -10172,7 +11513,7 @@ const Spiel = {
     this.demo = true; this.pause = false; this.spieler = []; this.akk = 0; this.konfig = null; this.ergebnisGezeigt = false; this.netz = null;
     Grafik.neuesRennen(this.R); Grafik.setzeAnsichten([-1]);
     $('hud').innerHTML = ''; $('hud').classList.remove('versteckt'); Hud.teile = [];
-    Ton.motorAus(); Ton.musikArt('menue');
+    Ton.motorAus(); Kulisse.stopp(); Ton.musikArt('menue');
     const pk = $('pauseknopf'); if (pk) pk.classList.add('versteckt');
   },
 
@@ -10232,7 +11573,7 @@ const Spiel = {
     this.losAn = !!konfig.zufall && this.spieler.length > 0;
     if (this.losAn) { if (konfig.modus !== 'online') R.zeit = -(CONFIG.rennen.countdown + 3.4); Hud.auslosung(R); }     // kurze Auslosung vor dem Countdown
     Menue.schliesse();
-    Ton.start(); Ton.motorAn(this.spieler.map((s) => R.karts[s.kart].fahrzeug)); Ton.musikArt('rennen'); Ton.musik(true);
+    Ton.start(); Ton.motorAn(this.spieler.map((s) => R.karts[s.kart].fahrzeug)); Kulisse.start(R.S); Ton.musikArt('rennen'); Ton.musik(true);
     Eingabe.fertig();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     $('pauseknopf').classList.remove('versteckt');
@@ -10281,6 +11622,7 @@ const Spiel = {
           R.S.bruecke[Math.floor(k.sHaupt / R.S.haupt.ds) % R.S.haupt.n] ? 1 : 0);
       });
       if (this.spieler.length === 1) Ton.fremde(R, this.spieler[0].kart, dt, still);
+      Kulisse.proBild(R, dt, still, this.spieler);                                     // Wind, Glocken, Holz, Vögel (Teil 8i)
     }
   },
 
@@ -10289,6 +11631,7 @@ const Spiel = {
     const R = this.R;
     if (this.netz && this.netz.host) this.netz.ereignisVomSchiri(e);
     Grafik.ereignis(e, R);
+    if (!this.demo) Kulisse.ereignis(e, R);
     const lokal = (idx) => Hud.teile.find((q) => q.sp.kart === idx);
     const t = e.k >= 0 ? lokal(e.k) : null;
     const name = e.k >= 0 ? R.karts[e.k].name : '';
@@ -10298,6 +11641,16 @@ const Spiel = {
       case 'rampe': if (t) { Ton.spiele('boost'); Hud.meldung(t, 'Rampe! Boost!', true); } break;
       case 'boostfeld': if (t) { Ton.spiele('boost'); Hud.meldung(t, 'Boost!', true); } break;
       case 'abkuerzung': if (t) { Ton.spiele('boost'); Hud.meldung(t, 'Abkürzung genommen!', true); } break;
+      case 'wagnisEin': if (t) { Ton.spiele('knarren'); Hud.meldung(t, 'Wagnis! Volles Tempo, gerade Linie', true); } break;
+      case 'wagnisSturz': if (t) { Ton.spiele('wagnisNein'); Hud.meldung(t, 'Abgestürzt! Zurück auf den Steg'); } break;
+      case 'wagnisLandung': if (t) Ton.jubel(1); break;                                    // über die Lücke gekommen: die Zuschauer an der Lücke jubeln (Grafik.ereignis)
+      case 'wagnis': {
+        if (!t) { if (e.b) Ton.jubel(0.5); break; }
+        const z = e.a == null ? '' : ' ' + (e.a >= 0 ? '−' : '+') + Math.abs(e.a).toFixed(1).replace('.', ',') + ' s';
+        Ton.spiele(e.b ? 'wagnisJa' : 'wagnisNein');
+        Hud.wagnis(t, e.b && (e.a == null || e.a >= 0) ? 'Wagnis geschafft!' + z : 'Wagnis verpatzt:' + z, e.b && (e.a == null || e.a >= 0));
+        break;
+      }
       case 'landung': if (t && e.a > 6) Ton.spiele('landung'); break;
       case 'wand': if (t) Ton.spiele('wand'); break;
       case 'rempler': if (t || lokal(e.a)) Ton.spiele('rempler'); break;
@@ -10339,7 +11692,7 @@ const Spiel = {
   },
 
   endeRennen() {
-    Ton.motorAus(); Ton.musikArt('menue');
+    Ton.motorAus(); Kulisse.stopp(); Ton.musikArt('menue');
     $('pauseknopf').classList.add('versteckt'); $('hud').classList.add('versteckt');
     Menue.ergebnis(this.R, this.konfig);
     Bestenliste.nachRennen();                      // beim ersten Eintrag einmal nach dem Namen fragen
@@ -10383,6 +11736,7 @@ const SYMBOL = {
   boost: '<path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z"/>',
   kurven: '<path d="M2.5 13.5c3 0 3-4 5.5-4s2.5-4 5.5-4M11 3.5l2.5 2-2.5 2"/>',
   gabelung: '<path d="M8 14.5V9M8 9 3.5 3.5M8 9l4.5-5.5M3 6.5V3h3.5M13 6.5V3H9.5"/>',
+  wagnis: '<path d="M1.5 14h4.5l-4.5-3zM10 14h4.5v-3H10zM3.5 8Q8 1.5 12.5 7M12.5 7l.4-2.6M12.5 7l-2.5-.6"/>',
 };
 const symbol = (n) => '<svg viewBox="0 0 16 16" aria-hidden="true">' + SYMBOL[n] + '</svg>';
 function zahlen(von, bis) { const l = []; for (let i = von; i <= bis; i++) l.push({ wert: i, text: String(i) }); return l; }
@@ -10436,12 +11790,15 @@ const Menue = {
     const S = holeStrecke(id), def = STRECKEN[id], arten = [];
     for (const a of S.belagArt.concat((def.wege || []).map((w) => w.belag || 'kies'))) if (!arten.includes(a)) arten.push(a);
     const abk = (def.wege || []).filter((w) => w.art === 'abkuerzung').length, gab = (def.wege || []).filter((w) => w.art === 'gabelung').length;
+    const wag = (def.wege || []).filter((w) => w.art === 'wagnis');
     const boost = (S.boostfelder || []).length, tz = TAGESZEIT[id] || ['tag', 'Tag'];
     const fakt = (sym, text) => '<li>' + symbol(sym) + '<span>' + text + '</span></li>';
     el.innerHTML = '<canvas width="236" height="236" aria-label="Karte der Strecke ' + esc(def.name) + '"></canvas><div class="sk-text"><b>' + esc(def.name) + '</b><span>' + esc(def.text || '') + '</span><ul>' +
       fakt('laenge', (S.laenge / 1000).toFixed(2).replace('.', ',') + ' km') + fakt('kurven', S.kurvenZahl() + ' Kurven') + fakt(tz[0], tz[1]) + fakt('belag', arten.map((a) => BELAG_NAMEN[a] || a).join(', ')) +
       (gab ? fakt('gabelung', gab + (gab > 1 ? ' Gabelungen' : ' Gabelung')) : '') +
-      (abk ? fakt('abkuerzung', abk + (abk > 1 ? ' Abkürzungen' : ' Abkürzung')) : '') + (boost ? fakt('boost', boost + ' Boost-Felder') : '') + '</ul>' + Bestenliste.steckbrief(id) + '</div>';
+      (abk ? fakt('abkuerzung', abk + (abk > 1 ? ' Abkürzungen' : ' Abkürzung')) : '') +
+      wag.map((w) => fakt('wagnis', 'Wagnis ' + esc(w.name) + ': bis 2 s schneller, wenn du perfekt fährst')).join('') +
+      (boost ? fakt('boost', boost + ' Boost-Felder') : '') + '</ul>' + Bestenliste.steckbrief(id) + '</div>';
     const k = {}; Hud.zeichneKartenGrund.call(k, S);                // eigene Leinwand: die Karte im Rennen bleibt unberührt
     el.querySelector('canvas').getContext('2d').drawImage(k.grund, 0, 0, 236, 236);
     el.classList.remove('neu'); void el.offsetWidth; el.classList.add('neu');          // kleine Einblend-Animation bei jedem Wechsel
@@ -10604,9 +11961,9 @@ const Menue = {
     const P = CONFIG.bau.preise;
     this.zeige('steuerung', '<div class="tafel breit"><h2>Steuerung</h2><table><tr><th>Aktion</th><th>Tastatur links</th><th>Tastatur rechts</th><th>Gamepad</th></tr>' +
       z('Lenken', k('A', 'D'), k('←', '→'), 'linker Stick') + z('Gas', k('W'), k('↑'), 'A oder RT') + z('Bremsen, rückwärts', k('S'), k('↓'), 'B oder LT') +
-      z('Driften', k('Leertaste'), k('Shift rechts') + ' oder ' + k('Enter'), 'X oder RB') + z('Bauwerk wählen', k('Q') + ' oder ' + k('1') + '–' + k('6'), k(','), 'Steuerkreuz ← →') +
+      z('Driften', k('Leertaste'), k('Shift rechts') + ' oder ' + k('Enter'), 'X oder RB') + z('Bauwerk wählen', k('Q') + ' oder ' + k('1') + '–' + k('7'), k(','), 'Steuerkreuz ← →') +
       z('Bauplatz wechseln', k('F'), k('-'), 'Steuerkreuz ↑') + z('Bauen', k('E'), k('.'), 'Y') + z('Zurück auf die Strecke', k('R'), k('⌫'), 'Select') + z('Pause', k('Esc') + ' oder ' + k('P'), '', 'Start') +
-      '</table><p class="hinweis">Allein gelten beide Tastatur-Hälften. Zahlentasten: einmal drücken wählt das Bauwerk, nochmals drücken baut es. <kbd>M</kbd> schaltet den Ton aus.</p>' +
+      '</table><p class="hinweis">Allein gelten beide Tastatur-Hälften. Zahlentasten: einmal drücken wählt das Bauwerk, nochmals drücken baut es. <kbd>7</kbd> ist das Wagnis, das es nur am Himalaya gibt. <kbd>M</kbd> schaltet den Ton aus.</p>' +
       '<div class="spalten"><div><h3>Fahren</h3><p><b>Drift:</b> Taste in der Kurve halten. Nach 1 s sprühen blaue, nach 2 s orange Funken – beim Loslassen gibt es einen Mini-Turbo.</p>' +
       '<p><b>Windschatten:</b> Etwa 1,5 s dicht hinter einem Fahrzeug bleiben, dann wirst du schneller.</p></div>' +
       '<div><h3>Bauen</h3><p><b>Baupunkte</b> gibt es fürs Überholen (+' + CONFIG.bp.ueberholen + ') und fürs Aufholen (+1 pro ' + CONFIG.bp.meterProBP + ' m). Wer führt, verdient nichts und baut nicht. Je grösser dein Rückstand auf den Führenden, desto mehr gibt es; in den ersten ' + CONFIG.bp.startPause + ' s nach dem Start noch nichts.</p>' +
@@ -10654,7 +12011,8 @@ const Menue = {
     let zeilen = '';
     reihe.forEach((k, r) => {
       const zeit = r === 0 ? zeitText(k.endZeit) : '+' + Math.max(0, k.endZeit - sieger.endZeit).toFixed(2) + ' s';
-      zeilen += '<tr class="' + (lokal.includes(k.idx) ? 'ich' : '') + '"><td class="zahl">' + (r + 1) + '.</td><td><span class="farbfeld" style="background:' + kartFarbe(k) + '"></span> ' + esc(k.name) + '</td><td class="zahl">' + (k.geschaetzt ? 'ca. ' : '') + zeit +
+      zeilen += '<tr class="' + (lokal.includes(k.idx) ? 'ich' : '') + '"><td class="zahl">' + (r + 1) + '.</td><td><span class="farbfeld" style="background:' + kartFarbe(k) + '"></span> ' + esc(k.name) +
+        (k.wagnisVersuche ? ' <small class="wagnis-zeile">Wagnis: ' + k.wagnisGeschafft + ' von ' + k.wagnisVersuche + ' geschafft</small>' : '') + '</td><td class="zahl">' + (k.geschaetzt ? 'ca. ' : '') + zeit +
         '</td><td class="zahl">' + (k.rundenZeiten.length ? zeitText(Math.min.apply(null, k.rundenZeiten)) : '–') + '</td><td class="zahl neben">' + Math.round(k.bpVerdient) + ' / ' + Math.round(k.bpAusgegeben) +
         '</td><td class="zahl neben">' + k.ueberholt + '</td><td class="zahl neben">' + k.gebaut + '</td><td class="zahl neben">' + k.treffer + '</td></tr>';
     });
@@ -10947,8 +12305,8 @@ const BL_FRUEHER = ['-2'];
 // Kennung der Bestenliste pro Strecke (fehlt sie hier, ist es die Kennung der Strecke selbst). Eine neu gebaute Strecke bekommt hier
 // eine neue Kennung: Ihre Liste beginnt leer, denn auf der längeren Strecke kann niemand die alten Zeiten mehr schlagen. Die alten
 // Zeiten bleiben gespeichert, auf dem Gerät und in der gemeinsamen Liste, werden aber nicht mehr gezeigt (Johann, 23.11.2026).
-// Fassung 1.4 (20.11.2026): Kiesgrube, Bergpass und Paris neu gebaut. Ein Umbau braucht hier nur eine Zeile.
-const BL_LISTEN = { kiesgrube: 'kiesgrube-14', bergpass: 'bergpass-14', paris: 'paris-14' };
+// Fassung 1.4 (20.11.2026): Kiesgrube, Bergpass und Paris neu gebaut. Fassung 1.5: Himalaya. Ein Umbau braucht hier nur eine Zeile.
+const BL_LISTEN = { kiesgrube: 'kiesgrube-14', bergpass: 'bergpass-14', paris: 'paris-14', himalaya: 'himalaya-15' };
 const BL_STUFE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer', ultra: 'Ultra' };
 const BL_ARTIKEL = { limo: 'der' };                 // «mit der Limousine», sonst «mit dem …»
 const BL_HAKEN = '<svg class="bl-haken" viewBox="0 0 16 16" role="img" aria-label="angemeldet"><title>Angemeldeter Spieler</title><circle cx="8" cy="8" r="8"/><path d="M4.4 8.3 6.9 10.8 11.8 5.6"/></svg>';
