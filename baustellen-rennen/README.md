@@ -107,7 +107,7 @@ Gemessen ist das nur mit Software-Grafik in meiner Testumgebung (dort läuft jed
 | Gas | W | ↑ | A oder RT |
 | Bremsen, rückwärts | S | ↓ | B oder LT |
 | Driften | Leertaste | Shift rechts oder Enter | X oder RB |
-| Bauwerk wählen | Q oder 1–6 | , | Steuerkreuz ← → |
+| Bauwerk wählen | Q oder 1–7 | , | Steuerkreuz ← → |
 | Bauplatz wechseln | F | - | Steuerkreuz ↑ |
 | Bauen | E | . | Y |
 | Zurück auf die Strecke | R | Rücktaste | Select |
@@ -124,7 +124,8 @@ Baupunkte gibt es nur fürs Aufholen: +3 pro überholtem Fahrer und +1 pro 15 m,
 | Bauwerk | Preis | Wirkung |
 |---|---|---|
 | Sprungrampe | 3 BP | Sprung und 1,5 s Schub, nur für dich |
-| Abkürzung | 6 BP | öffnet einen kurzen Weg nur für dich (in der Kiesgrube, am Bergpass und in Paris spart er 0,5 bis 1,2 s pro Runde) |
+| Abkürzung | 6 BP | öffnet einen kurzen Weg nur für dich: in der Kiesgrube, am Bergpass, in Paris und am Himalaya spart er 0,5 bis 1,2 s pro Runde; in Ägypten und New York spart er noch keine Zeit, das kommt mit ihrem Umbau |
+| Wagnis | 6 BP | öffnet einen riskanten Weg nur für dich, für eine Durchfahrt: perfekt gefahren rund 1,8 s schneller, mit einem Fehler 2 bis 3 s langsamer (am Himalaya der Bausteg; Ägypten und New York folgen) |
 | Pylonen | 3 BP | Slalom für alle Fahrer vor dir |
 | Schlammloch | 3 BP | bremst auf der halben Fahrbahn |
 | Absperrung | 4 BP | sperrt rund 60 % der Breite |
@@ -137,7 +138,7 @@ Baustellen gelten nur für Fahrer, die beim Bauen vor dir lagen. Für alle ander
 Jede Strecke hat eine Bestenliste mit der schnellsten Runde: eine Gesamtliste und eine Liste für jedes der 8 Autos. Im Hauptmenü unter «Bestenlisten» wechselt man mit ◀ ▶ die Strecke und die Liste.
 
 - **Daten bleiben immer erhalten:** Keine neue Fassung des Spiels löscht Zeiten, weder auf dem Gerät noch in der Datenbank. Neue Auto-Werte schreiben in dieselbe Liste wie bisher. Fassung 1.2 hatte am 18.11.2026 für kurze Zeit eigene, leere Listen (`kiesgrube-2` usw.); seit dem Nachtrag am selben Abend stehen deren Zeiten wieder zusammen mit allen älteren in der Liste der Strecke (auf dem Gerät einmal zusammengelegt, in der gemeinsamen Liste mitgelesen, `BL_FRUEHER` in `93_bestenliste.js`).
-- **Neu gebaute Strecke, neue Liste:** Wird eine Strecke umgebaut und dabei länger, bekommt sie eine neue, leere Bestenliste. Auf der neuen, längeren Strecke könnte man die alten Zeiten sonst nie mehr schlagen. Die alten Zeiten werden nicht gelöscht, nur nicht mehr gezeigt, und liessen sich später wieder einblenden. Welche Strecke welche Listen-Kennung hat, steht an einer Stelle im Code (`BL_LISTEN`); ein Umbau braucht dort nur eine Zeile. Mit Fassung 1.4.1 gilt das für die in Fassung 1.4 neu gebauten Strecken Kiesgrube, Bergpass und Paris (Kennung `kiesgrube-14` usw.). Himalaya, Ägypten und New York zeigen bis zu ihrem Umbau weiter alle ihre Zeiten. Geprüft mit `tools/erhaltentest.js` (Einträge aus allen Zeiten, 28 Prüfungen): Die neu gebauten Strecken sind leer, die alten Zeiten bleiben gespeichert, der unveränderte Himalaya zeigt weiter alles.
+- **Neu gebaute Strecke, neue Liste:** Wird eine Strecke umgebaut und dabei länger, bekommt sie eine neue, leere Bestenliste. Auf der neuen, längeren Strecke könnte man die alten Zeiten sonst nie mehr schlagen. Die alten Zeiten werden nicht gelöscht, nur nicht mehr gezeigt, und liessen sich später wieder einblenden. Welche Strecke welche Listen-Kennung hat, steht an einer Stelle im Code (`BL_LISTEN`); ein Umbau braucht dort nur eine Zeile. Mit Fassung 1.4.1 gilt das für die in Fassung 1.4 neu gebauten Strecken Kiesgrube, Bergpass und Paris (Kennung `kiesgrube-14` usw.), mit Fassung 1.5 für den Himalaya (`himalaya-15`). Ägypten und New York zeigen bis zu ihrem Umbau weiter alle ihre Zeiten. Geprüft mit `tools/erhaltentest.js` (Einträge aus allen Zeiten, 28 Prüfungen): Die neu gebauten Strecken sind leer, die alten Zeiten bleiben gespeichert, der unveränderte Himalaya zeigt weiter alles.
 
 - **Was zählt:** die schnellste Runde, nicht die Gesamtzeit, weil die Rundenzahl einstellbar ist. Jede fertig gefahrene Runde zählt, auch wenn das Rennen danach abgebrochen wird. Alle Modi zählen: gegen Bots, Split-Screen und online. Simulationen und der Debug-Modus (`?debug=1`) zählen nicht.
 - **Menschen:** Jeder steht mit seinem Namen da, und zwar nur einmal pro Liste mit seiner besten Zeit (Gross- und Kleinschreibung zählt nicht). In die gemeinsame Liste kommen neue Zeiten nur von Spielern, die mit Google angemeldet sind, immer unter ihrem eigenen Spielnamen und mit grünem Häkchen (siehe «Mit Google anmelden»). In der Liste eines Autos steht die beste Zeit mit diesem Auto.
@@ -207,7 +208,7 @@ Das machst du einmal, es dauert rund 10 Minuten:
 4. **Regeln:** Oben den Reiter «Regeln» öffnen, den ganzen Text dort löschen, den Text unten («Regeln zum Kopieren») einfügen und auf «Veröffentlichen» klicken.
 5. **Adresse:** Im Reiter «Daten» steht oben die Adresse der Datenbank, zum Beispiel `https://baustellen-rennen-default-rtdb.europe-west1.firebasedatabase.app/`. Schick mir diese Adresse, dann trage ich sie ein. Sie ist nicht geheim: Sie steht später im Spiel, so wie die Zugangsdaten des Umweg-Servers, geschützt wird die Datenbank durch die Regeln. Selbst eintragen geht auch: `index.html` mit einem Texteditor öffnen, nach `server: ''` suchen und die Adresse zwischen die beiden Anführungszeichen schreiben, also `server: 'https://…firebasedatabase.app',`. Speichern und die Datei wie gewohnt hochladen.
 6. **Prüfen:** Das Spiel öffnen und «Bestenlisten» wählen. Über der Liste steht nach einem Moment «Alle Spieler · Stand …». Steht dort «Keine Verbindung», stimmt die Adresse nicht oder die Regeln fehlen. Nach einer Runde mit Anmeldung erscheint in Firebase im Reiter «Daten» unter `bestenliste` → `v2` → Strecke ein neuer Eintrag. Dann auf einem zweiten Gerät (zum Beispiel dem Handy) eine Runde auf derselben Strecke fahren: Nach «Aktualisieren» müssen auf beiden Geräten beide Namen stehen.
-7. **Einträge löschen:** Im Reiter «Daten» `bestenliste` → `v2` → die Strecke aufklappen (alte Einträge ohne Anmeldung stehen unter `v1`). Jeder Eintrag hat eine lange Kennung (zum Beispiel `-NxYz…`) und darin `n` (Name), `z` (Zeit in Sekunden), `a` (Auto), `b` (Bot ja oder nein), `s` (Bot-Stärke), `u` (Konto-Nummer) und `d` (Datum). Mit der Maus auf den Eintrag zeigen und auf das Löschen-Zeichen (✕ oder Papierkorb) klicken. Jede Verbesserung ist ein eigener Eintrag, ein Name kann also mehrmals vorkommen: Bei einem Schummler alle Einträge mit seiner Konto-Nummer löschen. Sperren kannst du sein Konto unter Authentication → Users («Konto deaktivieren»). In der Konsole darfst du löschen, die Regeln gelten nur für das Spiel. Auf dem Gerät, auf dem die Zeit gefahren wurde, bleibt sie in dessen eigener Liste, bis man sie dort unter «Einstellungen» löscht. Eine neu gebaute Strecke hat einen eigenen Ordner mit einer neuen Kennung (ab Fassung 1.4.1 heissen die neu gebauten Strecken `kiesgrube-14`, `bergpass-14` und `paris-14`): Die Zeiten der früheren, kürzeren Fassung stehen weiter unter der alten Kennung (`kiesgrube` usw.) und werden im Spiel nicht mehr gezeigt, aber nicht gelöscht.
+7. **Einträge löschen:** Im Reiter «Daten» `bestenliste` → `v2` → die Strecke aufklappen (alte Einträge ohne Anmeldung stehen unter `v1`). Jeder Eintrag hat eine lange Kennung (zum Beispiel `-NxYz…`) und darin `n` (Name), `z` (Zeit in Sekunden), `a` (Auto), `b` (Bot ja oder nein), `s` (Bot-Stärke), `u` (Konto-Nummer) und `d` (Datum). Mit der Maus auf den Eintrag zeigen und auf das Löschen-Zeichen (✕ oder Papierkorb) klicken. Jede Verbesserung ist ein eigener Eintrag, ein Name kann also mehrmals vorkommen: Bei einem Schummler alle Einträge mit seiner Konto-Nummer löschen. Sperren kannst du sein Konto unter Authentication → Users («Konto deaktivieren»). In der Konsole darfst du löschen, die Regeln gelten nur für das Spiel. Auf dem Gerät, auf dem die Zeit gefahren wurde, bleibt sie in dessen eigener Liste, bis man sie dort unter «Einstellungen» löscht. Eine neu gebaute Strecke hat einen eigenen Ordner mit einer neuen Kennung (ab Fassung 1.4.1 heissen die neu gebauten Strecken `kiesgrube-14`, `bergpass-14` und `paris-14`, ab Fassung 1.5 der Himalaya `himalaya-15`): Die Zeiten der früheren, kürzeren Fassung stehen weiter unter der alten Kennung (`kiesgrube` usw.) und werden im Spiel nicht mehr gezeigt, aber nicht gelöscht.
 
 **Regeln zum Kopieren** (Stand 18.11.2026, mit Google-Anmeldung; erzeugt mit `tools/regeln.js`, geprüft mit 39 Fällen im Firebase-Emulator):
 
@@ -1214,6 +1215,259 @@ Die Spiel-Logik rechnet auf den neuen Strecken gleich schnell wie auf den alten:
 | Bilder: jede Strecke vorher und nachher, jede Gabelung, Minikarte mit Bots auf verschiedenen Wegen | Draufsichten, je zwei Blickwinkel vorher und nachher, jede Gabelung mit Schild und Hinweis und auf beiden Wegen (16 Bilder), Minikarte mit Bots auf beiden Wegen einer Gabelung auf jeder Strecke (ganz und vergrössert), Start mit 33 Autos, Steckbrief | erreicht |
 | Im Browser: jede umgebaute Strecke über jeden Weg jeder Gabelung | jeder Weg jeder Gabelung über 2 Runden, 46 von 46 Prüfungen gut (`tools/gabelbrowser.js`, dreimal gelaufen) | erreicht |
 
+## Neue Strecken: Himalaya, Ägypten und New York
+
+Stand 14.12.2026, Version 1.5, Teil 1 von 3 des Auftrags «Die drei restlichen Strecken kreativ umbauen». Der Himalaya ist neu gebaut, als kleines Abenteuer mit einer eigenen Geschichte. Dazu kommen das Bauteil «Wagnis» und die Teile, die alle drei Strecken nutzen werden: eine Baustelle, die mit dem Rennen wächst und mit einem Fest fertig wird, Dinge, die auf die Autos reagieren, Wetter und eigene Geräusche. Ägypten (Teil 2, Fassung 1.6) und New York (Teil 3, Fassung 1.7) folgen. Kiesgrube, Bergpass, Paris und die Autos bleiben, wie sie sind. Alle Bilder liegen im Projektordner unter `leistung/`, ihre Namen beginnen mit `e5-`.
+
+### Was alle drei Strecken bekommen
+
+- **Die Baustelle wächst von Runde zu Runde:** Auf jeder Strecke steht eine grosse Baustelle, die man von mehreren Stellen aus sieht. Wie weit sie ist, richtet sich nach dem Führenden: nach seiner gefahrenen Strecke im Verhältnis zu allen Runden ausser der letzten (bei nur einer Runde: zur halben Runde). Fährt er in die letzte Runde, ist sie fertig, und es gibt ein kleines Fest aus Licht, Ton und jubelnden Menschen. Es ist nur Bild und Ton: Fahrbahn, Wände, Bauplätze und Fahrphysik bleiben in jeder Runde gleich.
+- **Alle sehen dasselbe:** Im Split-Screen zeigen alle Ansichten dieselbe Baustelle. Online rechnet der Gast mit der Strecke des Führenden, die er ohnehin mit jedem Paket vom Host bekommt. So sind Host und Gast gleich weit, bei jeder Rundenzahl.
+- **Ohne Ruckeln:** Alle Teile der Baustelle und des Fests werden vor dem Start gebaut und nur eingeblendet. Nach dem Countdown kommt kein Shader-Programm dazu, auch nicht beim Fest (gemessen: 65 vor und 65 nach einem Rennen über 3 Runden).
+- **Lebendige Welt:** Dinge in der Nähe eines Autos merken es. Die Grafikkarte bekommt in jedem Bild die Orte aller Autos (bis 33) und rechnet bei Fahnen, Leuten und Gebetsmühlen selbst aus, wie nahe das nächste ist. Für Tiere und Vögel sucht ein Raster von 16 m die Autos in der Nähe. Auf das Fahren hat das keinen Einfluss.
+- **Wetter:** Alle paar Sekunden kommt eine Böe: Der Schnee treibt dichter über den Boden, die Fahnen flattern stärker, der Wind heult auf. Das Wetter gibt es ab der Grafikstufe «Mittel». Die Tageszeit bleibt.
+- **Klang:** Jede Strecke bekommt ihre eigenen Geräusche, nur mit Web Audio erzeugt (keine Tondateien) und leiser als Motoren und Rückmeldungen. Mit `M` aus.
+- **Das Wagnis:** eine riskante Abkürzung, siehe unten.
+
+### Das Wagnis
+
+- **Was es ist:** ein riskanter Weg über eine halbfertige Baustelle. Befahren darf ihn nur, wer ihn gebaut hat (Taste 7, 6 BP, mit der Fähigkeit «Baukosten» umgerechnet), und nur einmal. Er verfällt wie eine Abkürzung. Perfekt gefahren ist man rund 1,8 s schneller als über die Strasse. Mit einem typischen Fehler stürzt man ab und ist 2 bis 3 s langsamer.
+- **Am Himalaya: der Bausteg.** Ein halbfertiger Holzsteg zweigt von der Passstrasse ab und führt über die Gletscherschlucht zur Hängebrücke. In der Mitte des Stegs steht eine schmale Absprungrampe (1,8 m breit, 10 m lang, 1,5 m hoch), dahinter fehlen die Bohlen auf 15,6 m. Wer die Rampe von vorn mit mindestens 100 km/h trifft, fliegt hinüber und bekommt bei der Landung 1,2 s Schub wie von einem Boost-Feld. Wer zu langsam ist, neben die Rampe fährt oder vorher ans Geländer stösst, fällt in die Schlucht, wird in 2,4 s herausgehoben und fährt gleich nach der Lücke weiter.
+- **Zu sehen:** Eine Schranke mit dem Schild «Wagnis» sperrt die Einfahrt. Wer das Wagnis baut, sieht sie aufgehen. Ab 150 m vor der Abzweigung sagt das Hinweisfeld, worauf es ankommt («Mitte der Rampe, mindestens 100 km/h»). Blaue Tafeln «100» stehen vor der letzten Kurve, eine gelbe Leitlinie führt 40 m lang zur Rampe, die Rampe ist gelb-schwarz, beide Kanten der Lücke sind rot-weiss. Minikarte und Steckbrief zeigen den Weg, rot gestrichelt, solange er zu ist.
+- **Rückmeldung:** «Wagnis geschafft! −1,9 s» in Grün oder «Wagnis verpatzt: +3,1 s» in Rot (Zeit gegen die Strasse mit demselben Auto) und ein eigener Ton. Im Ergebnis steht zum Beispiel «Wagnis: 2 von 3 geschafft». Auf einem Gerüst gleich nach der Lücke sitzen Zuschauer. Sie schauen ruhig zu und jubeln alle zusammen, wenn jemand drüben landet.
+- **Bots** fahren das Wagnis mit derselben Fahrphysik wie die Spieler, ob es klappt, ergibt sich aus ihrer Fahrt. Jeder Bot entscheidet bei jeder Durchfahrt neu, nach Stufe, Auto, BP, Lage im Rennen und danach, ob es ihm in diesem Rennen schon misslungen ist. «Ultra» schafft es immer, «Schwer» meistens, «Mittel» und «Leicht» wagen es selten und verlieren dabei im Mittel Zeit.
+- **BP:** Wer auf dem eigenen Wagnis überholt, bekommt dafür 4 s lang keine BP, wie bei Rampe und Abkürzung. Auf Strecken ohne Wagnis ist das Bauteil im Baumenü ausgeblendet.
+
+### Himalaya: «Der Weg zum Wolkenkloster»
+
+**Leitidee:** eine Pilgerfahrt im Zeitraffer, vom Bergdorf hinauf zum Kloster über den Wolken, dann über die Gletscherschlucht und den gefrorenen See wieder hinunter ins Dorf.
+
+**Drehbuch einer Runde** (in der Reihenfolge, in der man fährt):
+
+1. **Bergdorf** (Start bis 140 m): Start unter Gebetsfahnen, die Glocke im Glockenstuhl neben der Startlinie schwingt und läutet zum Start, Kinder winken von den Flachdächern. Hinter den Häusern die Umleitung «Dorfgasse». Ruhiger Anfang auf einer langen Geraden. Bild: `e5-szene-1-bergdorf.png`.
+2. **Almwiese** (140 bis 300 m): S-Kurven zwischen niedrigen Steinmäuerchen, dahinter Yaks, die den Kopf heben, wenn das Feld vorbeidonnert. Schnelle Wechselkurven. Bild: `e5-szene-2-almwiese.png`.
+3. **Felswand** (300 bis 360 m): die Serpentine hinauf, an der Mauer eine Reihe Gebetsmühlen, die sich drehen, wenn ein Auto vorbeifährt (dazu klingen kleine Glöckchen). Die erste Kehre zum Driften. Bild: `e5-szene-3-felswand.png`.
+4. **Kloster** (350 bis 460 m): Gabelung «Passstrasse» (die weite Kehre um das Kloster) oder «Klosterhof» (schmal, Pflaster, zwei enge Tore). Mönche in roten Gewändern schauen von der Terrasse, auf den Toren sitzen Dohlen. Über dem Kloster bauen die Dorfleute die Stupa. Bild: `e5-szene-4-kloster.png`.
+5. **Eisrinne** (460 bis 590 m): die zweite Kehre, quer durch sie die Abkürzung «Eisrinne», ein Halbkreis auf blankem Eis. Bild: `e5-szene-5-eisrinne.png`.
+6. **Über den Wolken** (600 bis 750 m): die höchste Stelle. Das Tal liegt unter einem Wolkenmeer, nur die weissen Gipfel ragen heraus. Hier zweigt das Wagnis «Bausteg» ab und führt über die Gletscherschlucht. Bild: `e5-szene-6-wolken.png`.
+7. **Hängebrücke und See** (750 bis 1020 m): Seile und Fahnen der Brücke schwingen im Wind, auf den Pfeilern sitzen Dohlen. Danach die Gabelung «Seeweg» (Schlangenlinie auf dem gefrorenen See, unter dem Eis schimmern Luftblasen) oder «Uferweg» (im Schnee am Ufer). Bilder: `e5-szene-7-bruecke.png` und `e5-szene-7-see.png`.
+8. **Lawinengalerie** (1080 bis 1180 m): Licht und Schatten im Wechsel, durch die offenen Bögen rieselt Schnee, auf dem Dach sitzen Dohlen. Danach die dritte Kehre, die engste der Strecke. Bild: `e5-szene-8-galerie.png`.
+9. **Steilhang** (1250 bis 1530 m): über die Schanze den Hang hinunter und durch die Schlusskurve zurück ins Dorf. Bild: `e5-szene-9-steilhang.png`.
+
+**Ein Moment zum Weitererzählen:** der Sprung über die Lücke im Bausteg, hoch über der Gletscherschlucht, während die Zuschauer auf dem Gerüst aufspringen und jubeln (Bildfolge `e5-wagnis-3-sprung-1.png` bis `-8.png`). Und gleich danach der Blick von der Hängebrücke über das Wolkenmeer.
+
+**Die Baustelle: eine neue Stupa über dem Kloster.** Auf dem Hügel über dem Kloster bauen die Dorfleute eine grosse Stupa. Man sieht sie vom Kloster, von der Passstrasse oben, von der Hängebrücke und vom See aus. Zu Beginn stehen der Sockel mit seinen schrägen Mauern, der Kran und der Werkplatz mit Steinblöcken, Holz und dem Zelt der Arbeiter. Dann wachsen Gerüst und weisser Körper Lage um Lage, der Kran hebt Lasten. Fährt der Führende in die letzte Runde, wird die goldene Spitze aufgesetzt. Sie glänzt in der Sonne, die Mönche blasen auf den Dächern des Klosters die langen Hörner, Glocken läuten, Gebetsfahnen (Lungta) fliegen in die Luft, und die Leute auf dem Werkplatz jubeln. Bilder: `e5-baustelle-0-start.png` bis `-4-kurz-vor-runde3.png`, `e5-fest-1-spitze.png`, `e5-fest-2-feuerwerk.png`.
+
+**Lebendige Welt** (alles nur Bild und Ton):
+- Gebetsmühlen an der Felswand drehen sich, wenn ein Auto vorbeifährt (Bild der Szene 3).
+- Yaks auf der Almwiese heben den Kopf (Bild der Szene 2).
+- Gebetsfahnen an den Schnüren über der Strasse flattern im Fahrtwind stärker (Bild der Szene 1).
+- Fährt ein Auto dicht an einer Tanne vorbei, fällt Schnee von den Ästen.
+- Dohlen auf den Toren des Klosterhofs, auf dem Dach der Lawinengalerie und auf den Pfeilern der Hängebrücke fliegen auf, kreisen und landen nach einer Weile wieder.
+- Kinder auf den Dächern im Dorf winken, die Zuschauer am Bausteg jubeln bei jeder Landung.
+
+**Wetter und Klang:** Schneegestöber in Böen, das Wolkenmeer im Tal (es gehört zur Szene und steht auf jeder Grafikstufe, auf «Niedrig» mit weniger Wolkenballen). Zu hören sind der Wind, der in den Böen an den Kanten pfeift, die Glocke zum Start und von fern das Kloster, die Gebetsmühlen mit ihren Glöckchen, knarrendes Holz am Bausteg, die Dohlen und beim Fest die Hörner der Mönche.
+
+**Eigenes Fahrgefühl:** der Sprung über die Lücke am Bausteg (es gibt ihn auf keiner anderen Strecke) und Eis in der Rinne und auf dem See, auf dem das Heck weit ausbricht.
+
+**Bildfolge einer Runde:** aus der Sicht hinter dem Auto, alle 5 Sekunden ein Bild: `e5-runde-01.png` bis `e5-runde-10.png`.
+
+**Die Strecke** (1371 → 1530 m):
+- Start im Bergdorf, neu mit der Umleitung «Dorfgasse» hinter den Häusern.
+- Neu: S-Kurven über die Almwiese, dann die Serpentine an der Felswand hinauf.
+- Neu: Gabelung «Passstrasse» oder «Klosterhof». Die Passstrasse fährt die weite Kehre um das Kloster, der Klosterhof ist schmal (7,5 m), mit Pflaster und zwei engen Toren.
+- Neu: Abkürzung «Eisrinne», ein Halbkreis auf Eis quer durch die zweite Kehre (die Einfahrt enger, die Ausfahrt weiter).
+- Neu und einzigartig: das Wagnis «Bausteg» über die Gletscherschlucht.
+- Über die Hängebrücke wie bisher, dann neu die Gabelung «Seeweg» oder «Uferweg» (bisher eine Umleitung).
+- Neu: die Lawinengalerie und die dritte Kehre, dann wie bisher der Steilhang mit der Schanze und die Schlusskurve ins Dorf.
+- Alles, was an der Strecke hängt, ist neu eingerichtet: 15 Bauplätze, 5 feste Boost-Felder (nur auf der Strasse), Startaufstellung (auch für 33 Autos), Ideallinie und Spuren der Bots, «Ultra»-Einstellungen, Optimierer-Zeiten. Vorschau, Minikarte und Steckbrief zeigen Länge, Kurven, Gabelungen, Abkürzungen, Wagnis und Boost-Felder.
+- Draufsicht vorher und nachher: `e5-plan-himalaya-vorher.png` und `-nachher.png`, Ansichten aus denselben Blickwinkeln: `e5-himalaya-vorher-1.png`, `-nachher-1.png` usw.
+
+**Weitere Bilder** (alle im Ordner `leistung/`):
+- Wagnis: Schranke zu `e5-wagnis-1-gesperrt.png`, nach dem Bauen offen `e5-wagnis-2-offen.png`, der Sprung `e5-wagnis-3-sprung-1.png` bis `-8.png`, Meldung «geschafft» `e5-wagnis-4-geschafft.png`, Absturz in die Schlucht `e5-wagnis-5-absturz.png`, Meldung «verpatzt» `e5-wagnis-6-verpatzt.png`, Ergebnis mit «Wagnis: 1 von 2 geschafft» `e5-wagnis-7-ergebnis.png`.
+- Gabelungen mit Schild: Klosterhof `e5-gabel-klosterhof-schild.png`, vor Weg 1 und Weg 2 `-vor-weg1.png`, `-vor-weg2.png`, auf Weg 2 `-auf-weg2.png`; dasselbe am See (`e5-gabel-ufer-…`). Minikarte mit dem gewählten Weg: `e5-karte-ufer-ganz.png`, `e5-karte-ufer-minikarte.png`, `e5-karte-ufer-minikarte-nah.png`.
+- Baumenü mit dem Wagnis (Taste 7) auf dem Laptop und auf dem Handy: `e5-baumenue-laptop.png`, `e5-baumenue-handy.png`, `e5-handy-menue.png`. Streckenwahl mit Vorschau und Steckbrief: `e5-menue-himalaya-1.png`.
+- Grafikstufen: `e5-stufe-niedrig-1.png` bis `e5-stufe-ultra-2.png` (je Wolkenmeer mit Stupa und Klosterhof mit Autos).
+- Rennen: Start `e5-rennen-start.png`, Ergebnis `e5-rennen-ergebnis.png`, Online beim Host und beim Gast `e5-online-host.png`, `e5-online-gast.png`, Split-Screen beim Fest `e5-splitscreen-fest.png`, Fest vom Kloster aus `e5-fest-4-beim-kloster.png`.
+
+### Messungen vorher und nachher
+
+**Strecke** (`node tools/streckenmass.js himalaya`, vorher Fassung 1.4.1, nachher 1.5). Kurven: Stücke der Mittellinie mit weniger als 60 m Radius, mindestens 6 m lang. Drift-Kurven: wo «Ultra» allein mit dem Sportwagen einen Drift mit Mini-Turbo fährt, Mittel aus Runde 2 und 3, an jeder Gabelung auf dem ersten Weg (auf dem zweiten Weg ebenfalls 8). Längstes Stück ohne Ereignis: ohne Kurve, Kuppe, Senke, Sprung, Belagwechsel, Abzweigung, Boost-Feld, Brücke oder Szene nahe der Strasse, ohne die Start-Ziel-Gerade.
+
+| Himalaya | 1.4.1 | 1.5 | Ziel |
+|---|---|---|---|
+| Länge | 1371 m | 1530 m | höchstens 1576 m ✓ |
+| Kurven (Radius unter 60 m) | 7 | 14 | mindestens 10 ✓ |
+| davon enger als 25 m (Kehren) | 5 | 3 | |
+| Drift-Kurven pro Runde | 4 | 8 | mindestens 8 ✓ |
+| Gabelungen | 0 | 2 | 2 ✓ |
+| Wagnis | 0 | 1 | 1 ✓ |
+| Abkürzungen / Umleitungen | 2 / 1 | 1 / 1 | je mindestens 1 ✓ |
+| Boost-Felder / Bauplätze | 5 / 15 | 5 / 15 | |
+| Längstes Stück ohne Ereignis | 158 m | 68 m | höchstens 200 m ✓ |
+| Startgerade | 124 m | 124 m | lang ✓ |
+| «Ultra» allein, schnellste Runde | 40,8 s | 46,7 s | unter einer Minute ✓ |
+
+Gut gemischt: drei Kehren (an der Felswand, beim Kloster, nach der Lawinengalerie), S-Kurven auf der Almwiese, eine Schikane auf dem Uferstück (rechts, links, rechts), lange Bögen zum Driften (31 bis 35 m Radius, 46 bis 50 m lang) und schnelle Knicke. Auf jedem Weg einer Gabelung liegt höchstens ein Bauplatz.
+
+**Höhe der Wege** (`node mess/ueberlappalle.js`): Wo ein Weg die Strasse berührt, liegt er an den Enden höchstens so viel über (+) oder unter (−) der Strasse (Ziel: höchstens 0,3 m). Vorher lagen die Nebenwege am Himalaya bis 1,9 m daneben.
+
+| Weg | Anfang (Fahrbahn / Rand) | Ende (Fahrbahn / Rand) |
+|---|---|---|
+| Gabelung «Klosterhof» | +0,13 / +0,18 m | −0,13 / −0,19 m |
+| Abkürzung «Eisrinne» | +0,05 / +0,14 m | −0,09 / −0,10 m |
+| Wagnis «Bausteg» | +0,03 / +0,07 m | +0,07 / +0,23 m |
+| Gabelung «Uferweg» | +0,00 / +0,01 m | −0,02 / −0,03 m |
+| Umleitung «Dorfgasse» | +0,02 / +0,01 m | −0,00 / −0,00 m |
+
+**Wagnis** (`NUR=1,2 node tools/wagnistest.js himalaya 8`): bester Fahrer (Optimierer, ohne Tempo-Vorteil) pro Auto, einmal über die Strasse, einmal über den Bausteg, dann mit je einem eingebauten Fehler. Gemessen wird das Stück von 573 bis 888 m, also von kurz vor der Abzweigung bis kurz nach der Einmündung.
+
+| Auto | Strasse | Wagnis | Gewinn | 10 % zu langsam | 1 m neben der Linie | 0,2 s zu spät | Wand berührt |
+|---|---|---|---|---|---|---|---|
+| Sportwagen | 9,93 s | 8,05 s | 1,88 s | +2,87 s | +2,37 s | +2,27 s | +2,70 s |
+| Limousine | 9,99 s | 8,10 s | 1,89 s | +2,80 s | +2,32 s | +2,20 s | +2,52 s |
+| Panzerwagen | 9,90 s | 8,02 s | 1,88 s | +3,27 s | +2,45 s | +2,25 s | +2,68 s |
+| Transporter | 9,88 s | 8,06 s | 1,82 s | +2,95 s | +2,35 s | +2,24 s | +2,60 s |
+| Geländewagen | 9,69 s | 7,99 s | 1,70 s | +3,31 s | +2,51 s | +2,48 s | +2,96 s |
+| Pick-up | 9,94 s | 8,08 s | 1,86 s | +3,20 s | +2,56 s | +2,62 s | +3,11 s |
+| Rennwagen | 9,90 s | 8,01 s | 1,89 s | +3,07 s | +2,45 s | +2,44 s | +2,86 s |
+| Rallye-Auto | 9,87 s | 8,04 s | 1,84 s | +3,11 s | +2,29 s | +2,27 s | +2,52 s |
+| **Mittel** | | | **1,84 s** (Ziel 1,5 bis 2,5 s ✓, jedes Auto 1,2 bis 3 s ✓) | **+3,07 s** | **+2,41 s** | **+2,35 s** | **+2,74 s** |
+
+Mit jedem Fehler ist jedes Auto langsamer als über die Strasse (Ziel: im Mittel mindestens +2 s ✓, kein Auto gewinnt Zeit ✓). Der grobe Fehler (Absturz) kostet höchstens 3,3 s (Ziel: höchstens 8 s ✓), niemand bleibt hängen.
+
+**Bots auf dem Wagnis** (`NUR=3 node tools/wagnistest.js himalaya 8`, 8 Autos × 6 Saaten, 144 Durchfahrten pro Stufe):
+
+| Stufe | geschafft | Ziel | Zeit für das Stück im Mittel (Strasse rund 9,9 s) |
+|---|---|---|---|
+| «Ultra» | 100 % | mindestens 95 % ✓ | 7,24 s |
+| «Schwer» | 77 % | 50 bis 85 % ✓ | 8,59 s |
+| «Mittel» | 51 % | selten gewagt, verliert im Mittel Zeit ✓ | 10,23 s |
+| «Leicht» | 39 % | selten gewagt, verliert im Mittel Zeit ✓ | 11,05 s |
+
+Wie gern ein Bot das Wagnis baut, steht pro Stufe in `CONFIG.bots` (`wagnis`: «Leicht» 0,06, «Mittel» 0,15, «Schwer» 0,55, «Ultra» 0,9). Dazu zählen seine BP, seine Lage im Rennen und ob es ihm in diesem Rennen schon misslungen ist.
+
+**Gabelungen** (`SAATEN=99,98 node tools/gabeltest.js himalaya 60 30`): Optimierer mit zwei Suchen pro Weg (Sportwagen, ohne Tempo-Vorteil), dazu 30 Rennen mit 11 Bots (Stufen und Autos gemischt, mit Bauen, 3 Runden).
+
+| Gabelung (erster / zweiter Weg) | Optimierer erster / zweiter Weg | Unterschied (Ziel: höchstens 0,2 s) | zweiter Weg (Ziel: 30 bis 70 %) | Bots, die beide Wege nehmen (Ziel: mindestens 50 %) | gleicher Weg wie der Bot davor (Ziel: höchstens 65 %) |
+|---|---|---|---|---|---|
+| «Passstrasse» / «Klosterhof» | 49,10 / 48,92 s | 0,18 s ✓ | 49,7 % ✓ | 83,0 % ✓ | 37,6 % ✓ |
+| «Seeweg» / «Uferweg» | 49,10 / 49,18 s | 0,08 s ✓ | 61,3 % ✓ | 77,3 % ✓ | 39,4 % ✓ |
+
+**Abkürzung «Eisrinne»** (`mess/abkmittel.sh himalaya <auto>`, «Schwer» allein, 8 Läufe): Sportwagen 0,75 s, Pick-up 0,76 s, Rallye-Auto 0,59 s schneller pro Runde (Ziel 0,5 bis 1,2 s ✓). Vorher kosteten die Abkürzungen am Himalaya 4,05 s.
+
+**Stillstand** (`node tools/stillstand.js himalaya 40`, 11 Bots mit gemischten Stufen und Autos, mit Bauen, in jedem zweiten Rennen nehmen alle das Wagnis): kein Stillstand über 2 s, vorher und nachher (längster vorher 0,40 s, nachher 0,13 s) ✓. Von 694 Fahrten über den Bausteg gelangen 403, 291 gingen schief. Wer abstürzt, wird geborgen und fährt weiter.
+
+**Bots auf Spuren** (`STRECKEN=himalaya node tools/spuren.js 40`, wie in Etappe 3 und 4: 11 Bots, Stufen gemischt, Autos und Startplätze zugelost, mit Bauen, 3 Runden; vorher mit `VORHER=` und Fassung 1.4.1):
+
+| Himalaya, 40 Rennen | 1.4.1 | 1.5 |
+|---|---|---|
+| Seitliche Streuung auf Geraden | 3,27 m | 3,08 m |
+| Rechts / Mitte / links auf Geraden | 23,1 / 41,1 / 35,8 % | 23,3 / 45,9 / 30,8 % |
+| Gänsemarsch auf Geraden / überall / auf Geraden ab 12 s | 19,0 / 14,5 / 7,1 % | 14,5 / 11,9 / 6,0 % |
+| Boost-Felder: Durchfahrten mit Schub | 87,0 % | 89,1 % |
+| Eigene Abkürzung genommen (Fahrten pro Rennen) | 79,0 % (2,6) | 100 % (1,6) |
+| Berührungen zwischen Bots pro Rennen | 97,3 | 84,8 |
+| Zurücksetzen pro Rennen | 0,05 | 0,50 (fast nur nach einem Absturz am Wagnis) |
+| Stillstand pro Rennen (alle Bots zusammen) | 1,52 s | 1,25 s |
+
+**«Schwer» und «Ultra» im Rennen** (`STRECKEN=himalaya node tools/faehig.js 100 stark,ultra`, zufällige Autos, mit Bauen, 100 Rennen; vorher Fassung 1.4.1): «Schwer» gewinnt gegen 7 «Mittel» 100 → 99 % (Ziel: fast immer ✓), «Ultra» gegen 7 «Schwer» 99 → 99 % (Ziel: mindestens 99 % ✓). Mit 10, 11 und 12 % Tempo-Vorteil gewann «Ultra» in je 400 Rennen 99,2, 99,8 und 100 %.
+
+**Balancing** (`node tools/sim.js 200 --strecke=himalaya`, vorher mit `--html`, also Fassung 1.4.1): 200 Rennen mit 8 gleich starken Bots über 3 Runden, mit Bauen, dazu 100 Rennen «Schwer» gegen 7 «Mittel».
+
+| Himalaya | 1.4.1 | 1.5 |
+|---|---|---|
+| Der Führende nach Runde 1 gewinnt | 35 % | 43 % |
+| Abstand im Ziel (Median) / Rennen mit höchstens 8 s Abstand | 3,6 s / 95 % | 3,1 s / 100 % |
+| Runde im Mittel | 47,5 s | 51,5 s |
+| Überholmanöver pro Rennen | 62 | 81 |
+| BP verdient / ausgegeben pro Rennen | 9,9 / 8,2 | 14,3 / 12,4 |
+| Bauwerke pro Rennen / Treffer | 21,5 / 11,1 | 31,1 / 7,6 |
+| Zurücksetzen pro Rennen / längster Stillstand | 0,01 / 0,3 s | 0,31 / 0,2 s |
+| Siege des Geländewagens | 39,5 % | 32 % |
+| «Schwer» gewinnt gegen 7 «Mittel» | 100 % | 99 % |
+
+**Leistung** (`STRECKEN=himalaya node tools/leistung.js`, Software-Grafik der Testumgebung: 8 Fahrer, 5 s nach dem Start, Kamera hinter dem eigenen Auto, grösster Wert aus 10 Bildern; mit `FEST=1` die fertige Stupa mit laufendem Fest, wie in der letzten Runde). Vorher Fassung 1.4.1 mit demselben Werkzeug.
+
+| Stufe | Dreiecke vorher → nachher (mit Fest) | Zeichenaufrufe vorher → nachher (mit Fest) | Budget (Dreiecke / Aufrufe) |
+|---|---|---|---|
+| «Niedrig» | 82'222 → 143'976 (146'215) | 95 → 108 (102) | 160'000 / 160 |
+| «Mittel» | 280'358 → 370'340 (336'613) | 183 → 230 (169) | 460'000 / 370 |
+| «Hoch» | 327'016 → 403'480 (415'138) | 200 → 229 (248) | 560'000 / 390 |
+| «Ultra» | 378'389 → 448'775 (420'491) | 205 → 222 (177) | 570'000 / 370 |
+
+Alle Werte liegen im Budget, auch mit Fest. Der neue Himalaya zeichnet mehr: Kloster, Stupa, Gipfel über dem Wolkenmeer, Lawinengalerie, Leute und Tiere, dazu feinere Maschen im Boden, wo zwei Strassen übereinander am Hang liegen. Auf «Niedrig» lag er zuerst mit 169'250 Dreiecken über dem Budget: Die groben Bodenmaschen sind dort 14 m gross, und die feinen Maschen von 1,4 m kosteten allein 46'000 Dreiecke. Auf «Niedrig» sind die feinen Maschen jetzt 2 m gross (der ganze Boden 31'324 statt 56'722 Dreiecke). Der Boden liegt weiterhin überall unter Fahrbahn und Seitenstreifen: Mit Strahlen von oben an 4878 Stellen aller Wege liegt er mindestens 0,18 m tiefer, wie vorher. Mit Fest steht die Kamera 4 s später an einer anderen Stelle, darum sind manche Werte mit Fest kleiner.
+
+**Hänger** (`STRECKE=himalaya RUNDEN=3 node tools/haenger.js`: ein ganzes Rennen über 3 Runden auf «Hoch» bis zum Podest, mit wachsender Stupa und Fest): Nach dem Countdown kommt kein Shader-Programm und keine Textur dazu (65 Programme am Anfang und am Ende). Neue Geometrie gibt es nur, wenn Bots bauen, wie auf allen Strecken. Wie lange ein Bild auf echten Geräten dauert, lässt sich in der Software-Grafik nicht messen (dort braucht jedes Bild 0,15 bis mehrere Sekunden). Der Ersatz ist wie seit Etappe 1: keine neuen Programme und Texturen im Rennen.
+
+**Rechenzeit pro Schritt** (`STRECKEN=himalaya SEKUNDEN=60 node tools/schrittzeit.js`: Rechenzeit der Spiel-Logik pro Rechenschritt von 1/60 s, 60 s Rennen, Mittel und die langsamsten 1 % der Schritte, Median aus je 5 Läufen, vorher und nachher abwechselnd, während sonst nichts lief):
+
+| Strecke | 8 Autos: Mittel (langsamste 1 %) vorher → nachher | 33 Autos: Mittel (langsamste 1 %) vorher → nachher |
+|---|---|---|
+| Himalaya | 0,29 (0,68) → 0,25 (0,68) ms | 0,99 (1,77) → 1,10 (2,32) ms |
+
+Mit 8 Autos rechnet der neue Himalaya gleich schnell wie der alte. Mit 33 Autos braucht ein Schritt rund 0,1 ms mehr (11 %), weil es mehr Wege gibt (zwei Gabelungen, Abkürzung, Umleitung und Wagnis statt einer Umleitung) und die Bots an mehr Stellen entscheiden. Ein Schritt braucht damit 1,1 ms, das sind 6,6 % jeder Sekunde. Die Läufe streuen von Mal zu Mal um rund 0,15 ms.
+
+### CONFIG-Werte dieses Teils
+
+- `CONFIG.version`: «1.5». Gäste mit einer älteren Fassung bekommen den Hinweis «Seite neu laden».
+- `CONFIG.bau.preise.wagnis`: 6 BP, gleich teuer wie die Abkürzung (man wählt zwischen sicher wenig und riskant viel).
+- `CONFIG.wagnis`: `bergung` 2,4 s (so lange wird ein Auto nach einem Absturz aus der Schlucht gehoben), `hub` 9 m und `tiefe` 18 m (wie tief es fällt und von wo es aufsteigt), `wand` 0,2 (Tempo, das jede Berührung des Geländers kostet), `kante` 0,5 m (wer so weit unter der Landekante fliegt, prallt ab), `landeSchub` 1,2 s, `hinweis` 150 m. `zwang` und `fehler` sind nur für Messungen.
+- `CONFIG.bots`, pro Stufe: `wagnis` (wie gern er das Wagnis baut: «Leicht» 0,06, «Mittel» 0,15, «Schwer» 0,55, «Ultra» 0,9) und `wagnisStreu` (wie weit er höchstens neben die Mitte der Absprungkante zielt: 3,6 / 3,0 / 1,55 / 0,75 m).
+- «Ultra» am Himalaya (`CONFIG.bots.ultra.strecken.himalaya`): `mut` 1,19, `bremsen` 37, `driftAb` 0,2, `drift` 1, `tempo` 1,11 (11 % statt 12 % Tempo-Vorteil, siehe «Entscheidungen»), `turboHalten` 0,2 (hält einen Drift bis zum Mini-Turbo).
+- Die Teile des Abenteuers stehen in der Strecke (`STRECKEN.himalaya` in `20_strecken.js`), damit Ägypten und New York dieselben Bausteine mit eigenen Werten nutzen: `grossbau` (welche Baustelle wo), `muehlen`, `maeuerchen`, `dohlen`, `wetter` (`boeen`: alle 17 s eine Böe von 5,5 s; `wolkenmeer`: Ort, Höhe, Grösse, Zahl der Ballen), `klang` (Lautstärke des Winds, Tonhöhe der Glocken, Hörner beim Fest).
+
+### Entscheidungen
+
+- **«Ultra» mit 11 statt 12 % Tempo-Vorteil:** Der Auftrag wollte wissen, ob er die 12 % (am 17.11.2026 entschieden) noch braucht. Auf der neuen Strecke gewinnt er gegen 7 «Schwer» mit 10 % in 99,2 %, mit 11 % in 99,8 % und mit 12 % in 100 % der Rennen (je 400 Rennen). Ich habe 11 % genommen, mit etwas Reserve über dem Ziel von 99 %.
+- **«Ultra» hält den Drift bis zum Mini-Turbo** (`turboHalten` 0,2 s): Bei der neuen Einstellung am 2.12. war dieser Wert verloren gegangen, «Ultra» fuhr darum nur 6,5 statt 8 Drift-Kurven pro Runde. Mit dem Wert sind es wieder 8, und er ist 0,3 s pro Runde schneller.
+- **Schub bei der Landung:** So kommt ein perfekter Sprung nahe an die 2 s, ohne dass ein Fehler billiger wird (wer abstürzt, bekommt keinen Schub).
+- **Das Wolkenmeer gehört zur Szene,** nicht zum Wetter: Es steht auf jeder Grafikstufe, auf «Niedrig» mit weniger Wolkenballen. Nur Böen und Schneetreiben fehlen auf «Niedrig».
+- **Die Szenen liegen in der Reihenfolge der Strecke:** Das Drehbuch im Auftrag war ein Vorschlag. Auf der gebauten Strecke kommt die Eisrinne vor dem Blick über die Wolken, darum ist sie eine eigene Szene, und die Gletscherschlucht gehört zur Szene «Über den Wolken».
+- **Fortschritt nach der gefahrenen Strecke des Führenden** statt nach seiner Runde: So wächst die Baustelle gleichmässig und nicht in Sprüngen, und der Gast rechnet ihn aus den Daten, die er ohnehin bekommt.
+- **Feiner Boden auf «Niedrig» mit 2 m statt 1,4 m:** So bleibt «Niedrig» im Budget (144'000 statt 169'000 Dreiecke), und der Boden ragt trotzdem nirgends über eine Fahrbahn. Auf den anderen Stufen bleiben es 1,5 m.
+- **Das Messwerkzeug `tools/leistung.js` zeichnet jetzt jedes gemessene Bild.** Seit Etappe 1 zeichnet `Grafik.aktualisiere` nicht mehr selbst, das Werkzeug las darum die Werte des letzten Bilds vor der Messung, noch in der Startaufstellung. Die Werte vorher habe ich mit dem verbesserten Werkzeug neu gemessen.
+
+### Grenzen
+
+- **Ägypten und New York** sind noch nicht umgebaut. Ihre Abkürzungen sparen bisher keine Zeit, und das Wagnis gibt es dort noch nicht. Das folgt in Teil 2 und 3.
+- **Schlammloch von nahem:** Ein Schlammloch ist auf allen Strecken sehr dunkel. Aus der Kamera hinter dem Auto sieht es kurz davor wie ein schwarzer Keil aus. Das gehört nicht zu diesem Teil, ich habe es nicht geändert.
+- **Ton in der Testumgebung:** Die Geräusche (Wind, Glocken, Hörner, Fest) laufen nur mit Web Audio im Browser. Geprüft ist im Browser, dass sie im Rennen laufen (Web Audio im Zustand «running») und leiser als die Motoren eingestellt sind. Gehört habe ich sie nicht, meine Testumgebung hat keinen Lautsprecher. Ob sie gut klingen, zeigt erst dein Test.
+- **Bildschirmfotos und Bildrate in der Testumgebung:** Gemessen ist nur mit Software-Grafik. Ob der Himalaya auf echten Geräten flüssig läuft, zeigt der Leistungstest im Spiel auf dem Gerät selbst.
+- **Geländewagen am Himalaya:** Unter gleich starken Bots gewinnt er hier 32 % der Rennen (vorher 39,5 %, `tools/sim.js`). Auf Schnee und Schotter hat er mehr Halt als die anderen. Die Autos sollten in diesem Auftrag bleiben, wie sie sind, darum habe ich nichts an ihnen geändert. Der Umbau macht es schon etwas ausgeglichener.
+- **Rechenzeit mit 33 Autos:** Ein Rechenschritt braucht am neuen Himalaya mit 33 Autos rund 0,1 ms mehr als vorher (1,10 statt 0,99 ms), weil es mehr Wege gibt, auf denen die Bots entscheiden. Mit 8 Autos ist kein Unterschied messbar.
+- **Die Baustelle aus der Ferne:** Vom Start im Dorf sieht man die Stupa nicht, der Hügel davor ist zu hoch. Gut zu sehen ist sie vom Kloster, von der Passstrasse oben, von der Hängebrücke und vom See aus.
+
+### Ziele dieses Teils
+
+| Ziel | Ergebnis | |
+|---|---|---|
+| Leitidee und Drehbuch mit sechs bis neun Szenen, jede mit Namen, Bild und Fahrgefühl | «Der Weg zum Wolkenkloster», 9 Szenen mit Bild | erreicht |
+| Ein Moment zum Weitererzählen | Sprung über die Lücke am Bausteg mit jubelnden Zuschauern, Blick über das Wolkenmeer | erreicht |
+| Baustelle wächst mit dem Führenden, fertig zur letzten Runde (bei einer Runde auf halber Strecke), Fest aus Licht, Ton und Jubel | im Browser gemessen: 0,25 / 0,50 / 0,75 / 0,985 bei 0,5 / 1 / 1,5 / 1,97 Runden, Fest bei 2,001 Runden; mit einer Runde bei 0,501 Runden | erreicht |
+| Nur Bild und Ton, alle sehen dasselbe, keine neuen Shader nach dem Countdown | Split-Screen und Online gleich (Host und Gast höchstens 0,01 auseinander), 65 → 65 Shader-Programme | erreicht |
+| Mindestens drei Dinge reagieren auf die Autos | Gebetsmühlen, Yaks, Fahnen, Schnee von den Ästen, Dohlen, winkende Kinder, jubelnde Zuschauer | erreicht |
+| Wetter und Licht ab «Mittel», im Budget | Böen mit Schneetreiben, Wolkenmeer (auf jeder Stufe) | erreicht |
+| Eigene Geräusche nur mit Web Audio | Wind, Glocken, Gebetsmühlen, Holz, Dohlen, Hörner | erreicht |
+| Eigenes Fahr-Element | Sprung über die Lücke, Eis in der Rinne und auf dem See | erreicht |
+| Himalaya: mindestens 10 Kurven, 8 Drift-Kurven pro Runde, höchstens 1576 m | 14 Kurven, 8 Drift-Kurven (auf beiden Wegen), 1530 m | erreicht |
+| Gut gemischt, nie 200 m ohne Ereignis, eine gute Runde unter einer Minute, lange Startgerade | Kehren, S-Kurven, Schikane, Bögen, Knicke; längstes Stück 68 m; 46,7 s; 124 m | erreicht |
+| Zwei Gabelungen, beide Wege höchstens 0,2 s auseinander | 0,18 und 0,08 s | erreicht |
+| Gabelungen: jeder Weg 30 bis 70 %, die Hälfte der Bots nimmt beide, höchstens 65 % wie der Vordermann | 49,7 und 61,3 %; 83,0 und 77,3 %; 37,6 und 39,4 % | erreicht |
+| Mindestens eine Abkürzung und eine Umleitung; Abkürzung spart 0,5 bis 1,2 s | Eisrinne 0,59 bis 0,76 s, Umleitung «Dorfgasse» neu | erreicht |
+| Wagnis: im Mittel 1,5 bis 2,5 s schneller, jedes Auto 1,2 bis 3 s | 1,84 s, jedes Auto 1,70 bis 1,89 s | erreicht |
+| Wagnis mit einem Fehler im Mittel mindestens 2 s langsamer, grober Fehler höchstens 8 s | +2,35 bis +3,07 s, höchstens +3,31 s | erreicht |
+| «Ultra» mindestens 95 %, «Schwer» 50 bis 85 % auf dem Wagnis, «Mittel» und «Leicht» verlieren Zeit | 100 %, 77 %, 10,2 und 11,1 s statt 9,9 s | erreicht |
+| Kein Stillstand über 2 s in 40 Rennen mit 11 Bots | 0 (längster 0,13 s) | erreicht |
+| Keine Stufen: Wege an den Enden höchstens 0,3 m neben der Strasse | höchstens 0,23 m | erreicht |
+| Bestenliste: neue leere Liste `himalaya-15`, alte Zeiten bleiben gespeichert | neue Liste `himalaya-15`, die Zeiten der alten Liste `himalaya` bleiben gespeichert: `tools/erhaltentest.js` 31 von 31, `tools/bestentest.js` 17 von 17, `tools/kontotest.js` 28 von 28, `tools/regeltest.js` 39 von 39 | erreicht |
+| «Schwer» gewinnt fast immer gegen 7 «Mittel», «Ultra» mindestens 99 % gegen 7 «Schwer» | 99 % und 99 % | erreicht |
+| Prüfen, ob «Ultra» die 12 % braucht | nein, 11 % reichen (99,8 % in 400 Rennen) | erreicht |
+| Nichts auf der Strasse, am Rand oder in der Luft | `tools/naehe.js` auf «Hoch» und «Niedrig»: 0 Fundstellen; Boden an 4878 Stellen mindestens 0,18 m unter der Fahrbahn | erreicht |
+| Budget jeder Grafikstufe, auch mit Fest; keine neuen Shader, kein Bild über 100 ms; Rechenzeit pro Schritt wie bisher | alle vier Stufen im Budget, auch mit Fest (Tabelle «Leistung»); 65 → 65 Shader-Programme über ein ganzes Rennen; Bildzeit nicht messbar (Software-Grafik), Ersatz: keine neuen Programme und Texturen; Rechenzeit pro Schritt mit 8 Autos gleich (0,29 → 0,25 ms), mit 33 Autos 0,1 ms mehr (0,99 → 1,10 ms) | erreicht (Bildzeit nur als Ersatzmessung; mit 33 Autos 0,1 ms mehr pro Schritt) |
+| Im Browser: Rennen mit 11 Bots über 3 Runden, jeder Weg jeder Gabelung, Wagnis geschafft und verpatzt, Online, Split-Screen, Handy | 11 Bots über 3 Runden: 9 von 9; jede Gabelung auf beiden Wegen (je 2 Runden, 0 falsch, 0 Zurücksetzen); Wagnis geschafft (−2,6 s) und verpatzt (+2,5 s): 5 von 5; Rennen mit Online, Split-Screen und Ton: 15 von 15; Handy: 1 von 1 | erreicht |
+| Bilder `e5-` im Ordner `leistung/` | 78 Bilder | erreicht |
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
@@ -1226,7 +1480,8 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `bp.rangVerfall` | 15 s | Lohn nur für neu gewonnene Plätze, ein verlorener Platz zählt erst nach 15 s wieder voll |
 | `bp.startPause` | 8 s | keine Punkte im Startgedränge |
 | `bp.erkauftZeit`, `bp.geschenktZeit` | 4 s, 6 s | keine Punkte für Plätze durch die eigene Rampe oder Abkürzung und für Fahrer, die gerade in eine Baustelle gefahren sind |
-| `bau.preise` | 3, 6, 3, 3, 4, 6 | Rampe, Abkürzung, Pylonen, Schlamm, Absperrung, Umleitung (Pylonen bis 17.11.2026: 2 BP) |
+| `bau.preise` | 3, 6, 3, 3, 4, 6, 6 | Rampe, Abkürzung, Pylonen, Schlamm, Absperrung, Umleitung, Wagnis (Pylonen bis 17.11.2026: 2 BP, Wagnis seit Fassung 1.5) |
+| `wagnis.bergung`, `landeSchub`, `hinweis` | 2,4 s, 1,2 s, 150 m | Bergung nach einem Absturz in die Lücke, Schub nach einer sauberen Landung, Hinweis vor der Einfahrt (siehe «Neue Strecken: Himalaya, Ägypten und New York») |
 | `bau.minVorlauf`, `bau.schutzZeit` | 3 s, 3 s | Vorwarnzeit und Schutz nach einem Treffer |
 | `bau.maxProSpieler`, `bau.maxGesamt`, `bau.wartezeit` | 2, 6, 4 s | Grenzen für Hindernisse |
 | `bp.feldExponent` | 0,5 | ab 9 Fahrern gibt es pro Mal weniger Baupunkte: × (8 ÷ Fahrer)^0,5, also × 0,82 mit 12 und × 0,49 mit 33 Fahrern (0 = wie mit 8) |
@@ -1240,7 +1495,7 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `windschatten.bonus` | 0,02 | 2 % mehr Höchsttempo im Windschatten |
 | `bots.stufen` | Mut 0,76 / 0,83 / 1,04 / 1,18 bis 1,30 | Fahrkönnen der Bots leicht, mittel, schwer, ultra («Ultra» je Strecke eigene Werte) |
 | `bots.stufen.schwer` | `profi`, `bremsen` 34, `driftAb` 0,5, `tempo` 1,03 | Profi ohne Fehler, spätere Bremspunkte, früher Drift, 3 % Tempo-Vorteil (höchstens erlaubt) |
-| `bots.stufen.ultra` | `tempo` 1,08 (Himalaya und Paris 1,12), `strecken`, `hindernisse` 0,15, `pylonen` 0, `umsichtig` | 8 % Tempo-Vorteil, am Himalaya und in Paris 12 %, Fahr-Einstellungen pro Strecke vom Optimierer, baut nur selten Hindernisse und nie Pylonen, weicht vorausschauend aus |
+| `bots.stufen.ultra` | `tempo` 1,08 (Himalaya 1,11, Paris 1,12), `strecken`, `hindernisse` 0,15, `pylonen` 0, `umsichtig` | 8 % Tempo-Vorteil, am Himalaya 11 %, in Paris 12 %, Fahr-Einstellungen pro Strecke vom Optimierer, baut nur selten Hindernisse und nie Pylonen, weicht vorausschauend aus |
 | `bots.spuren` | Spur 0,6 bis 0,95 der halben Fahrbahn, neue Spur alle 25 s, `meiden` 2, `abstand` 2,2 m | Lieblingsspur auf Geraden, volle Spuren meiden, kein Gänsemarsch (siehe «Bots auf verschiedenen Spuren») |
 | `bots.gabel` | `auto` 0,22, `lieb` 0,18, `verkehr` 0,07, `hinten` 0,12, `wechsel` 0,12, `folgen` 0,12, `sehen` 0,35 | Wahl der Bots an einer Gabelung: nach Auto, eigener Vorliebe, Verkehr und Lage im Rennen, mit Abwechslung, ohne dem Vordermann einfach zu folgen, weg von einem gesehenen Hindernis (siehe «Neue Strecken») |
 | `bots.pylonen` | 0,4 | so oft wie früher setzen Bots Pylonen (1 = wie bis 17.11.2026, 0 = nie) |
@@ -1277,7 +1532,7 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 - Die Mindestzeit ist bewusst grosszügig (die besten Bots brauchen rund 40 % länger), damit keine echte Runde abgelehnt wird, auch nicht mit Abkürzung, Rampe und Windschatten. Unsinn wie eine 5-Sekunden-Runde lehnt die Datenbank ab, eine erfundene Zeit knapp über der Grenze nicht.
 - Bei Online-Rennen vor dieser Version hat jedes Gerät die Zeiten aller Mitspieler gespeichert, ohne sich zu merken, wer an welchem Gerät sass. Davon lädt ein Gerät beim ersten Hochladen nur die Zeiten mit dem eigenen Namen hoch, Bot-Zeiten aus solchen Rennen gar nicht.
 - Beim Öffnen lädt das Spiel die Liste höchstens einmal pro Minute neu, damit Blättern nicht jedes Mal lädt. «Aktualisieren» lädt sofort.
-- «Ultra» hat 8 % Tempo-Vorteil (die Grenze aus dem Auftrag), nur am Himalaya 12 % (entschieden am 17.11.2026, weil er dort mit 8 % nur 91 % der Rennen gegen «Schwer» gewann) und in Paris 12 % (entschieden am 19.11.2026, weil er auf der neuen Strecke mit 8 % nur 94 % gewann). Den Rest holt er nur mit Fahrkönnen: Die Einstellungen pro Strecke stammen aus derselben Suche wie beim Optimierer, nur mit Tempo-Vorteil und mit vier Autos geprüft.
+- «Ultra» hat 8 % Tempo-Vorteil (die Grenze aus dem Auftrag), nur am Himalaya 11 % (am 17.11.2026 auf 12 % gesetzt, weil er dort mit 8 % nur 91 % der Rennen gegen «Schwer» gewann; auf der neuen Strecke von Fassung 1.5 reichen 11 %) und in Paris 12 % (entschieden am 19.11.2026, weil er auf der neuen Strecke mit 8 % nur 94 % gewann). Den Rest holt er nur mit Fahrkönnen: Die Einstellungen pro Strecke stammen aus derselben Suche wie beim Optimierer, nur mit Tempo-Vorteil und mit vier Autos geprüft.
 - «Ultra» baut fast nur für sich selbst (Abkürzung, Rampe). Hindernisse für andere baut er in rund jedem siebten Fall, in dem ein anderer Bot eines bauen würde, Pylonen nie.
 - Pylonen: Bots setzen sie noch in 40 % der Fälle wie früher (`CONFIG.bots.pylonen` 0,4). Mit dem höheren Preis von 3 BP kommt das zusammen auf rund 0,2 Pylonen pro Rennen statt 14 bis 16. Menschen bauen wie bisher.
 - Ohne weitere Regel hätten die Bots die gesparten Punkte fast ganz in Schlammlöcher gesteckt (doppelt so viele wie vorher). Darum heben sie in der Hälfte dieser Fälle ihre Punkte auf (`CONFIG.bots.schlammSparen`).
