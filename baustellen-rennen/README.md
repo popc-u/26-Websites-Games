@@ -65,7 +65,7 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Musik:** eigene, im Code erzeugte Stücke fürs Menü und fürs Rennen. In der letzten Runde wird die Musik schneller und dichter. Dazu Signale für Countdown, Überholen, Baupunkte, letzte Runde und Ziel.
 - **Regler:** In den Einstellungen gibt es getrennte Regler für Effekte und Musik und das Stummschalten (auch mit <kbd>M</kbd>). Alles entsteht mit Web Audio, es gibt keine Sound-Dateien.
 - **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im Abendlicht, der Bergpass im klaren Morgen. Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
-- **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil zwischen Palmen, Lehmhäusern und Marktständen, führt durch ein Tempeltor mit Reliefs, eine Allee mit liegenden Löwen und eine Säulenhalle, an Sphinx und Pyramiden vorbei hinauf auf das Plateau und über Sanddünen mit einem Sprung. In «New York» fährt man nachts auf nassen Strassen durch Häuserschluchten mit beleuchteten Fenstern, über einen Platz voller Leuchtreklamen, über eine Hängebrücke mit Lichterketten, an alten Lagerhäusern am Hafen entlang mit Blick auf die Skyline, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Park zurück. Am Strassenrand stehen Taxis, aus Rohren steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen.
+- **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil mit Feluken und Palmen, führt durch die Basargasse unter bunten Tüchern, durch ein Tempeltor mit Reliefs und dann durch die Allee mit liegenden Löwen oder die Säulenhalle, durch einen Steinbruch, an der wachsenden Pyramide und der Sphinx vorbei hinauf aufs Plateau, über den Dünenkamm oder durch das trockene Flussbett, durch eine Steilkurve an der Grossen Düne und durch einen Felsentempel zum Obelisken. In «New York» fährt man nachts auf nassen Strassen durch Häuserschluchten mit beleuchteten Fenstern, über einen Platz voller Leuchtreklamen, über eine Hängebrücke mit Lichterketten, an alten Lagerhäusern am Hafen entlang mit Blick auf die Skyline, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Park zurück. Am Strassenrand stehen Taxis, aus Rohren steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen.
 - **Beläge:** Asphalt, nasser Asphalt, Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
 - **Grafik-Einstellung:** «Niedrig», «Mittel», «Hoch» oder «Ultra». Beim ersten Start wählt das Spiel selbst, siehe «Grafik-Stufen».
@@ -124,8 +124,8 @@ Baupunkte gibt es nur fürs Aufholen: +3 pro überholtem Fahrer und +1 pro 15 m,
 | Bauwerk | Preis | Wirkung |
 |---|---|---|
 | Sprungrampe | 3 BP | Sprung und 1,5 s Schub, nur für dich |
-| Abkürzung | 6 BP | öffnet einen kurzen Weg nur für dich: in der Kiesgrube, am Bergpass, in Paris und am Himalaya spart er 0,5 bis 1,2 s pro Runde; in Ägypten und New York spart er noch keine Zeit, das kommt mit ihrem Umbau |
-| Wagnis | 6 BP | öffnet einen riskanten Weg nur für dich, für eine Durchfahrt: perfekt gefahren rund 1,8 s schneller, mit einem Fehler 2 bis 3 s langsamer (am Himalaya der Bausteg; Ägypten und New York folgen) |
+| Abkürzung | 6 BP | öffnet einen kurzen Weg nur für dich: in der Kiesgrube, am Bergpass, in Paris, am Himalaya und in Ägypten spart er 0,5 bis 1,2 s pro Runde; in New York spart er noch keine Zeit, das kommt mit seinem Umbau |
+| Wagnis | 6 BP | öffnet einen riskanten Weg nur für dich, für eine Durchfahrt: perfekt gefahren rund 1,8 bis 1,9 s schneller, mit einem Fehler 2 bis 3 s langsamer (am Himalaya der Bausteg, in Ägypten die Pyramidenrampe; New York folgt) |
 | Pylonen | 3 BP | Slalom für alle Fahrer vor dir |
 | Schlammloch | 3 BP | bremst auf der halben Fahrbahn |
 | Absperrung | 4 BP | sperrt rund 60 % der Breite |
@@ -138,7 +138,7 @@ Baustellen gelten nur für Fahrer, die beim Bauen vor dir lagen. Für alle ander
 Jede Strecke hat eine Bestenliste mit der schnellsten Runde: eine Gesamtliste und eine Liste für jedes der 8 Autos. Im Hauptmenü unter «Bestenlisten» wechselt man mit ◀ ▶ die Strecke und die Liste.
 
 - **Daten bleiben immer erhalten:** Keine neue Fassung des Spiels löscht Zeiten, weder auf dem Gerät noch in der Datenbank. Neue Auto-Werte schreiben in dieselbe Liste wie bisher. Fassung 1.2 hatte am 18.11.2026 für kurze Zeit eigene, leere Listen (`kiesgrube-2` usw.); seit dem Nachtrag am selben Abend stehen deren Zeiten wieder zusammen mit allen älteren in der Liste der Strecke (auf dem Gerät einmal zusammengelegt, in der gemeinsamen Liste mitgelesen, `BL_FRUEHER` in `93_bestenliste.js`).
-- **Neu gebaute Strecke, neue Liste:** Wird eine Strecke umgebaut und dabei länger, bekommt sie eine neue, leere Bestenliste. Auf der neuen, längeren Strecke könnte man die alten Zeiten sonst nie mehr schlagen. Die alten Zeiten werden nicht gelöscht, nur nicht mehr gezeigt, und liessen sich später wieder einblenden. Welche Strecke welche Listen-Kennung hat, steht an einer Stelle im Code (`BL_LISTEN`); ein Umbau braucht dort nur eine Zeile. Mit Fassung 1.4.1 gilt das für die in Fassung 1.4 neu gebauten Strecken Kiesgrube, Bergpass und Paris (Kennung `kiesgrube-14` usw.), mit Fassung 1.5 für den Himalaya (`himalaya-15`). Ägypten und New York zeigen bis zu ihrem Umbau weiter alle ihre Zeiten. Geprüft mit `tools/erhaltentest.js` (Einträge aus allen Zeiten, 28 Prüfungen): Die neu gebauten Strecken sind leer, die alten Zeiten bleiben gespeichert, der unveränderte Himalaya zeigt weiter alles.
+- **Neu gebaute Strecke, neue Liste:** Wird eine Strecke umgebaut und dabei länger, bekommt sie eine neue, leere Bestenliste. Auf der neuen, längeren Strecke könnte man die alten Zeiten sonst nie mehr schlagen. Die alten Zeiten werden nicht gelöscht, nur nicht mehr gezeigt, und liessen sich später wieder einblenden. Welche Strecke welche Listen-Kennung hat, steht an einer Stelle im Code (`BL_LISTEN`); ein Umbau braucht dort nur eine Zeile. Mit Fassung 1.4.1 gilt das für die in Fassung 1.4 neu gebauten Strecken Kiesgrube, Bergpass und Paris (Kennung `kiesgrube-14` usw.), mit Fassung 1.5 für den Himalaya (`himalaya-15`) und mit Fassung 1.6 für Ägypten (`aegypten-16`). New York zeigt bis zu seinem Umbau weiter alle seine Zeiten. Geprüft mit `tools/erhaltentest.js` (Einträge aus allen Zeiten, 32 Prüfungen): Die neu gebauten Strecken sind leer, die alten Zeiten bleiben gespeichert, das unveränderte New York zeigt weiter alles.
 
 - **Was zählt:** die schnellste Runde, nicht die Gesamtzeit, weil die Rundenzahl einstellbar ist. Jede fertig gefahrene Runde zählt, auch wenn das Rennen danach abgebrochen wird. Alle Modi zählen: gegen Bots, Split-Screen und online. Simulationen und der Debug-Modus (`?debug=1`) zählen nicht.
 - **Menschen:** Jeder steht mit seinem Namen da, und zwar nur einmal pro Liste mit seiner besten Zeit (Gross- und Kleinschreibung zählt nicht). In die gemeinsame Liste kommen neue Zeiten nur von Spielern, die mit Google angemeldet sind, immer unter ihrem eigenen Spielnamen und mit grünem Häkchen (siehe «Mit Google anmelden»). In der Liste eines Autos steht die beste Zeit mit diesem Auto.
@@ -208,7 +208,7 @@ Das machst du einmal, es dauert rund 10 Minuten:
 4. **Regeln:** Oben den Reiter «Regeln» öffnen, den ganzen Text dort löschen, den Text unten («Regeln zum Kopieren») einfügen und auf «Veröffentlichen» klicken.
 5. **Adresse:** Im Reiter «Daten» steht oben die Adresse der Datenbank, zum Beispiel `https://baustellen-rennen-default-rtdb.europe-west1.firebasedatabase.app/`. Schick mir diese Adresse, dann trage ich sie ein. Sie ist nicht geheim: Sie steht später im Spiel, so wie die Zugangsdaten des Umweg-Servers, geschützt wird die Datenbank durch die Regeln. Selbst eintragen geht auch: `index.html` mit einem Texteditor öffnen, nach `server: ''` suchen und die Adresse zwischen die beiden Anführungszeichen schreiben, also `server: 'https://…firebasedatabase.app',`. Speichern und die Datei wie gewohnt hochladen.
 6. **Prüfen:** Das Spiel öffnen und «Bestenlisten» wählen. Über der Liste steht nach einem Moment «Alle Spieler · Stand …». Steht dort «Keine Verbindung», stimmt die Adresse nicht oder die Regeln fehlen. Nach einer Runde mit Anmeldung erscheint in Firebase im Reiter «Daten» unter `bestenliste` → `v2` → Strecke ein neuer Eintrag. Dann auf einem zweiten Gerät (zum Beispiel dem Handy) eine Runde auf derselben Strecke fahren: Nach «Aktualisieren» müssen auf beiden Geräten beide Namen stehen.
-7. **Einträge löschen:** Im Reiter «Daten» `bestenliste` → `v2` → die Strecke aufklappen (alte Einträge ohne Anmeldung stehen unter `v1`). Jeder Eintrag hat eine lange Kennung (zum Beispiel `-NxYz…`) und darin `n` (Name), `z` (Zeit in Sekunden), `a` (Auto), `b` (Bot ja oder nein), `s` (Bot-Stärke), `u` (Konto-Nummer) und `d` (Datum). Mit der Maus auf den Eintrag zeigen und auf das Löschen-Zeichen (✕ oder Papierkorb) klicken. Jede Verbesserung ist ein eigener Eintrag, ein Name kann also mehrmals vorkommen: Bei einem Schummler alle Einträge mit seiner Konto-Nummer löschen. Sperren kannst du sein Konto unter Authentication → Users («Konto deaktivieren»). In der Konsole darfst du löschen, die Regeln gelten nur für das Spiel. Auf dem Gerät, auf dem die Zeit gefahren wurde, bleibt sie in dessen eigener Liste, bis man sie dort unter «Einstellungen» löscht. Eine neu gebaute Strecke hat einen eigenen Ordner mit einer neuen Kennung (ab Fassung 1.4.1 heissen die neu gebauten Strecken `kiesgrube-14`, `bergpass-14` und `paris-14`, ab Fassung 1.5 der Himalaya `himalaya-15`): Die Zeiten der früheren, kürzeren Fassung stehen weiter unter der alten Kennung (`kiesgrube` usw.) und werden im Spiel nicht mehr gezeigt, aber nicht gelöscht.
+7. **Einträge löschen:** Im Reiter «Daten» `bestenliste` → `v2` → die Strecke aufklappen (alte Einträge ohne Anmeldung stehen unter `v1`). Jeder Eintrag hat eine lange Kennung (zum Beispiel `-NxYz…`) und darin `n` (Name), `z` (Zeit in Sekunden), `a` (Auto), `b` (Bot ja oder nein), `s` (Bot-Stärke), `u` (Konto-Nummer) und `d` (Datum). Mit der Maus auf den Eintrag zeigen und auf das Löschen-Zeichen (✕ oder Papierkorb) klicken. Jede Verbesserung ist ein eigener Eintrag, ein Name kann also mehrmals vorkommen: Bei einem Schummler alle Einträge mit seiner Konto-Nummer löschen. Sperren kannst du sein Konto unter Authentication → Users («Konto deaktivieren»). In der Konsole darfst du löschen, die Regeln gelten nur für das Spiel. Auf dem Gerät, auf dem die Zeit gefahren wurde, bleibt sie in dessen eigener Liste, bis man sie dort unter «Einstellungen» löscht. Eine neu gebaute Strecke hat einen eigenen Ordner mit einer neuen Kennung (ab Fassung 1.4.1 heissen die neu gebauten Strecken `kiesgrube-14`, `bergpass-14` und `paris-14`, ab Fassung 1.5 der Himalaya `himalaya-15`, ab Fassung 1.6 Ägypten `aegypten-16`): Die Zeiten der früheren, kürzeren Fassung stehen weiter unter der alten Kennung (`kiesgrube` usw.) und werden im Spiel nicht mehr gezeigt, aber nicht gelöscht.
 
 **Regeln zum Kopieren** (Stand 18.11.2026, mit Google-Anmeldung; erzeugt mit `tools/regeln.js`, geprüft mit 39 Fällen im Firebase-Emulator):
 
@@ -1217,7 +1217,7 @@ Die Spiel-Logik rechnet auf den neuen Strecken gleich schnell wie auf den alten:
 
 ## Neue Strecken: Himalaya, Ägypten und New York
 
-Stand 14.12.2026, Version 1.5, Teil 1 von 3 des Auftrags «Die drei restlichen Strecken kreativ umbauen». Der Himalaya ist neu gebaut, als kleines Abenteuer mit einer eigenen Geschichte. Dazu kommen das Bauteil «Wagnis» und die Teile, die alle drei Strecken nutzen werden: eine Baustelle, die mit dem Rennen wächst und mit einem Fest fertig wird, Dinge, die auf die Autos reagieren, Wetter und eigene Geräusche. Ägypten (Teil 2, Fassung 1.6) und New York (Teil 3, Fassung 1.7) folgen. Kiesgrube, Bergpass, Paris und die Autos bleiben, wie sie sind. Alle Bilder liegen im Projektordner unter `leistung/`, ihre Namen beginnen mit `e5-`.
+Stand 18.12.2026, Version 1.6, Teil 2 von 3 des Auftrags «Die drei restlichen Strecken kreativ umbauen». Der Himalaya (Teil 1, Fassung 1.5) und Ägypten (Teil 2, Fassung 1.6) sind neu gebaut, jede Strecke als kleines Abenteuer mit einer eigenen Geschichte. Mit dem Himalaya kamen das Bauteil «Wagnis» und die Teile, die alle drei Strecken nutzen: eine Baustelle, die mit dem Rennen wächst und mit einem Fest fertig wird, Dinge, die auf die Autos reagieren, Wetter und eigene Geräusche. New York (Teil 3, Fassung 1.7) folgt. Kiesgrube, Bergpass, Paris und die Autos bleiben, wie sie sind. Alle Bilder liegen im Projektordner unter `leistung/`, ihre Namen beginnen mit `e5-` (Himalaya) und `e6-` (Ägypten).
 
 ### Was alle drei Strecken bekommen
 
@@ -1231,8 +1231,9 @@ Stand 14.12.2026, Version 1.5, Teil 1 von 3 des Auftrags «Die drei restlichen S
 
 ### Das Wagnis
 
-- **Was es ist:** ein riskanter Weg über eine halbfertige Baustelle. Befahren darf ihn nur, wer ihn gebaut hat (Taste 7, 6 BP, mit der Fähigkeit «Baukosten» umgerechnet), und nur einmal. Er verfällt wie eine Abkürzung. Perfekt gefahren ist man rund 1,8 s schneller als über die Strasse. Mit einem typischen Fehler stürzt man ab und ist 2 bis 3 s langsamer.
+- **Was es ist:** ein riskanter Weg über eine halbfertige Baustelle. Befahren darf ihn nur, wer ihn gebaut hat (Taste 7, 6 BP, mit der Fähigkeit «Baukosten» umgerechnet), und nur einmal. Er verfällt wie eine Abkürzung. Perfekt gefahren ist man rund 1,8 bis 1,9 s schneller als über die Strasse. Mit einem typischen Fehler stürzt man ab und ist 2 bis 3 s langsamer.
 - **Am Himalaya: der Bausteg.** Ein halbfertiger Holzsteg zweigt von der Passstrasse ab und führt über die Gletscherschlucht zur Hängebrücke. In der Mitte des Stegs steht eine schmale Absprungrampe (1,8 m breit, 10 m lang, 1,5 m hoch), dahinter fehlen die Bohlen auf 15,6 m. Wer die Rampe von vorn mit mindestens 100 km/h trifft, fliegt hinüber und bekommt bei der Landung 1,2 s Schub wie von einem Boost-Feld. Wer zu langsam ist, neben die Rampe fährt oder vorher ans Geländer stösst, fällt in die Schlucht, wird in 2,4 s herausgehoben und fährt gleich nach der Lücke weiter.
+- **In Ägypten: die Pyramidenrampe.** Die Baurampe aus Holz zweigt am Fuss des Felsknicks von der Strasse ab und steigt in einer sanften S-Kurve neben der Pyramide an. Auf einer geraden Strecke von 4 m folgt die Absprungkante (1,8 m breit, 10 m lang, 1,5 m hoch), dahinter fehlen 15,9 m über einer Sandgrube. Wer die Kante gerade und mit mindestens 105 km/h trifft, fliegt hinüber, bekommt bei der Landung 1,2 s Schub und fährt weiter hinauf aufs Plateau. Wer zu langsam ist, neben die Kante fährt oder zu spät einlenkt, fällt in die Sandgrube, wird in 2,8 s herausgehoben und fährt gleich nach der Grube weiter.
 - **Zu sehen:** Eine Schranke mit dem Schild «Wagnis» sperrt die Einfahrt. Wer das Wagnis baut, sieht sie aufgehen. Ab 150 m vor der Abzweigung sagt das Hinweisfeld, worauf es ankommt («Mitte der Rampe, mindestens 100 km/h»). Blaue Tafeln «100» stehen vor der letzten Kurve, eine gelbe Leitlinie führt 40 m lang zur Rampe, die Rampe ist gelb-schwarz, beide Kanten der Lücke sind rot-weiss. Minikarte und Steckbrief zeigen den Weg, rot gestrichelt, solange er zu ist.
 - **Rückmeldung:** «Wagnis geschafft! −1,9 s» in Grün oder «Wagnis verpatzt: +3,1 s» in Rot (Zeit gegen die Strasse mit demselben Auto) und ein eigener Ton. Im Ergebnis steht zum Beispiel «Wagnis: 2 von 3 geschafft». Auf einem Gerüst gleich nach der Lücke sitzen Zuschauer. Sie schauen ruhig zu und jubeln alle zusammen, wenn jemand drüben landet.
 - **Bots** fahren das Wagnis mit derselben Fahrphysik wie die Spieler, ob es klappt, ergibt sich aus ihrer Fahrt. Jeder Bot entscheidet bei jeder Durchfahrt neu, nach Stufe, Auto, BP, Lage im Rennen und danach, ob es ihm in diesem Rennen schon misslungen ist. «Ultra» schafft es immer, «Schwer» meistens, «Mittel» und «Leicht» wagen es selten und verlieren dabei im Mittel Zeit.
@@ -1290,7 +1291,7 @@ Stand 14.12.2026, Version 1.5, Teil 1 von 3 des Auftrags «Die drei restlichen S
 - Grafikstufen: `e5-stufe-niedrig-1.png` bis `e5-stufe-ultra-2.png` (je Wolkenmeer mit Stupa und Klosterhof mit Autos).
 - Rennen: Start `e5-rennen-start.png`, Ergebnis `e5-rennen-ergebnis.png`, Online beim Host und beim Gast `e5-online-host.png`, `e5-online-gast.png`, Split-Screen beim Fest `e5-splitscreen-fest.png`, Fest vom Kloster aus `e5-fest-4-beim-kloster.png`.
 
-### Messungen vorher und nachher
+### Messungen Himalaya vorher und nachher
 
 **Strecke** (`node tools/streckenmass.js himalaya`, vorher Fassung 1.4.1, nachher 1.5). Kurven: Stücke der Mittellinie mit weniger als 60 m Radius, mindestens 6 m lang. Drift-Kurven: wo «Ultra» allein mit dem Sportwagen einen Drift mit Mini-Turbo fährt, Mittel aus Runde 2 und 3, an jeder Gabelung auf dem ersten Weg (auf dem zweiten Weg ebenfalls 8). Längstes Stück ohne Ereignis: ohne Kurve, Kuppe, Senke, Sprung, Belagwechsel, Abzweigung, Boost-Feld, Brücke oder Szene nahe der Strasse, ohne die Start-Ziel-Gerade.
 
@@ -1408,16 +1409,16 @@ Alle Werte liegen im Budget, auch mit Fest. Der neue Himalaya zeichnet mehr: Klo
 
 Mit 8 Autos rechnet der neue Himalaya gleich schnell wie der alte. Mit 33 Autos braucht ein Schritt rund 0,1 ms mehr (11 %), weil es mehr Wege gibt (zwei Gabelungen, Abkürzung, Umleitung und Wagnis statt einer Umleitung) und die Bots an mehr Stellen entscheiden. Ein Schritt braucht damit 1,1 ms, das sind 6,6 % jeder Sekunde. Die Läufe streuen von Mal zu Mal um rund 0,15 ms.
 
-### CONFIG-Werte dieses Teils
+### CONFIG-Werte von Teil 1
 
 - `CONFIG.version`: «1.5». Gäste mit einer älteren Fassung bekommen den Hinweis «Seite neu laden».
 - `CONFIG.bau.preise.wagnis`: 6 BP, gleich teuer wie die Abkürzung (man wählt zwischen sicher wenig und riskant viel).
 - `CONFIG.wagnis`: `bergung` 2,4 s (so lange wird ein Auto nach einem Absturz aus der Schlucht gehoben), `hub` 9 m und `tiefe` 18 m (wie tief es fällt und von wo es aufsteigt), `wand` 0,2 (Tempo, das jede Berührung des Geländers kostet), `kante` 0,5 m (wer so weit unter der Landekante fliegt, prallt ab), `landeSchub` 1,2 s, `hinweis` 150 m. `zwang` und `fehler` sind nur für Messungen.
 - `CONFIG.bots`, pro Stufe: `wagnis` (wie gern er das Wagnis baut: «Leicht» 0,06, «Mittel» 0,15, «Schwer» 0,55, «Ultra» 0,9) und `wagnisStreu` (wie weit er höchstens neben die Mitte der Absprungkante zielt: 3,6 / 3,0 / 1,55 / 0,75 m).
-- «Ultra» am Himalaya (`CONFIG.bots.ultra.strecken.himalaya`): `mut` 1,19, `bremsen` 37, `driftAb` 0,2, `drift` 1, `tempo` 1,11 (11 % statt 12 % Tempo-Vorteil, siehe «Entscheidungen»), `turboHalten` 0,2 (hält einen Drift bis zum Mini-Turbo).
+- «Ultra» am Himalaya (`CONFIG.bots.ultra.strecken.himalaya`): `mut` 1,19, `bremsen` 37, `driftAb` 0,2, `drift` 1, `tempo` 1,11 (11 % statt 12 % Tempo-Vorteil, siehe «Entscheidungen in Teil 1»), `turboHalten` 0,2 (hält einen Drift bis zum Mini-Turbo).
 - Die Teile des Abenteuers stehen in der Strecke (`STRECKEN.himalaya` in `20_strecken.js`), damit Ägypten und New York dieselben Bausteine mit eigenen Werten nutzen: `grossbau` (welche Baustelle wo), `muehlen`, `maeuerchen`, `dohlen`, `wetter` (`boeen`: alle 17 s eine Böe von 5,5 s; `wolkenmeer`: Ort, Höhe, Grösse, Zahl der Ballen), `klang` (Lautstärke des Winds, Tonhöhe der Glocken, Hörner beim Fest).
 
-### Entscheidungen
+### Entscheidungen in Teil 1
 
 - **«Ultra» mit 11 statt 12 % Tempo-Vorteil:** Der Auftrag wollte wissen, ob er die 12 % (am 17.11.2026 entschieden) noch braucht. Auf der neuen Strecke gewinnt er gegen 7 «Schwer» mit 10 % in 99,2 %, mit 11 % in 99,8 % und mit 12 % in 100 % der Rennen (je 400 Rennen). Ich habe 11 % genommen, mit etwas Reserve über dem Ziel von 99 %.
 - **«Ultra» hält den Drift bis zum Mini-Turbo** (`turboHalten` 0,2 s): Bei der neuen Einstellung am 2.12. war dieser Wert verloren gegangen, «Ultra» fuhr darum nur 6,5 statt 8 Drift-Kurven pro Runde. Mit dem Wert sind es wieder 8, und er ist 0,3 s pro Runde schneller.
@@ -1428,7 +1429,7 @@ Mit 8 Autos rechnet der neue Himalaya gleich schnell wie der alte. Mit 33 Autos 
 - **Feiner Boden auf «Niedrig» mit 2 m statt 1,4 m:** So bleibt «Niedrig» im Budget (144'000 statt 169'000 Dreiecke), und der Boden ragt trotzdem nirgends über eine Fahrbahn. Auf den anderen Stufen bleiben es 1,5 m.
 - **Das Messwerkzeug `tools/leistung.js` zeichnet jetzt jedes gemessene Bild.** Seit Etappe 1 zeichnet `Grafik.aktualisiere` nicht mehr selbst, das Werkzeug las darum die Werte des letzten Bilds vor der Messung, noch in der Startaufstellung. Die Werte vorher habe ich mit dem verbesserten Werkzeug neu gemessen.
 
-### Grenzen
+### Grenzen nach Teil 1
 
 - **Ägypten und New York** sind noch nicht umgebaut. Ihre Abkürzungen sparen bisher keine Zeit, und das Wagnis gibt es dort noch nicht. Das folgt in Teil 2 und 3.
 - **Schlammloch von nahem:** Ein Schlammloch ist auf allen Strecken sehr dunkel. Aus der Kamera hinter dem Auto sieht es kurz davor wie ein schwarzer Keil aus. Das gehört nicht zu diesem Teil, ich habe es nicht geändert.
@@ -1438,7 +1439,7 @@ Mit 8 Autos rechnet der neue Himalaya gleich schnell wie der alte. Mit 33 Autos 
 - **Rechenzeit mit 33 Autos:** Ein Rechenschritt braucht am neuen Himalaya mit 33 Autos rund 0,1 ms mehr als vorher (1,10 statt 0,99 ms), weil es mehr Wege gibt, auf denen die Bots entscheiden. Mit 8 Autos ist kein Unterschied messbar.
 - **Die Baustelle aus der Ferne:** Vom Start im Dorf sieht man die Stupa nicht, der Hügel davor ist zu hoch. Gut zu sehen ist sie vom Kloster, von der Passstrasse oben, von der Hängebrücke und vom See aus.
 
-### Ziele dieses Teils
+### Ziele von Teil 1
 
 | Ziel | Ergebnis | |
 |---|---|---|
@@ -1468,6 +1469,280 @@ Mit 8 Autos rechnet der neue Himalaya gleich schnell wie der alte. Mit 33 Autos 
 | Im Browser: Rennen mit 11 Bots über 3 Runden, jeder Weg jeder Gabelung, Wagnis geschafft und verpatzt, Online, Split-Screen, Handy | 11 Bots über 3 Runden: 9 von 9; jede Gabelung auf beiden Wegen (je 2 Runden, 0 falsch, 0 Zurücksetzen); Wagnis geschafft (−2,6 s) und verpatzt (+2,5 s): 5 von 5; Rennen mit Online, Split-Screen und Ton: 15 von 15; Handy: 1 von 1 | erreicht |
 | Bilder `e5-` im Ordner `leistung/` | 78 Bilder | erreicht |
 
+### Ägypten: «Die Baustelle des Pharaos»
+
+Stand 18.12.2026, Version 1.6, Teil 2 von 3. Ägypten ist neu gebaut, nach demselben Muster wie der Himalaya: eine Geschichte in Szenen, eine Baustelle, die mit dem Rennen wächst, ein Wagnis, Dinge, die auf die Autos reagieren, Wetter und eigene Geräusche. Dazu liegen am Himalaya vier Bauplätze an besseren Stellen (siehe «Nachbesserung am Himalaya»). Die Bilder liegen im Projektordner unter `leistung/`, ihre Namen beginnen mit `e6-`.
+
+**Leitidee:** ein Mittag auf der grössten Baustelle der Welt. Vom Nilhafen durch den Basar und den Tempel zum Steinbruch, wo die Blöcke gebrochen werden, hinauf zur halbfertigen Pyramide, durch die Wüste, über die Grosse Düne und durch den Felsentempel zum Obeliskplatz und zurück an den Nil.
+
+**Drehbuch einer Runde** (in der Reihenfolge, in der man fährt):
+
+1. **Nilhafen** (Start bis 150 m): Start unter der Mittagssonne auf der Uferstrasse, Feuerschalen an der Startlinie, Feluken mit weissen Segeln auf dem Nil, Ibisse im Sand am Ufer, ein paar Kamele beim Hafen. Eine Trommel gibt den Takt zum Start. Lange Startgerade. Bild: `e6-szene-1-nilhafen.png`.
+2. **Basar** (150 bis 260 m): ein Knick links, die enge Basargasse zwischen Lehmhäusern und Marktständen, ein Knick rechts. Über der Gasse hängen bunte Tücher, über den Knicken Sonnensegel. Händler winken, auf den Flachdächern schauen Leute zu, man hört den Markt. Bild: `e6-szene-2-basar.png`.
+3. **Tempel** (270 bis 380 m): durch das Tempeltor, einen Pylon mit Reliefs, auf dem Ibisse sitzen. Dahinter die Gabelung «Sphinx-Allee» (weite Bögen zwischen liegenden Löwen auf Sockeln) oder «Säulenhalle» (Steinplatten unter bemalten Säulen und Balken). Bilder: `e6-szene-3-tempeltor.png`, `e6-szene-4-saeulenhalle.png`.
+4. **Steinbruch** (430 bis 600 m): links hinein zwischen Felswände in Stufen, gebrochene Blöcke, Arbeiter mit Meisseln (man hört sie hämmern), dann durch die Schlucht in Bögen bergauf. Bild: `e6-szene-5-steinbruch.png`.
+5. **Pyramide** (600 bis 800 m): Hier zweigt das Wagnis «Pyramidenrampe» ab, die hölzerne Baurampe der Pyramide hinauf und über die Sandgrube. Die Strasse fährt an der Sphinx vorbei, um den Felsknick und hinauf aufs Plateau. Bilder: `e6-szene-6-pyramide.png`, `e6-szene-6-sphinx.png`.
+6. **Wüste** (800 bis 1060 m): über das Plateau mit Blick auf die fernen Pyramiden, dann die Gabelung «Dünenkamm» (Sand, eine Schikane zwischen Felsen) oder «Wadi» (das trockene Flussbett, fester Kies, tiefer und kurviger). Staubteufel ziehen über den Sand, eine Karawane rastet am Dünenkamm. Bilder: `e6-szene-7-wueste.png`, `e6-staubteufel.png`.
+7. **Grosse Düne** (1060 bis 1120 m): eine Steilkurve. Die Kurve liegt schräg im Sand, aussen hoch, die Autos legen sich hinein. Bild: `e6-szene-8-grosse-duene.png`.
+8. **Felsentempel** (1190 bis 1240 m): Die Strasse fährt durch den Fels. Am Eingang eine Tempelfront mit vier sitzenden Figuren, drinnen Fackeln und ein bemalter Fries, die Motoren hallen. Ist der Felsentempel gesperrt, führt die Umleitung «Wüstenpfad» aussen um den Felsen. Bild: `e6-szene-9-felsentempel.png`.
+9. **Obeliskplatz** (1280 bis 1450 m): rechts zum Obeliskplatz, die Kehre um den Obelisken aus rotem Granit, quer über den Platz die Abkürzung «Obeliskplatz», dann zurück an den Nil. Bild: `e6-szene-10-obeliskplatz.png`.
+
+**Ein Moment zum Weitererzählen:** der Sprung von der Baurampe der Pyramide über die Sandgrube, während die Zuschauer an der Lücke aufspringen (Bildfolge `e6-wagnis-3-sprung-1.png` bis `-8.png`). Und in der letzten Runde die goldene Spitze, die auf die fertige Pyramide herabschwebt.
+
+**Die Baustelle: die Pyramide wächst.** Neben der Baurampe bauen Arbeiter die Pyramide des Pharaos, 40 m breit. Man sieht sie vom Steinbruch, von der Rampe, vom Plateau und aus der Wüste. Zu Beginn stehen nur die unterste Lage, die Lehmrampe an der Ostseite, der Kran, Arbeiter und Schlitten mit Steinblöcken. Mit dem Führenden wachsen die Lagen (10 Lagen zu 2,5 m). Fährt er in die letzte Runde, schwebt die goldene Spitze herab und glänzt in der Sonne, Fackeln brennen, Wimpel flattern, Konfetti in Gold, Blau und Rot fliegt, die Arbeiter jubeln und die Trommeln schlagen. Bilder: `e6-baustelle-0-start.png` bis `-4-kurz-vor-runde3.png`, `e6-fest-1-spitze.png`, `e6-fest-2-feuerwerk.png`.
+
+**Lebendige Welt** (alles nur Bild und Ton):
+- Die Tücher über der Basargasse flattern stärker, wenn ein Auto durchfährt, die Händler winken.
+- Ibisse am Nilufer und auf dem Tempeltor fliegen auf, kreisen und landen nach einer Weile wieder.
+- Kamele am Hafen, am Plateau und bei der Karawane heben den Kopf, wenn das Feld vorbeidonnert.
+- Staubteufel: Vorbeifahrende Autos reissen sie hoch, weit draussen ziehen weitere über die Wüste.
+- Leute auf den Flachdächern, Arbeiter im Steinbruch und an der Pyramide, Zuschauer an der Lücke der Pyramidenrampe, die bei jeder Landung jubeln.
+
+**Wetter und Klang:** Sandtreiben in Böen (ab der Grafikstufe «Mittel»), Hitzeflimmern (weiter vorn spiegelt die Fahrbahn den Himmel) und Staubteufel. Zu hören sind der Wüstenwind, Trommeln und die Starttrommel, der Basar, Meissel im Steinbruch und an der Pyramide, Fackeln, Ibisse, Kamele und das Echo im Felsentempel.
+
+**Eigenes Fahrgefühl:** die Steilkurve an der Grossen Düne (es gibt sie auf keiner anderen Strecke). Die Fahrbahn ist dort nach aussen geneigt, so hält das Auto in der Kurve mehr Tempo, und es legt sich sichtbar hinein. Dazu Sand auf dem Plateau, in der Wüste und an der Düne: Er bremst etwas, und das Heck schwimmt. Wer ein Auto mit viel «Gelände» fährt, merkt das weniger.
+
+**Bildfolge einer Runde:** aus der Sicht hinter dem Auto, alle 5 Sekunden ein Bild: `e6-runde-01.png` bis `e6-runde-10.png`.
+
+**Die Strecke** (1478 → 1549 m):
+- Start am Nilhafen wie bisher, neu durch den Basar mit zwei Knicken.
+- Neu: das Tempeltor und die Gabelung «Sphinx-Allee» oder «Säulenhalle».
+- Neu: der Steinbruch und die Schlucht.
+- Neu und einzigartig: das Wagnis «Pyramidenrampe».
+- Neu: das Plateau, die Gabelung «Dünenkamm» oder «Wadi», die Steilkurve an der Grossen Düne, der Felsentempel mit der Umleitung «Wüstenpfad».
+- Neu: der Obeliskplatz mit Kehre und Abkürzung (bisher: Abkürzung «Tempelhof» und Umleitung «Oasenweg»).
+- Alles, was an der Strecke hängt, ist neu eingerichtet: 15 Bauplätze (Hindernisse nur dort, wo man ausweichen kann, siehe «Entscheidungen in Teil 2»), 5 feste Boost-Felder (nur auf der Strasse, keines auf nur einem Weg einer Gabelung), Startaufstellung (die 8 Autos stehen 44 bis 54 m vor der Startlinie, vorher 7 bis 17 m; auch für 33 Autos), Ideallinie und Spuren der Bots, Optimierer-Zeiten. Vorschau, Minikarte und Steckbrief zeigen Länge, Kurven, Gabelungen, Abkürzung, Wagnis und Boost-Felder.
+- Neue, leere Bestenliste `aegypten-16`, weil die Strecke länger und anders ist. Die alten Zeiten bleiben gespeichert, sie werden nur nicht mehr gezeigt.
+- Draufsicht vorher und nachher: `e6-plan-aegypten-vorher.png` und `-nachher.png`, Ansichten aus denselben Blickwinkeln: `e6-aegypten-vorher-1.png`, `-nachher-1.png` usw.
+
+**Weitere Bilder** (alle im Ordner `leistung/`):
+- Wagnis: Schranke zu `e6-wagnis-1-gesperrt.png`, nach dem Bauen offen `e6-wagnis-2-offen.png`, der Sprung `e6-wagnis-3-sprung-1.png` bis `-8.png`, Meldung «geschafft» `e6-wagnis-4-geschafft.png`, Absturz in die Sandgrube `e6-wagnis-5-absturz.png`, Meldung «verpatzt» `e6-wagnis-6-verpatzt.png`, Ergebnis `e6-wagnis-7-ergebnis.png`.
+- Gabelungen mit Schild: Säulenhalle `e6-gabel-saeulenhalle-schild.png`, vor Weg 1 und Weg 2 `-vor-weg1.png`, `-vor-weg2.png`, auf Weg 2 `-auf-weg2.png`; dasselbe am Wadi (`e6-gabel-wadi-…`). Minikarte mit dem gewählten Weg am Wadi: `e6-karte-wadi-ganz.png`, `-minikarte.png`, `-minikarte-nah.png`.
+- Baumenü mit dem Wagnis (Taste 7) auf dem Laptop und auf dem Handy: `e6-baumenue-laptop.png`, `e6-baumenue-handy.png`, `e6-handy-menue.png`. Streckenwahl mit Vorschau und Steckbrief: `e6-menue-aegypten-1.png`.
+- Grafikstufen: `e6-stufe-niedrig-1.png` bis `e6-stufe-ultra-2.png` (je das Tempeltor mit Autos und das Feld unter der Pyramidenrampe).
+- Rennen: Start `e6-rennen-start.png`, Ergebnis `e6-rennen-ergebnis.png`, Online beim Host und beim Gast `e6-online-host.png`, `e6-online-gast.png`, Split-Screen beim Fest `e6-splitscreen-fest.png`, Fest beim Führenden `e6-fest-4-beim-fuehrenden.png`.
+
+### Messungen Ägypten vorher und nachher
+
+**Strecke** (`node tools/streckenmass.js aegypten`, vorher Fassung 1.5, nachher 1.6; gezählt wie beim Himalaya):
+
+| Ägypten | 1.5 | 1.6 | Ziel |
+|---|---|---|---|
+| Länge | 1478 m | 1549 m | höchstens 1699 m ✓ |
+| Kurven (Radius unter 60 m) | 10 | 20 | mindestens 14 ✓ |
+| davon enger als 25 m (Kehren) | 5 | 7 | |
+| Drift-Kurven pro Runde | 4 | 7 (auf den zweiten Wegen 10) | mindestens 6 ✓ |
+| Gabelungen | 0 | 2 | 2 ✓ |
+| Wagnis | 0 | 1 | 1 ✓ |
+| Abkürzungen / Umleitungen | 1 / 1 | 1 / 1 | je mindestens 1 ✓ |
+| Boost-Felder / Bauplätze | 5 / 13 | 5 / 15 | |
+| Längstes Stück ohne Ereignis | 202 m | 52 m | höchstens 200 m ✓ |
+| Startgerade (Uferstrasse ab der Startlinie) | | 160 m | lang ✓ |
+| «Ultra» allein, schnellste Runde | 43,3 s | 46,6 s | unter einer Minute ✓ |
+
+Gut gemischt: zwei enge Knicke im Basar, weite Bögen durch Tempel und Steinbruch, Bögen und Knicke in der Schlucht, die Kehren am Felsknick und am Obelisken, eine Schikane zwischen Felsen auf dem Dünenkamm und die Steilkurve an der Grossen Düne. Auf jedem Weg einer Gabelung liegt höchstens ein Bauplatz.
+
+**Höhe der Wege** (`node mess/ueberlappalle.js`, seit diesem Teil in Dritteln gemessen): Wo ein Weg die Strasse berührt, liegt er so viel über (+) oder unter (−) ihr. Ziel: an den Enden höchstens 0,3 m, in der Mitte höchstens 0,15 m. «–»: Der Weg berührt dort weder Fahrbahn noch Rand.
+
+| Weg | Anfang (Fahrbahn / Rand) | Mitte (Fahrbahn / Rand) | Ende (Fahrbahn / Rand) |
+|---|---|---|---|
+| Gabelung «Säulenhalle» | +0,02 / −0,01 m | – / – | +0,01 / +0,01 m |
+| Wagnis «Pyramidenrampe» | −0,02 / +0,05 m | – / – | −0,00 / +0,00 m |
+| Gabelung «Wadi» | −0,02 / −0,09 m | – / −0,10 m | −0,04 / +0,07 m |
+| Abkürzung «Obeliskplatz» | +0,00 / +0,00 m | – / – | −0,00 / −0,00 m |
+| Umleitung «Wüstenpfad» | +0,02 / +0,05 m | – / – | +0,04 / −0,02 m |
+
+Alle Werte im Ziel ✓. Das Wadi lag in der Mitte zuerst am Rand 0,20 m unter der Strasse: Dort berühren sich der Rand des Wadis und der äussere Rand der Strasse. Es wird jetzt erst ab 18 m (vorher 16 m) neben der Strassenmitte tiefer.
+
+**Nichts auf der Strasse** (`STRECKEN=aegypten node tools/naehe.js`, auf «Hoch» und «Niedrig»): 0 Fundstellen auf beiden Stufen ✓: Auf keiner Fahrbahn liegt etwas zwischen 0,35 und 4,2 m über dem Belag, auf keinem Seitenstreifen steht etwas zwischen 1 und 4,2 m hoch (gemessen alle 1,5 m entlang der Strasse und jedes Wegs, quer alle 1,2 m). Der Boden liegt überall unter Fahrbahn und Seitenstreifen (`mess/bodenpruef.js`, siehe «Leistung»).
+
+**Wagnis** (`node tools/wagnistest.js aegypten 8`): bester Fahrer (Optimierer, ohne Tempo-Vorteil) pro Auto, einmal über die Strasse, einmal über die Pyramidenrampe, dann mit je einem eingebauten Fehler. Gemessen wird das Stück von 577 bis 798 m.
+
+| Auto | Strasse | Wagnis | Gewinn | 10 % zu langsam | 1 m neben der Linie | 0,2 s zu spät | Wand berührt |
+|---|---|---|---|---|---|---|---|
+| Sportwagen | 7,47 s | 5,52 s | 1,96 s | +2,64 s | +2,26 s | +2,42 s | +2,74 s |
+| Limousine | 7,36 s | 5,55 s | 1,82 s | +2,89 s | +2,52 s | +2,57 s | +2,90 s |
+| Panzerwagen | 7,33 s | 5,37 s | 1,96 s | +2,75 s | +2,33 s | +2,50 s | +2,64 s |
+| Transporter | 7,39 s | 5,39 s | 2,00 s | +2,67 s | +2,25 s | +2,47 s | +2,60 s |
+| Geländewagen | 7,36 s | 5,38 s | 1,98 s | +2,73 s | +2,31 s | +2,62 s | +2,75 s |
+| Pick-up | 7,31 s | 5,39 s | 1,92 s | +2,72 s | +2,50 s | +2,45 s | +2,89 s |
+| Rennwagen | 7,30 s | 5,53 s | 1,77 s | +3,01 s | +2,59 s | +2,68 s | +3,06 s |
+| Rallye-Auto | 7,25 s | 5,36 s | 1,89 s | +2,82 s | +2,47 s | +2,71 s | +2,73 s |
+| **Mittel** | | | **1,91 s** (Ziel 1,5 bis 2,5 s ✓, jedes Auto 1,2 bis 3 s ✓) | **+2,78 s** | **+2,40 s** | **+2,55 s** | **+2,79 s** |
+
+Mit jedem Fehler stürzt jedes Auto in die Sandgrube und ist langsamer als über die Strasse (Ziel: im Mittel mindestens +2 s ✓, kein Auto gewinnt Zeit ✓). Der grobe Fehler kostet höchstens 3,1 s (Ziel: höchstens 8 s ✓).
+
+**Bots auf dem Wagnis** (8 Autos × 6 Saaten, 144 Durchfahrten pro Stufe):
+
+| Stufe | geschafft | Ziel | Zeit für das Stück im Mittel (Strasse rund 7,3 s) |
+|---|---|---|---|
+| «Ultra» | 99 % | mindestens 95 % ✓ | 5,34 s |
+| «Schwer» | 76 % | 50 bis 85 % ✓ | 6,52 s |
+| «Mittel» | 46 % | selten gewagt, verliert im Mittel Zeit ✓ | 8,14 s |
+| «Leicht» | 28 % | selten gewagt, verliert im Mittel Zeit ✓ | 8,98 s |
+
+Die Rampe ist eine sanfte S-Kurve: erst links weg von der Strasse, dann leicht rechts auf die Linie der Absprungkante, 4 m gerade, dann die Kante. Wer zu spät einlenkt, trifft die Kante nicht. Damit die Bots die Kante treffen, fahren sie ab 10 m vor der Abzweigung ohne Drift, planen das Tempo vor der Kante ohne Drift-Mut und zielen auf dem Weg höchstens 12 m voraus (neu: `ruhigAb` am Wagnis, `CONFIG.bots.wagnisVoraus` und `wagnisMut`). Am Himalaya fehlt `ruhigAb`, dort fahren die Bots genau wie in Fassung 1.5 (nachgemessen: 100 / 77 / 51 / 39 %).
+
+**Gabelungen** (`SAATEN=99,98 node tools/gabeltest.js aegypten 60 30`):
+
+| Gabelung (erster / zweiter Weg) | Optimierer erster / zweiter Weg | Unterschied (Ziel: höchstens 0,2 s) | zweiter Weg (Ziel: 30 bis 70 %) | Bots, die beide Wege nehmen (Ziel: mindestens 50 %) | gleicher Weg wie der Bot davor (Ziel: höchstens 65 %) |
+|---|---|---|---|---|---|
+| «Sphinx-Allee» / «Säulenhalle» | 49,48 / 49,41 s | 0,07 s ✓ | 58,6 % ✓ | 77,0 % ✓ | 39,0 % ✓ |
+| «Dünenkamm» / «Wadi» | 49,48 / 49,42 s | 0,06 s ✓ | 61,5 % ✓ | 71,8 % ✓ | 41,8 % ✓ |
+
+Im ersten Entwurf war die Säulenhalle 0,22 s und das Wadi 0,49 s langsamer. Die Säulenhalle ist jetzt ein weiter Bogen ohne Slalom, das Wadi kürzer und mit flacher Einmündung. Vor allem lag ein Boost-Feld in der Schikane auf dem Dünenkamm, also nur auf dem ersten Weg: Es liegt jetzt vor dem Obeliskplatz.
+
+**Abkürzung «Obeliskplatz»** (`mess/abkzeit2.js`, «Schwer» allein, 8 Läufe): Sportwagen 0,71 s, Pick-up 0,76 s, Rallye-Auto 0,74 s schneller pro Runde (Ziel 0,5 bis 1,2 s ✓).
+
+**Stillstand** (`node tools/stillstand.js aegypten 40`, 11 Bots, Stufen und Autos gemischt, mit Bauen): kein Stillstand über 2 s, vorher und nachher (längster vorher 0,17 s, nachher 1,12 s) ✓. Von 674 Fahrten über die Pyramidenrampe gelangen 336, 338 gingen schief (in diesen Rennen nehmen alle Bots das Wagnis, auch «Leicht»). Wer abstürzt, wird in 2,8 s geborgen und fährt weiter.
+
+**Bots auf Spuren** (`STRECKEN=aegypten node tools/spuren.js 40`, vorher mit `VORHER=` und Fassung 1.5):
+
+| Ägypten, 40 Rennen | 1.5 | 1.6 |
+|---|---|---|
+| Seitliche Streuung auf Geraden | 3,06 m | 3,30 m |
+| Rechts / Mitte / links auf Geraden | 21,7 / 46,3 / 32,0 % | 21,7 / 41,5 / 36,8 % |
+| Gänsemarsch überall / auf Geraden / auf Geraden ab 12 s | 20,7 / 18,9 / 10,9 % | 17,8 / 15,6 / 6,5 % |
+| Boost-Felder: Durchfahrten mit Schub | 89,6 % | 77,4 % |
+| Eigene Abkürzung genommen (Fahrten pro Rennen) | 100 % (0,7) | 100 % (1,6) |
+| Berührungen zwischen Bots pro Rennen | 100,5 | 96,2 |
+| Zurücksetzen pro Rennen | 0,00 | 0,40 (nach einem Absturz am Wagnis) |
+| Stillstand pro Rennen (alle Bots zusammen) | 0,63 s | 1,17 s |
+
+Der Stillstand kommt fast ganz von der Bergung nach einem Absturz am Wagnis: 0,40 Mal pro Rennen je 2,8 s sind 1,12 s. Am Himalaya ist es gleich (Fassung 1.5: 0,50 Mal je 2,4 s, 1,25 s Stillstand).
+
+**«Schwer» und «Ultra» im Rennen** (`STRECKEN=aegypten node tools/faehig.js 100 stark,ultra`, zufällige Autos, mit Bauen, 100 Rennen; vorher Fassung 1.5): «Schwer» gewinnt gegen 7 «Mittel» 100 → 98 % (Ziel: fast immer ✓), «Ultra» gegen 7 «Schwer» 100 → 100 % (Ziel: mindestens 99 % ✓).
+
+**Balancing** (`node tools/sim.js 200 --strecke=aegypten`, vorher mit `--html`, also Fassung 1.5): 200 Rennen mit 8 gleich starken Bots über 3 Runden, mit Bauen, dazu 100 Rennen «Schwer» gegen 7 «Mittel».
+
+| Ägypten | 1.5 | 1.6 |
+|---|---|---|
+| Der Führende nach Runde 1 gewinnt | 41 % | 54 % |
+| Abstand im Ziel (Median) / Rennen mit höchstens 8 s Abstand | 2,8 s / 100 % | 3,0 s / 100 % |
+| Runde im Mittel | 48,9 s | 52,2 s |
+| Überholmanöver pro Rennen | 55 | 63 |
+| BP verdient / ausgegeben pro Rennen | 9,0 / 7,3 | 11,7 / 10,1 |
+| Bauwerke pro Rennen / Treffer | 19,6 / 3,4 | 25,7 / 5,1 |
+| Zurücksetzen pro Rennen / längster Stillstand | 0,00 / 0,2 s | 0,03 / 0,2 s |
+| Siege des Pick-ups | 5 % | 37 % (siehe «Grenzen nach Teil 2») |
+| «Schwer» gewinnt gegen 7 «Mittel» | 100 % | 98 % |
+
+Die Siege der anderen Autos: Sportwagen 8, Limousine 3, Panzerwagen 10,5, Transporter 6,5, Geländewagen 17, Rennwagen 14, Rallye-Auto 4 % (vorher 12,5 / 11 / 16 / 7 / 21,5 / 14 / 13 %).
+
+**Leistung** (`STRECKEN=aegypten node tools/leistung.js`, Software-Grafik der Testumgebung: 8 Fahrer, 5 s nach dem Start, Kamera hinter dem eigenen Auto, grösster Wert aus 10 Bildern; mit `FEST=1` die fertige Baustelle mit laufendem Fest, wie in der letzten Runde). Vorher Fassung 1.5 mit demselben Werkzeug.
+
+| Stufe | Dreiecke vorher → nachher (mit Fest) | Zeichenaufrufe vorher → nachher (mit Fest) | Budget (Dreiecke / Aufrufe) |
+|---|---|---|---|
+| «Niedrig» | 151'239 → 147'655 (150'277) | 97 → 117 (124) | 160'000 / 160 |
+| «Mittel» | 438'408 → 422'232 (426'157) | 207 → 192 (193) | 460'000 / 370 |
+| «Hoch» | 464'332 → 493'424 (441'878) | 209 → 187 (133) | 560'000 / 390 |
+| «Ultra» | 490'391 → 551'511 (531'905) | 184 → 221 (189) | 570'000 / 370 |
+
+Alle Werte liegen im Budget, auch mit Fest ✓. Das neue Ägypten zeichnet mehr: Basar, Tempeltor, Säulenhalle mit Löwen, Pyramide mit Rampe und Kran, Felsentempel, Obeliskplatz, Oase und Palmen am Nil. Auf «Niedrig» lag es zuerst mit 202'865 Dreiecken über dem Budget, auf «Mittel» mit 487'238. Allein die rund 150 Palmen kosteten auf «Niedrig» 37'000 Dreiecke. Darum jetzt, nur auf den unteren Stufen:
+
+- Palmen auf «Niedrig» und «Mittel» einfacher (Stamm aus 3 oder 4 statt 5 Stücken, 6 oder 8 statt 9 Wedel, keine Datteln). Auf «Niedrig» fehlt jede zweite Palme am Nil und in der Oase.
+- Feine Bodenmaschen auf «Niedrig» 3,5 statt 2 m: Der Boden kostet 13'980 statt 27'312 Dreiecke. Er liegt weiterhin überall unter Fahrbahn und Seitenstreifen. Das prüft das neue Werkzeug `mess/bodenpruef.js`: Es vergleicht an jedem Meter aller Wege, quer alle 0,5 m bis zum Rand des Seitenstreifens (42'110 Stellen), die Höhe des fertigen Bodennetzes mit der Fahrbahn. Die höchste Stelle liegt 3 cm darunter, genau wie mit 2 m. Am Himalaya sind es 11 cm, auch wie vorher.
+- Köpfe der Leute auf «Niedrig» aus 20 statt 80 Dreiecken (am Nil stehen 102 Leute), die kleinen Löwen der Allee aus 220 statt 420 Dreiecken.
+
+«Hoch» und «Ultra» sind unverändert. Die Werte schwanken von Lauf zu Lauf: «Hoch» zeigte im selben Code einmal 514'036 und einmal 493'424 Dreiecke. Mit Fest steht die Kamera 4 s später an einer anderen Stelle, darum sind manche Werte mit Fest kleiner. Die einfacheren Köpfe und Bodenmaschen gelten auf allen Strecken: Am Himalaya braucht «Niedrig» jetzt 123'740 statt 143'976 Dreiecke.
+
+**Hänger** (`STRECKE=aegypten RUNDEN=3 node tools/haenger.js`: ein ganzes Rennen über 3 Runden auf «Hoch» bis zum Podest, mit wachsender Baustelle und Fest): Nach dem Countdown kommt kein Shader-Programm und keine Textur dazu (67 Programme am Anfang und am Ende). Wie lange ein Bild auf echten Geräten dauert, lässt sich in der Software-Grafik nicht messen. Der Ersatz ist wie seit Etappe 1: keine neuen Programme und Texturen im Rennen ✓.
+
+**Rechenzeit pro Schritt** (`STRECKEN=aegypten SEKUNDEN=60 node tools/schrittzeit.js`: Rechenzeit der Spiel-Logik pro Rechenschritt von 1/60 s, 60 s Rennen, Mittel und die langsamsten 1 % der Schritte, Median aus je 5 Läufen, vorher und nachher abwechselnd, während sonst nichts lief):
+
+| Strecke | 8 Autos: Mittel (langsamste 1 %) vorher → nachher | 33 Autos: Mittel (langsamste 1 %) vorher → nachher |
+|---|---|---|
+| Ägypten | 0,36 (0,95) → 0,42 (1,08) ms | 1,31 (2,67) → 1,28 (3,05) ms |
+
+Mit 33 Autos rechnet das neue Ägypten im Mittel gleich schnell wie das alte, nur die langsamsten 1 % der Schritte brauchen 0,4 ms mehr. Mit 8 Autos braucht ein Schritt 0,06 ms mehr. Die neue Strecke hat mehr Wege (zwei Gabelungen und das Wagnis), an denen die Bots entscheiden. Mit 33 Autos braucht ein Schritt 1,3 ms, das sind 7,7 % jeder Sekunde. Die Läufe streuen stark: mit 8 Autos nachher von 0,28 bis 0,45 ms, mit 33 Autos von 1,16 bis 1,61 ms.
+
+### Nachbesserung am Himalaya
+
+Seit Etappe 4 gilt: Jedem fertigen Hindernis kann man an jedem Bauplatz ausweichen. Geprüft wird das mit `node mess/ausweichtest.js <strecke> ultra,schwer`: «Schwer» und «Ultra» mit 4 Autos fahren 24 Mal auf ein Schlammloch, eine Absperrung oder Pylonen zu, Ziel 0 Treffer. Beim Nachmessen in Ägypten zeigte sich, dass auch am Himalaya (Fassung 1.5) vier Bauplätze an Stellen lagen, wo das nicht immer gelang: in der S-Kurve am Ufer (4 von 24 Fahrten trafen), kurz danach (3), in der Spitzkehre vor dem Ziel (14) und im Kurvenausgang zur Zielgeraden (1). Ich habe die vier Bauplätze 20 bis 100 m weiter gelegt, jetzt sind es an allen 9 Bauplätzen 0 von 24. Der Bauplatz der Zielgeraden lag zuerst 26 m nach dem Boost-Feld: Stand dort ein Hindernis, wichen die Bots schon über dem Feld aus und verpassten es (66 statt 92 % der Durchfahrten mit Schub, gezählt mit `mess/boostfeld.js`, einem Ableger von `tools/spuren.js`). Er liegt jetzt 10 m vor dem Ziel (88 %). Sonst ist am Himalaya nichts verändert.
+
+| Himalaya | 1.5 | 1.6 |
+|---|---|---|
+| Treffer beim Ausweichen («Schwer» und «Ultra», 24 Fahrten pro Bauplatz) | 0 bis 14 | 0 an allen 9 Bauplätzen ✓ |
+| Gabelung «Klosterhof»: zweiter Weg / beide Wege / wie der Vordermann | 49,7 / 83,0 / 37,6 % | 50,0 / 81,5 / 38,2 % ✓ |
+| Gabelung «Uferweg»: zweiter Weg / beide Wege / wie der Vordermann | 61,3 / 77,3 / 39,4 % | 48,9 / 79,7 / 39,7 % ✓ |
+| Stillstand über 2 s in 40 Rennen mit 11 Bots (längster) | 0 (0,13 s) | 0 (0,05 s) ✓ |
+| Führender nach Runde 1 gewinnt / Abstand im Ziel (Median) | 43 % / 3,1 s | 45 % / 3,9 s |
+| Bauwerke / Treffer pro Rennen | 31,1 / 7,6 | 30,8 / 4,7 |
+| Siege des Geländewagens / des Pick-ups | 32 / 19,5 % | 25 / 25 % |
+| «Schwer» gewinnt gegen 7 «Mittel» (`tools/sim.js`) | 99 % | 100 % ✓ |
+| «Schwer» gegen 7 «Mittel» / «Ultra» gegen 7 «Schwer» (`tools/faehig.js`) | 99 / 99 % | 100 / 100 % ✓ |
+| Spuren: Boost-Felder mit Schub / Gänsemarsch auf Geraden / Stillstand pro Rennen | 89,1 / 11,9 % / 1,25 s | 85,1 / 11,6 % / 1,01 s |
+| `tools/naehe.js` auf «Hoch» und «Niedrig» | 0 / 0 | 0 / 0 ✓ |
+| Dreiecke auf «Niedrig» (mit Fest) | 143'976 (146'215) | 123'740 (132'780) ✓ |
+
+Die Optimierer-Zeiten der Gabelungen bleiben gleich (0,18 und 0,08 s Unterschied), sie hängen nicht an den Bauplätzen. Am Uferweg lag vorher ein Bauplatz auf dem ersten Weg: Stand dort ein Hindernis, wichen die Bots auf den Uferweg aus. Jetzt nehmen sie beide Wege etwa gleich oft. Weil man den Hindernissen jetzt ausweichen kann, bleiben die Bots seltener daran hängen (4,7 statt 7,6 Treffer pro Rennen). Die Werte zum Balancing stammen aus `node tools/sim.js 200 --strecke=himalaya` (vorher mit `--html`, also Fassung 1.5). Weniger Dreiecke auf «Niedrig» gibt es, weil die feinen Bodenmaschen und die Köpfe der Leute dort einfacher sind (siehe «Leistung» oben).
+
+### CONFIG-Werte von Teil 2
+
+- `CONFIG.version`: «1.6». Gäste mit einer älteren Fassung bekommen den Hinweis «Seite neu laden».
+- `CONFIG.bots.wagnisVoraus`: 12 m. So weit zielen Bots auf dem Weg eines Wagnisses vor der Absprungkante höchstens voraus (sonst schneiden sie die S-Kurve auf der Rampe und treffen die Kante nicht).
+- `CONFIG.bots.wagnisMut`: 1,0. So mutig planen Bots das Kurventempo vor der Absprungkante höchstens (ohne Drift, damit sie die Kante gerade treffen).
+- «Ultra» in Ägypten (`CONFIG.bots.ultra.strecken.aegypten`): neu `turboHalten` 0,2 (hält einen Drift bis zum Mini-Turbo, wie am Himalaya).
+- `CONFIG.wagnis.bergung` bleibt 2,4 s. Eine Strecke kann pro Wagnis einen eigenen Wert setzen: Die Pyramidenrampe hat 2,8 s, damit jeder Fehler im Mittel klar mehr als 2 s kostet (mit 2,4 s wären es beim kleinsten Fehler nur rund 2,0 s).
+- Bestenliste: `BL_LISTEN` bekommt `aegypten: 'aegypten-16'`.
+- Neue Bausteine in der Strecke (`STRECKEN.aegypten` in `20_strecken.js`), die auch New York nutzen kann: `steilkurven` (Ort, Neigung 0,22, weicher Ein- und Auslauf über 20 m), `hallen` (Echo in Tunneln und Felsgängen), `wetter.flimmern` (Hitzeflimmern), `wetter.staubteufel` (Bereich, Abstand, Orte weit draussen), `ibisse`, `feuerschalen`, `klang` (`basar`, `meissel`, `trommeln`, `startTrommel`), `grossbau: { art: 'pyramide' }`. Am Wagnis neu: `ruhigAb` (ab hier fahren Bots ruhig auf die Kante zu), `vergleich` (Zeit über die Strasse pro Auto für die Rückmeldung) und `bergung`.
+
+### Entscheidungen in Teil 2
+
+- **Hindernisse nur, wo man ausweichen kann:** In Ägypten lagen zuerst 5 von 9 Bauplätzen für Hindernisse in Kurven oder engen Stellen: in der Basargasse, im Tempel, am Felsknick, kurz vor der Gabelung auf dem Plateau und in der Schikane. Dort trafen «Schwer» und «Ultra» ein fertiges Hindernis in 3 bis 13 von 24 Fahrten (`mess/ausweichtest.js`), die Regel aus Etappe 4 ist 0. Ich habe sie auf Geraden und in weite Bögen gelegt, jetzt sind es überall 0 von 24 («Mittel» und «Leicht» treffen noch 0 bis 3 von 24, wie auf den anderen Strecken). Danach habe ich alles neu gemessen, was vom Bauen abhängt: Gabelungen, Stillstand, Spuren, Rennen, Fähigkeit der Bots, Browser-Tests und Bilder. Am Himalaya habe ich dasselbe nachgeholt (siehe oben).
+- **Meldung «geschafft» im Test sofort prüfen:** In Ägypten fährt man nach der Landung noch rund 50 m auf der Rampe. Das Testwerkzeug suchte die grüne Meldung erst danach, und nahm erst dann das Bild auf: Die Meldung war fast oder ganz weg. Jetzt prüft `tools/abenteuertest.js` die Meldung und nimmt das Bild auf, sobald sie erscheint. Im Spiel selbst hat sich daran nichts geändert.
+- **Die Säulenhalle ohne Slalom:** Der Vorschlag war ein Slalom zwischen den Säulen. Mit Slalom war die Säulenhalle 0,22 s langsamer als die Sphinx-Allee, und zwischen Weg und Allee war kein Platz für Säulen: Sie standen auf dem Seitenstreifen der Strasse. Jetzt ist die Säulenhalle ein weiter Bogen, 12 m neben der Allee, gleich schnell (0,07 s Unterschied), und die Säulen stehen nur dort, wo sie neben Fahrbahn und Seitenstreifen Platz haben. Die Balken liegen nur auf Säulen, die wirklich stehen.
+- **Keine Sandwellen auf dem Dünenkamm:** Ich habe zwei Sandkämme von 1,6 m Höhe ausprobiert. Die Autos sprangen darüber, aber die Kämme lagen genau dort, wo das Wadi abzweigt und wieder einmündet. Das Wadi wäre an den Enden bis 1 m unter der Strasse gelegen (Ziel: höchstens 0,3 m). Der Dünenkamm hat darum eine Schikane zwischen Felsen auf Sand. Das eigene Fahrgefühl in Ägypten sind die Steilkurve, der Sand und der Sprung von der Pyramidenrampe.
+- **Ein Boost-Feld vom Dünenkamm weg:** Es lag in der Schikane, also nur auf dem ersten Weg der Gabelung. Das Wadi war darum 0,49 s langsamer. Jetzt liegt das Feld vor dem Obeliskplatz, wo alle darüber fahren.
+- **Die Pyramidenrampe als sanfte S-Kurve:** erst weg von der Strasse, dann leicht auf die Linie der Kante. Wer zu spät einlenkt oder zu schnell in die Kurve geht, trifft die Kante nicht. Bots fahren vor der Kante ruhig (`ruhigAb`), sonst schaffte es «Ultra» nur in 93 % der Versuche. Am Himalaya ändert sich dadurch nichts.
+- **Die Wagnis-Rückmeldung bleibt stehen:** «Wagnis geschafft!» wurde manchmal sofort von «Mini-Turbo!» überdeckt, wenn jemand nach der Einmündung driftete. Jetzt bleibt die Rückmeldung mindestens 2,4 s stehen, kleine Meldungen warten so lange.
+- **Tempeltor breiter:** Die Pylone standen mit der schrägen Innenseite auf dem Seitenstreifen. Das Tor reicht jetzt über Fahrbahn und Seitenstreifen.
+- **Die Löwen der Sphinx-Allee** stehen nur dort, wo kein Weg der Gabelung vorbeiführt. Neben der Säulenhalle fehlen darum einige.
+- **Auf «Niedrig» einfachere Formen statt weniger Bauwerke:** Um ins Budget zu kommen, habe ich Palmen, Bodenmaschen, Köpfe und die kleinen Löwen vereinfacht und am Nil jede zweite Palme weggelassen. Basar, Tempeltor, Säulenhalle, Pyramide und Felsentempel stehen auf jeder Stufe, damit man jede Szene erkennt (Abschnitt «Leistung»).
+
+### Grenzen nach Teil 2
+
+- **New York** ist noch nicht umgebaut. Seine Abkürzung spart bisher kaum Zeit, und das Wagnis gibt es dort noch nicht. Das folgt in Teil 3.
+- **Ton in der Testumgebung:** Die neuen Geräusche (Basar, Meissel, Trommeln, Fackeln, Ibisse, Kamele, Hall im Felsentempel) laufen nur mit Web Audio im Browser. Geprüft ist, dass sie im Rennen laufen und leiser als die Motoren eingestellt sind. Gehört habe ich sie nicht, meine Testumgebung hat keinen Lautsprecher.
+- **Bildrate:** Gemessen ist nur mit Software-Grafik. Ob Ägypten auf echten Geräten flüssig läuft, zeigt der Leistungstest im Spiel auf dem Gerät selbst.
+- **Boost-Felder:** Die Bots treffen die Felder in Ägypten seltener als vorher (77,4 statt 89,6 % der Durchfahrten). Die Felder liegen an anderen Stellen als auf der alten Strecke, und die Bots fahren breiter verteilt (auf Geraden seltener im Gänsemarsch: 15,6 statt 18,9 %). Ich habe es so gelassen.
+- **Säulenhalle:** Zwischen Weg und Allee ist nur in der Mitte Platz für Säulen. An den Enden der Halle stehen die Säulen nur auf der äusseren Seite.
+- **Pick-up in Ägypten:** Unter 8 gleich starken Bots gewinnt er hier 37 % der Rennen (vorher 5 %, `tools/sim.js`), gegen «Schwer» und «Ultra» 20 und 19 % (`tools/faehig.js`, gerecht wären 12,5 %). Er fährt im Mittel die schnellste Runde (51,9 s, die anderen 52,1 bis 52,4 s), und an seinen billigen Bauwerken bleiben die anderen am häufigsten hängen (`node mess/pickdiag.js 100 0`: 1,8 Treffer pro Rennen, die anderen 0,1 bis 1,0). Die neue Strecke hat doppelt so viele Kurven und kürzere Geraden. Dort zählen Beschleunigung, Lenkung, Kurvenlage und Drift-Turbo, in denen der Pick-up gut ist (8, 7, 7, 7), mehr als das Höchsttempo, in dem er schwach ist (3). Am Himalaya gewinnt er nach dem Verschieben der Bauplätze 25 statt 19,5 % (`tools/sim.js`). Die Autos und ihre Fähigkeiten bleiben in diesem Auftrag, wie sie sind. Das Abstimmen der Autos auf allen neuen Strecken kommt in Etappe 6.
+- **Boost-Feld am Uferweg (Himalaya):** Das Feld auf dem ersten Weg der Ufer-Gabelung treffen die Bots seltener als in Fassung 1.5 (39 statt 71 % der Durchfahrten, `mess/boostfeld.js`). Vorher lag kurz davor ein Bauplatz auf diesem Weg. Mit ihm an der alten Stelle wären es wieder 71 %, aber dort trafen 4 von 24 Ausweichfahrten das Hindernis. Ein Hindernis 50 oder 75 m nach dem Feld ändert nichts (37 und 36 %), ganz geklärt ist der Grund nicht. Ich schaue es in Etappe 6 an, wenn die Bots auf allen neuen Strecken abgestimmt werden.
+- **Wegmitte am Himalaya:** Neu messe ich die Höhe der Wege auch in ihrer Mitte (Ziel: höchstens 0,15 m). In Ägypten liegen alle Werte im Ziel. Am Himalaya liegt der äussere Rand des Klosterhofs in der Mitte des Wegs bis 0,19 m über dem äusseren Rand der Strasse, gut 2 m neben der Fahrbahn; Fahrbahn auf Fahrbahn berühren sich dort nicht. Andere Höhen für die Stützpunkte des Wegs ändern dort fast nichts (0,09 m höher: 0,02 m weniger), weil der Weg dort noch zu rund 80 % der Höhe der Strassenmitte folgt (`wegeAngleichen`). Dieses Angleichen nutzen auch alle Wege in Ägypten, eine Änderung daran müsste ich auf beiden Strecken neu messen. Ich schaue es mir in Teil 3 mit New York an.
+
+### Ziele von Teil 2
+
+| Ziel | Ergebnis | |
+|---|---|---|
+| Leitidee und Drehbuch mit sechs bis neun Szenen, jede mit Namen, Bild und Fahrgefühl | «Die Baustelle des Pharaos», 9 Szenen mit Bild | erreicht |
+| Ein Moment zum Weitererzählen | Sprung von der Baurampe der Pyramide über die Sandgrube mit jubelnden Zuschauern; die goldene Spitze, die in der letzten Runde auf die Pyramide schwebt | erreicht |
+| Baustelle wächst mit dem Führenden, fertig zur letzten Runde, Fest aus Licht, Ton und Jubel | im Browser gemessen: 0,25 / 0,50 / 0,75 / 0,985 bei 0,5 / 1 / 1,5 / 1,97 Runden, Fest bei 2,001 Runden; mit einer Runde beginnt das Fest auf halber Strecke (0,5 Runden) | erreicht |
+| Nur Bild und Ton, alle sehen dasselbe, keine neuen Shader nach dem Countdown | Split-Screen und Online gleich (Host und Gast höchstens 0,005 auseinander, 16 Proben), 67 → 67 Shader-Programme über ein ganzes Rennen mit Fest | erreicht |
+| Mindestens drei Dinge reagieren auf die Autos | Tücher über der Basargasse, Ibisse, Kamele, Staubteufel, winkende Händler und Leute auf den Dächern, jubelnde Zuschauer an der Lücke | erreicht |
+| Wetter und Licht ab «Mittel», im Budget | Sandtreiben in Böen (ab «Mittel»), Hitzeflimmern, Staubteufel | erreicht |
+| Eigene Geräusche nur mit Web Audio | Wüstenwind, Trommeln und Starttrommel, Basar, Meissel, Fackeln, Ibisse, Kamele, Hall im Felsentempel | erreicht (gehört habe ich sie nicht, siehe «Grenzen») |
+| Eigenes Fahr-Element | Steilkurve an der Grossen Düne, Sand auf Plateau, Wüste und Düne | erreicht |
+| Ägypten: mindestens 14 Kurven, 6 Drift-Kurven pro Runde, höchstens 1699 m | 20 Kurven, 7 Drift-Kurven (auf den zweiten Wegen 10), 1549 m | erreicht |
+| Gut gemischt, nie 200 m ohne Ereignis, eine gute Runde unter einer Minute, lange Startgerade | Knicke, weite Bögen, Kehren, Schikane, Steilkurve; längstes Stück 52 m; 46,6 s; 160 m | erreicht |
+| Zwei Gabelungen, beide Wege höchstens 0,2 s auseinander | 0,07 und 0,06 s | erreicht |
+| Gabelungen: jeder Weg 30 bis 70 %, die Hälfte der Bots nimmt beide, höchstens 65 % wie der Vordermann | 58,6 und 61,5 %; 77,0 und 71,8 %; 39,0 und 41,8 % | erreicht |
+| Auf jedem Weg einer Gabelung höchstens ein Bauplatz | je höchstens einer | erreicht |
+| Mindestens eine Abkürzung und eine Umleitung; Abkürzung spart 0,5 bis 1,2 s | Obeliskplatz 0,71 bis 0,76 s, Umleitung «Wüstenpfad» | erreicht |
+| Wagnis: im Mittel 1,5 bis 2,5 s schneller, jedes Auto 1,2 bis 3 s | 1,91 s, jedes Auto 1,77 bis 2,00 s | erreicht |
+| Wagnis mit einem Fehler im Mittel mindestens 2 s langsamer, grober Fehler höchstens 8 s | +2,40 bis +2,79 s, höchstens +3,06 s | erreicht |
+| «Ultra» mindestens 95 %, «Schwer» 50 bis 85 % auf dem Wagnis, «Mittel» und «Leicht» verlieren Zeit | 99 %, 76 %, 8,14 und 8,98 s statt rund 7,3 s | erreicht |
+| Kein Stillstand über 2 s in 40 Rennen mit 11 Bots | 0 (längster 1,12 s) | erreicht |
+| Keine Stufen: Wege an den Enden höchstens 0,3 m, in der Mitte höchstens 0,15 m neben der Strasse | an den Enden höchstens 0,09 m, in der Mitte höchstens 0,10 m | erreicht |
+| Bestenliste: neue leere Liste `aegypten-16`, alte Zeiten bleiben gespeichert | neue Liste `aegypten-16`, die Zeiten der alten Liste `aegypten` bleiben gespeichert: `tools/erhaltentest.js` 32 von 32, `tools/bestentest.js` 17 von 17, `tools/kontotest.js` 28 von 28, `tools/regeltest.js` 39 von 39 | erreicht |
+| «Schwer» gewinnt fast immer gegen 7 «Mittel», «Ultra» mindestens 99 % gegen 7 «Schwer» | 98 % und 100 % | erreicht |
+| Nichts auf der Strasse, am Rand oder in der Luft | `tools/naehe.js` auf «Hoch» und «Niedrig»: 0 Fundstellen; der Boden liegt an 42'110 Stellen unter Fahrbahn und Seitenstreifen (höchste Stelle 3 cm darunter) | erreicht |
+| Budget jeder Grafikstufe, auch mit Fest; keine neuen Shader, kein Bild über 100 ms; Rechenzeit pro Schritt wie bisher | alle vier Stufen im Budget, auch mit Fest (Tabelle «Leistung»); 67 → 67 Shader-Programme über ein ganzes Rennen; Bildzeit nicht messbar (Software-Grafik), Ersatz: keine neuen Programme und Texturen; Rechenzeit pro Schritt mit 33 Autos gleich (1,31 → 1,28 ms), mit 8 Autos 0,06 ms mehr (0,36 → 0,42 ms) | erreicht (Bildzeit nur als Ersatzmessung; mit 8 Autos 0,06 ms mehr pro Schritt) |
+| Im Browser: Rennen mit 11 Bots über 3 Runden, jeder Weg jeder Gabelung, Wagnis geschafft und verpatzt, Online, Split-Screen, Handy | 11 Bots über 3 Runden: 9 von 9; jede Gabelung auf beiden Wegen (je 2 Runden, 0 falsch, 0 Zurücksetzen): 18 von 18; Wagnis geschafft (−2,3 s) und verpatzt (+2,5 s): 5 von 5; Rennen mit Ton: 15 von 15; Split-Screen: 3 von 3; Online: 2 von 2; Handy: 1 von 1; Bildfolge einer Runde: 10 Bilder | erreicht |
+| Jedem Hindernis kann man an jedem Bauplatz ausweichen (Regel aus Etappe 4) | Ägypten und Himalaya: an allen 9 Bauplätzen 0 von 24 Treffern («Schwer» und «Ultra») | erreicht |
+| Tabelle «Bauen»: Zeile «Abkürzung» für alle sechs Strecken, Zeile «Wagnis» | nachgeführt | erreicht |
+| Bilder `e6-` im Ordner `leistung/` | 81 Bilder | erreicht |
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
@@ -1481,7 +1756,8 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `bp.startPause` | 8 s | keine Punkte im Startgedränge |
 | `bp.erkauftZeit`, `bp.geschenktZeit` | 4 s, 6 s | keine Punkte für Plätze durch die eigene Rampe oder Abkürzung und für Fahrer, die gerade in eine Baustelle gefahren sind |
 | `bau.preise` | 3, 6, 3, 3, 4, 6, 6 | Rampe, Abkürzung, Pylonen, Schlamm, Absperrung, Umleitung, Wagnis (Pylonen bis 17.11.2026: 2 BP, Wagnis seit Fassung 1.5) |
-| `wagnis.bergung`, `landeSchub`, `hinweis` | 2,4 s, 1,2 s, 150 m | Bergung nach einem Absturz in die Lücke, Schub nach einer sauberen Landung, Hinweis vor der Einfahrt (siehe «Neue Strecken: Himalaya, Ägypten und New York») |
+| `wagnis.bergung`, `landeSchub`, `hinweis` | 2,4 s, 1,2 s, 150 m | Bergung nach einem Absturz in die Lücke (eine Strecke kann pro Wagnis einen eigenen Wert setzen: Pyramidenrampe 2,8 s), Schub nach einer sauberen Landung, Hinweis vor der Einfahrt (siehe «Neue Strecken: Himalaya, Ägypten und New York») |
+| `bots.wagnisVoraus`, `bots.wagnisMut` | 12 m, 1,0 | vor der Absprungkante eines Wagnisses zielen Bots höchstens so weit voraus und planen das Kurventempo höchstens so mutig, damit sie die Kante gerade treffen (seit Fassung 1.6) |
 | `bau.minVorlauf`, `bau.schutzZeit` | 3 s, 3 s | Vorwarnzeit und Schutz nach einem Treffer |
 | `bau.maxProSpieler`, `bau.maxGesamt`, `bau.wartezeit` | 2, 6, 4 s | Grenzen für Hindernisse |
 | `bp.feldExponent` | 0,5 | ab 9 Fahrern gibt es pro Mal weniger Baupunkte: × (8 ÷ Fahrer)^0,5, also × 0,82 mit 12 und × 0,49 mit 33 Fahrern (0 = wie mit 8) |
@@ -1546,7 +1822,7 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 - Ton lässt sich in der Test-Umgebung nicht anhören. Geprüft ist, dass alle Klänge ohne Fehler laufen, abgehört hat sie noch niemand.
 
 - Der Online-Modus ist mit zwei Browsern gegen einen lokalen Vermittlungsserver getestet (Lobby, Rennen, Ergebnis, Revanche, Bot-Übernahme), ebenso die Fehlerfälle beim Beitritt (falscher Code, Host antwortet nicht, Netz blockiert, Vermittler nicht erreichbar). Über den öffentlichen PeerJS-Server im echten Internet konnte ich ihn in meiner Testumgebung nicht ausprobieren. Ein erster Versuch mit zwei Geräten scheiterte am 13.11.2026 beim Beitritt. Die Ursache ist noch offen, die Diagnose-Zeile unter der Fehlermeldung soll sie zeigen. Zwischen Geräten in verschiedenen Netzen braucht es manchmal einen TURN-Server, und die mitgelieferten von PeerJS sind nicht immer erreichbar.
-- **Grosse Lobbys:** 22 Menschen sind mit 22 Browserfenstern auf einem Rechner gegen einen lokalen Vermittlungsserver getestet, nicht mit 22 echten Geräten in verschiedenen Netzen. Der Host rechnet alle Autos und schickt allen Gästen die Daten. Mit 33 Autos sollte darum ein Laptop oder Computer der Host sein, kein Handy. Auf Ägypten und New York steht das Feld noch wie bisher vorne, weil die Ziellinie dort kurz nach einer Kurve liegt (wird mit den Strecken-Umbauten behoben).
+- **Grosse Lobbys:** 22 Menschen sind mit 22 Browserfenstern auf einem Rechner gegen einen lokalen Vermittlungsserver getestet, nicht mit 22 echten Geräten in verschiedenen Netzen. Der Host rechnet alle Autos und schickt allen Gästen die Daten. Mit 33 Autos sollte darum ein Laptop oder Computer der Host sein, kein Handy. In New York steht das Feld noch wie bisher vorne, weil die Ziellinie dort kurz nach einer Kurve liegt (wird mit dem Umbau in Teil 3 behoben). Himalaya und Ägypten haben seit ihrem Umbau eine lange Startgerade.
 - **Ruhigere Fahrt:** Auf Asphalt bleiben wenige Ausreisser an Knicken im Höhenprofil der Strasse, vor allem am Bergpass und in Ägypten (291 statt 4'932 in je 60 s mit 8 Autos auf allen Strecken). Sie verschwinden erst, wenn das Höhenprofil beim Strecken-Umbau weicher wird.
 - Die Bildrate ist nur mit Software-Grafik geprüft. Ruckelt es auf einem Gerät, hilft die Grafikstufe «Niedrig».
 - Die Touch-Steuerung ist eingebaut, aber nicht getestet.

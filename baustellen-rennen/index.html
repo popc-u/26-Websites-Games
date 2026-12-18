@@ -291,7 +291,7 @@ input[type=range]{accent-color:var(--gold)}
    Längen in Metern, Zeiten in Sekunden, Tempo in m/s (30 m/s = 108 km/h).
    ══════════════════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  version: '1.5',
+  version: '1.6',
 
   // ── Fahrphysik ──────────────────────────────────────────────────────────
   fahren: {
@@ -433,7 +433,7 @@ const CONFIG = {
   // Ein Weg über eine halbfertige Baustelle mit einer Lücke, über die man springen muss. Wer perfekt fährt, spart rund 2 s pro Durchfahrt,
   // wer zu langsam abspringt, fällt in die Lücke und wird am anderen Ende geborgen. Ob es klappt, hängt nur von der Fahrt ab, nie vom Zufall.
   wagnis: {
-    bergung: 2.4,          // s: so lange wird ein Auto nach einem Absturz in der Lücke aus der Schlucht gehoben, bevor es am anderen Ende weiterfahren darf
+    bergung: 2.4,          // s: so lange wird ein Auto nach einem Absturz in der Lücke aus der Schlucht gehoben, bevor es am anderen Ende weiterfahren darf (eine Strecke kann pro Wagnis einen eigenen Wert setzen, bergung: im Weg)
     hub: 9,                // m: so tief unter dem Steg beginnt die Bergung (nur Darstellung: das Auto steigt aus der Schlucht auf)
     tiefe: 18,             // m: so tief fällt ein Auto in die Schlucht, bevor es geborgen wird (sonst resetTiefe)
     wand: 0.2,             // Anteil Tempo, den jede neue Berührung des Geländers auf dem Wagnisweg zusätzlich kostet (× Fähigkeit «Bande»)
@@ -552,7 +552,7 @@ const CONFIG = {
         strecken: {           // gemessen mit tools/ultra.js (200 Versuche, Tempo-Vorteil 8 %, vier Autos); Paris mit einer Zufallssuche über alle 8 Autos (jedes mindestens 4 % schneller)
           kiesgrube: { mut: 1.26, bremsen: 49, driftAb: 0.2, drift: 0.96 }, bergpass: { mut: 1.18, bremsen: 36, driftAb: 0.2, drift: 1 },
           paris: { mut: 1.1, bremsen: 18, driftAb: 0.23, drift: 0.94, tempo: 1.12 }, himalaya: { mut: 1.19, bremsen: 37, driftAb: 0.2, drift: 1, tempo: 1.11, turboHalten: 0.2 },   // Fassung 1.5: neu gesucht (tools/ultra.js, 200 Versuche); 11 % reichen (400 Rennen gegen 7 «Schwer»: 8 % 93 %, 10 % 99,2 %, 11 % 99,8 %, 12 % 100 %); turboHalten 0.2: 8 statt 6,5 Drift-Kurven pro Runde und 0,3 s schneller
-          aegypten: { mut: 1.3, bremsen: 44, driftAb: 0.21, drift: 0.94 }, newyork: { mut: 1.3, bremsen: 49, driftAb: 0.28, drift: 1 },
+          aegypten: { mut: 1.3, bremsen: 44, driftAb: 0.21, drift: 0.94, turboHalten: 0.2 }, newyork: { mut: 1.3, bremsen: 49, driftAb: 0.28, drift: 1 },
         } },
     },
     pylonen: 0.4,          // so oft wie früher setzen Bots Pylonen (1 = wie bis 17.11.2026, 0 = nie); sonst sparen sie oder bauen etwas anderes
@@ -575,6 +575,8 @@ const CONFIG = {
     },
     vorausHindernis: 0.8,  // vor einem Hindernis zielen Bots kürzer voraus (Anteil), damit sie die Lücke genau treffen
     vorausZeit: 0.42,      // Bots zielen auf einen Punkt, der so viele Sekunden voraus liegt
+    wagnisVoraus: 12,      // m: vor der Absprungkante eines Wagnisses zielen Bots höchstens so weit voraus (Fassung 1.6, sonst schneiden sie die Kurven davor)
+    wagnisMut: 1.0,        // auf dem Wagnisweg vor der Absprungkante planen Bots das Kurventempo höchstens so mutig (Fassung 1.6; ohne Drift, damit sie die Kante treffen)
     sichtweite: 75,        // so weit voraus beachten Bots Hindernisse (m)
     boostSicht: 40,        // so weit vor einem Boost-Feld ziehen Bots langsam zu ihm hin (m)
     // Etappe 3: Jeder Bot hat pro Rennen seine eigene Art zu fahren: eine Lieblingsspur auf Geraden (rechts, Mitte oder links)
@@ -1241,10 +1243,10 @@ const STRECKEN = {
       { id: 'H3', art: 'hindernis', pos: [200, 116] },
       { id: 'H4', art: 'hindernis', pos: [104, 165] },
       { id: 'H5', art: 'hindernis', pos: [10, 244.8] },
-      { id: 'H6', art: 'hindernis', pos: [-158, 261] },
-      { id: 'H7', art: 'hindernis', pos: [-250.6, 198] },
-      { id: 'H8', art: 'hindernis', pos: [-278, 90.8] },
-      { id: 'H9', art: 'hindernis', pos: [-170, 0] },
+      { id: 'H6', art: 'hindernis', pos: [-232, 241] },        // nach der Ufer-Gabelung (vorher in der S-Kurve am Ufer: 4 von 24 Ausweichfahrten trafen)
+      { id: 'H7', art: 'hindernis', pos: [-250, 179] },        // 20 m weiter (vorher 3 von 24)
+      { id: 'H8', art: 'hindernis', pos: [-253, 97] },         // nach der Spitzkehre (vorher darin: 14 von 24)
+      { id: 'H9', art: 'hindernis', pos: [-70.5, 0] },        // auf der Zielgeraden, 10 m vor dem Ziel (vorher im Kurvenausgang: 1 von 24; 26 m nach dem Boost-Feld verpassten die Bots beim Ausweichen das Feld)
       { id: 'U1', art: 'umleitung', weg: 'dorfgasse' },
     ],
     frei: [[-24, -32, 16], [176, 218, 34], [-190, 178, 22], [176, 140, 8], [32, -16, 14], [150, 300, 36]],
@@ -1285,80 +1287,129 @@ const STRECKEN = {
     },
     klang: { wind: 0.032, startGlocke: 196, glocken: [176, 218, 190, 330], hoerner: true, festGlocke: 880 },   // Wind, Klosterglocke zum Start, Glocken beim Kloster, Hörner beim Fest
   },
-  // ── Ägypten: Mittagssonne am Nil, durch das Tempeltor und die Säulenhalle, hinauf zu den Pyramiden, über die Dünen ──
+  // ── Ägypten: «Die Baustelle des Pharaos» – vom Nilhafen durch Basar, Tempel und Steinbruch auf das Plateau mit der halbfertigen Pyramide,
+  //    durch die Wüste, über die Grosse Düne und durch den Felsentempel zum Obeliskplatz und zurück an den Nil (neu gebaut in Fassung 1.6) ──
   aegypten: {
     name: 'Ägypten',
-    text: 'Mittagsrennen am Nil: durch Tempeltor und Säulenhalle, an Sphinx und Pyramiden vorbei, über die Dünen.',
+    text: 'Vom Nilhafen durch Basar, Tempel und Steinbruch zur Baustelle der Pyramide, über die Grosse Düne und durch den Felsentempel.',
     breite: 15,
     rand: 3.5,
     belag: 'asphalt',
     szene: 'wueste', horizont: 'wueste', seite: 'sand', randstein: [0xa89a7c, 0xd8cbb0], schmutz: 'staub', staub: 0xd8bd8e,
-    wellen: 0.6, fern: 0.8,
+    wellen: 0.6, fern: 0.8, feinBoden: true,                                       // feinBoden: kein Sand über den Seitenstreifen (Felsentempel, Steilkurve)
     himmel: [0x5d9be0, 0xf2e3c4],
     boden: { gras: 0xdcc596, kies: 0xcfb183, fels: 0xa8875e, hell: 1.25 },
     wegFarbe: 0xcdb48a,
     belagTon: { platten: 0xf2dcae },                                                // Sandsteinplatten im Tempel
-    dorf: [[-130, 120]],                                                            // Häuser und Marktstände am Start (Streckenmeter)
+    dorf: [[-40, 150], [172, 262]],                                                 // Lagerhäuser am Hafen, Lehmhäuser und Marktstände im Basar
     punkte: [
-      [-80, 0, 2], [-20, 0, 2], [40, 0, 2], [100, 0, 2],                            // Start/Ziel auf der Uferstrasse am Nil
-      [150, 0, 2, 13],                                                              // durch das Tempeltor
-      [200, 0, 2], [250, 0, 2], [290, 0, 2.2],                                      // Sphinx-Allee und Säulenhalle
-      [310, 0, 2.4], [332.6, 9.4, 2.8], [342, 32, 3.2], [332.6, 54.6, 3.6], [310, 64, 4],   // Kehre (links)
-      [270, 64, 5], [235, 64, 6.5], [215, 64, 7.2],
-      [197.3, 71.3, 8.2], [190, 89, 9.5],                                           // rechts hinauf zum Plateau
-      [190, 120, 12.5], [190, 160, 16], [190, 200, 19], [190, 240, 20.5],           // lange Steigung, rechts die Pyramiden
-      [180, 268, 21], [160, 285, 21], [135, 290, 20.5], [110, 282, 20], [85, 290, 19.5], [62, 304, 19],   // schnelle Kurven durch die Dünen
-      [40, 310, 18.6], [10, 312, 16.5], [-25, 310, 13],                             // Dünenkamm mit Schanze, dann bergab
-      [-50, 302, 11], [-68, 312, 10], [-90, 304, 9],                                // Schikane
-      [-118, 296, 8], [-140, 278, 7], [-152, 255, 6],
-      [-158, 220, 5], [-160, 180, 4.2], [-160, 140, 3.6], [-158, 100, 3],           // lange Gerade zurück zum Fluss
-      [-155, 70, 2.6], [-145, 42, 2.3], [-128, 18, 2.1], [-105, 4, 2],              // Schlusskurve auf die Uferstrasse
+      [-60, 0, 2],   // Start/Ziel am Nilhafen
+      [-28, 0, 2], [4, 0, 2], [36, 0, 2], [68, 0, 2], [100, 0, 2],   // Nilhafen: Uferstrasse
+      [105.7, 1.1, 2], [110.6, 4.4, 2.1], [113.9, 9.3, 2.1], [115, 15, 2.2],   // Basar: Knick links
+      [115, 34, 2.4], [115, 53, 2.6],   // Basargasse
+      [116.1, 58.7, 2.7], [119.4, 63.6, 2.8], [124.3, 66.9, 2.9], [130, 68, 3],   // Basar: Knick rechts
+      [154, 68, 3.2],   // Tempeltor
+      [166.9, 69.7, 3.2], [179, 74.7, 3.3], [191.1, 79.7, 3.3], [204, 81.4, 3.4], [216.9, 79.7, 3.4], [229, 74.7, 3.4],
+      [241.1, 69.7, 3.5], [254, 68, 3.5],   // Sphinx-Allee (Gabelung: Säulenhalle)
+      [274, 68, 3.5], [294, 68, 3.6], [307, 70.6, 3.8], [318, 78, 4], [325.4, 89, 4.3], [328, 102, 4.5],   // links in den Steinbruch
+      [328, 112, 5.8], [328, 122, 7],   // Schlucht
+      [325.9, 133.6, 7.5], [320, 143.9, 8], [311, 151.4, 8.5], [299.9, 155.5, 9],   // Schlucht: links
+      [280.2, 159, 9.4], [269.1, 163, 9.7], [260.1, 170.6, 10], [254.2, 180.8, 10.2], [252.1, 192.4, 10.5],   // Schlucht: rechts
+      [252.1, 207.4, 12], [252.1, 222.4, 13.5], [252.6, 226.3, 13.7], [254.1, 229.9, 13.9], [256.5, 233, 14.1], [259.3, 236.8, 14.3],
+      [260.7, 241.3, 14.5], [260.7, 246, 14.7], [259.3, 250.5, 14.8], [256.5, 254.3, 15], [254.1, 257.4, 15.2], [252.6, 261, 15.3],
+      [252.1, 264.9, 15.5],   // Felsknick
+      [252.1, 277.2, 16.2], [252.1, 289.5, 17],   // hinauf aufs Plateau
+      [251.1, 294.4, 17.2], [248.3, 298.7, 17.5], [244.1, 301.5, 17.8], [239.1, 302.5, 18],   // Plateauecke
+      [205.6, 302.5, 18.2], [172.1, 302.5, 18.5],   // Plateau
+      [160.1, 300.4, 18.4], [149.6, 294.3, 18.4], [141.8, 285, 18.3], [137.6, 273.5, 18.2],   // Wüste: links
+      [133.3, 248.9, 18.1], [129.1, 237.5, 18.1], [121.3, 228.2, 18.1], [110.8, 222.1, 18], [98.8, 220, 18],   // Wüste: rechts (Gabelung Dünenkamm / Wadi)
+      [82.6, 220, 17.8], [66.4, 220, 17.5],   // Wüste
+      [57.4, 218.6, 17.4], [49.2, 214.6, 17.4], [38.1, 209.8, 17.3], [26, 209.8, 17.2], [14.8, 214.6, 17.1], [6.6, 218.6, 17.1],
+      [-2.4, 220, 17],   // Schikane zwischen Felsen
+      [-22.2, 220, 16.8], [-42, 220, 16.5], [-56.5, 217.1, 16.1], [-68.9, 208.9, 15.8], [-77.1, 196.5, 15.4], [-80, 182, 15],   // Grosse Düne: Steilkurve
+      [-80, 165.8, 14], [-80, 149.6, 13], [-80, 128, 11], [-80, 106.4, 9],   // Felsentempel (Gang durch den Fels)
+      [-80, 90.2, 7.5], [-80, 74, 6], [-82.6, 61, 5.5], [-90, 50, 5], [-101, 42.6, 4.5], [-114, 40, 4],   // rechts zum Obeliskplatz
+      [-139.3, 40, 3.7], [-164.7, 40, 3.3], [-190, 40, 3], [-197.7, 38.5, 2.9], [-204.1, 34.1, 2.9], [-208.5, 27.7, 2.8],
+      [-210, 20, 2.8], [-208.5, 12.3, 2.7], [-204.1, 5.9, 2.6], [-197.7, 1.5, 2.6], [-190, 0, 2.5],   // Kehre um den Obelisken
+      [-157.5, 0, 2.4], [-125, 0, 2.2], [-92.5, 0, 2.1],
     ],
     belaege: [
-      { von: [128, 0], bis: [300, 0], art: 'platten' },                             // Steinplatten im Tempel
-      { von: [190, 150], bis: [-50, 302], art: 'sand' },                            // Plateau und Dünen
+      { von: [154, 68], bis: [272.9, 68], art: 'platten' },                         // Steinplatten durch den Tempel
+      { von: [151, 302.4], bis: [-80, 149.6], art: 'sand' },                        // Wüste und Grosse Düne
     ],
-    raender: [{ von: [138, 0], bis: [162, 0], seite: 0, rand: 0.6 }],
+    steilkurven: [{ von: [-42, 220], bis: [-80, 182], neigung: 0.22, aus: 20 }],   // Grosse Düne: die Kurve liegt schräg im Sand, aussen hoch
     fluesse: [{ z: -48, breite: 46, y: -0.8, ufer: 1.3, x0: -440, x1: 440, farbe: 0x1f4a5a }],
-    schanzen: [{ pos: [30, 311], laenge: 10, hoehe: 1.6 }],
+    // Boost-Felder fest (Fassung 1.6): Basargasse, Schlucht, Plateau, vor dem Obeliskplatz, nach der Kehre um den Obelisken (keines auf nur einem Weg einer Gabelung)
+    boostfelder: [{ pos: [115.2, 19.5], d: 2.05 }, { pos: [300.1, 155.4], d: 1.86 }, { pos: [220.8, 302.7], d: 2.58 }, { pos: [-136.8, 40.0] }, { pos: [-180, -0.3], d: 2.61 }],
+    wegeAngleichen: true,
     wege: [
-      { id: 'hof', art: 'abkuerzung', name: 'Tempelhof', breite: 8, rand: 1.2, belag: 'sand',
-        punkte: [[286, 0], [287, 16, 2.9], [288, 32, 3.3], [287, 48, 3.8], [286, 64]] },
-      { id: 'oase', art: 'umleitung', name: 'Oasenweg', breite: 12, rand: 1.5, belag: 'kies',
-        punkte: [[190, 108], [174, 126], [160, 152], [156, 182], [164, 210], [190, 230]] },
+      // Gabelung 1: durch die Säulenhalle (Steinplatten unter bemalten Säulen, ein weiter Bogen) oder die Sphinx-Allee (weite Bögen zwischen liegenden Löwen)
+      { id: 'saeulenhalle', art: 'gabelung', name: 'Säulenhalle', nameHaupt: 'Sphinx-Allee', breite: 9, rand: 1.0, belag: 'platten', anteil: 0.5,
+        punkte: [[160, 68], [172.2, 63.4, 3.25], [184.5, 59.5, 3.29], [196.8, 56.9, 3.33], [209, 56, 3.36], [221.2, 56.9, 3.4], [233.5, 59.5, 3.44], [245.8, 63.4, 3.48], [258, 68]] },
+      // Wagnis: die Baurampe der halbfertigen Pyramide hinauf, über die Kante, über die Sandgrube und weiter hinauf aufs Plateau
+      { id: 'pyramidenrampe', art: 'wagnis', name: 'Pyramidenrampe', breite: 6, rand: 0.3, belag: 'holz', tipp: 'Mitte der Kante, mindestens 105 km/h', bergung: 2.8, ruhigAb: -10,
+        vergleich: {sport: 6.32, limo: 6.33, panzer: 6.17, transporter: 6.21, gelaende: 6.2, pickup: 6.16, renn: 6.14, rallye: 6.24},
+        luecke: { von: [219.1, 255.4], bis: [209.1, 267.7] }, kante: { laenge: 10, hoehe: 1.5, breite: 1.8 },
+        punkte: [[252.1, 197.5], [252, 200.4, 11.3], [251.8, 203.3, 11.59], [251.4, 206.1, 11.87], [250.9, 209, 12.16], [250.2, 211.8, 12.44], [249.4, 214.6, 12.72], [248.4, 217.3, 12.99], [247.3, 220, 13.25], [246.1, 222.6, 13.5], [244.7, 225.1, 13.59], [243.2, 227.6, 13.7], [241.5, 229.9, 13.7], [239.8, 232.2, 13.73], [237.9, 234.4, 13.82], [235.9, 236.5, 14.11], [233.8, 238.5, 14.54], [231.5, 240.7, 15.11], [229.3, 242.9, 15.46], [227.3, 245.3, 15.61], [226.4, 246.5, 15.67], [225.4, 247.6, 15.69], [222.3, 251.5, 15.69], [219.1, 255.4, 15.69], [209.1, 267.7, 14.8], [205.6, 271.8, 14.43], [202.1, 275.9, 14.58], [198.6, 279.9, 15.28], [193.4, 286.7, 17.93], [188.1, 293.4, 18.38], [181.6, 297.9, 18.43], [175.1, 302.4]] },
+      // Gabelung 2: über den Dünenkamm (Sand, Schikane zwischen den Felsen) oder durch das Wadi (trockenes Flussbett, fester Boden, kurvig)
+      { id: 'wadi', art: 'gabelung', name: 'Wadi', nameHaupt: 'Dünenkamm', breite: 11, rand: 1.5, belag: 'kies', anteil: 0.5,
+        punkte: [[94.8, 220], [79.8, 207.7, 17.76], [64.8, 200.9, 17.59], [49.9, 196.5, 17.46], [34.9, 194.3, 17.32], [19.9, 194.6, 17.18], [4.9, 199, 17.02], [-10, 206.6, 16.87], [-25, 214.8, 16.71], [-40, 220]] },
+      // Abkürzung: quer über den Obeliskplatz, statt der Kehre um den Obelisken
+      { id: 'obeliskplatz', art: 'abkuerzung', name: 'Obeliskplatz', breite: 9, rand: 1.0, belag: 'platten',
+        punkte: [[-164, 40], [-170.5, 35, 3.25], [-174, 28, 3.05], [-174, 12, 2.63], [-170.5, 5, 2.43], [-164, 0]] },
+      // Umleitung: der Wüstenpfad aussen um den Felsen, wenn der Felsentempel gesperrt ist
+      { id: 'wuestenpfad', art: 'umleitung', name: 'Wüstenpfad', breite: 10, rand: 1.2, belag: 'sand',
+        punkte: [[-80, 172], [-90, 160, 13.23], [-100, 145, 11.91], [-106, 128, 10.58], [-104, 110, 9.25], [-96, 95, 8], [-88, 86, 7.11], [-80, 80]] },
     ],
     slots: [
       { id: 'R1', art: 'rampe', pos: [20, 0] },
-      { id: 'R2', art: 'rampe', pos: [190, 175] },
-      { id: 'R3', art: 'rampe', pos: [-160, 160] },
-      { id: 'A1', art: 'abkuerzung', weg: 'hof' },
+      { id: 'R2', art: 'rampe', pos: [328, 110] },
+      { id: 'R3', art: 'rampe', pos: [-140, 0] },
+      { id: 'A1', art: 'abkuerzung', weg: 'obeliskplatz' },
+      { id: 'W1', art: 'wagnis', weg: 'pyramidenrampe' },
+      { id: 'U1', art: 'umleitung', weg: 'wuestenpfad' },
+      // Hindernisse nur auf Geraden und in weiten Bögen: Dort kann jeder «Schwer» und «Ultra» einem fertigen Hindernis ausweichen
+      // (mess/ausweichtest.js: 0 Treffer in 24 Fahrten pro Bauplatz). Nicht in der Basargasse, am Felsknick und in der Schikane.
       { id: 'H1', art: 'hindernis', pos: [60, 0] },
-      { id: 'H2', art: 'hindernis', pos: [230, 0] },
-      { id: 'H3', art: 'hindernis', pos: [342, 32] },
-      { id: 'H4', art: 'hindernis', pos: [190, 215] },
-      { id: 'H5', art: 'hindernis', pos: [110, 282] },
-      { id: 'H6', art: 'hindernis', pos: [-68, 312] },
-      { id: 'H7', art: 'hindernis', pos: [-158, 220] },
-      { id: 'H8', art: 'hindernis', pos: [-128, 18] },
-      { id: 'U1', art: 'umleitung', weg: 'oase' },
+      { id: 'H2', art: 'hindernis', pos: [-104, 0] },                                 // Zielgerade (vorher in der Basargasse)
+      { id: 'H3', art: 'hindernis', pos: [193, 80] },                                 // Sphinx-Allee, im weiten Bogen
+      { id: 'H5', art: 'hindernis', pos: [310, 72] },                                 // Einfahrt in den Steinbruch (vorher am Felsknick)
+      { id: 'H6', art: 'hindernis', pos: [200, 302.4] },
+      { id: 'H7', art: 'hindernis', pos: [141, 283] },                                // auf dem Plateau (vorher kurz vor der Gabelung)
+      { id: 'H8', art: 'hindernis', pos: [-23, 220] },                                // Ende des Dünenkamms (vorher in der Schikane)
+      { id: 'H9', art: 'hindernis', pos: [-80, 120] },
+      { id: 'H10', art: 'hindernis', pos: [-150, 40] },
     ],
-    frei: [[280, 200, 70], [300, 320, 56], [220, 360, 34], [245, 105, 22], [60, 240, 20], [-20, -22, 18]],
-    gelaende: [[300, 250, 8, 90], [300, 330, 10, 80], [70, 250, 10, 60], [120, 380, 14, 60], [-40, 380, 12, 60], [20, 210, 7, 45],
-      [-280, 200, 25, 110], [-300, 420, 30, 120], [420, 420, 35, 140], [-60, 160, 5, 50]],
+    frei: [[-190, 20, 14], [180, 215, 32], [-30, -22, 18]],
+    gelaende: [[180, 215, 2, 40], [150, 180, 6, 50], [-80, 125, 14, 22], [-45, 125, 12, 22], [-50, 140, 10, 22],
+      [-280, 200, 25, 110], [-300, 420, 30, 120], [420, 420, 35, 140], [60, 380, 18, 80], [350, 230, 20, 40], [260, 150, 14, 35], [-92, 232, 16, 24]],
+    wetter: {
+      boeen: { abstand: 15, dauer: 5, richtung: [-0.8, 0.6], farbe: 0xdcc39a, sand: true },   // Sandtreiben in Böen (ab «Mittel»)
+      flimmern: 1,                                                                    // Hitzeflimmern: weiter vorn spiegelt die Fahrbahn den Himmel
+      staubteufel: { von: 800, bis: 1110, abstand: 50, fern: [[60, 380], [-200, 260], [330, 330]] },   // Staubteufel: vorbeifahrende Autos reissen sie hoch, weit draussen ziehen weitere
+    },
+    klang: { wind: 0.03, startTrommel: true, trommeln: true, basar: [118, 40, 95, 0.05], meissel: [[318, 135, 85], [180, 215, 95]] },   // Wüstenwind, Trommeln, Basar, Meissel
+    hallen: [{ von: [-80, 149.6], bis: [-80, 106.4], staerke: 1.6 }],               // Echo im Felsentempel
+    ibisse: [{ a: [10, -17], b: [60, -19], n: 8, r: 26 }, { a: [-170, -17], b: [-130, -19], n: 6, r: 24 }],   // Ibisse am Nilufer (im Sand zwischen Strasse und Ufermauer)
+    feuerschalen: [[4, 12], [4, -12]],                                              // Feuerschalen an der Startlinie (Meter ab Start, seitlich)
+    grossbau: { art: 'pyramide', x: 180, z: 215, dreh: 0, konfetti: [0xffd36a, 0x2f6fd6, 0xc8301e, 0x1e9a8a, 0xffffff] },   // Pyramide neben der Baurampe, wächst Lage um Lage
     deko: [
       { art: 'bogen', s: 0 },
-      { art: 'tribuene', x: -20, z: 24, dreh: 3.1416 },
-      { art: 'tempeltor', s: 230 },                                                 // Pylon über der Fahrbahn (Meter ab Start)
-      { art: 'allee', s0: 248, s1: 300 },                                           // liegende Löwen beidseits
-      { art: 'saeulenhalle', s0: 306, s1: 368 },
-      { art: 'obelisk', x: 138, z: 17, granit: 1 }, { art: 'obelisk', x: 138, z: -17, granit: 1 },
-      { art: 'pyramide', x: 280, z: 200, a: 100, h: 66 },
-      { art: 'pyramide', x: 300, z: 320, a: 78, h: 52 },
-      { art: 'pyramide', x: 220, z: 360, a: 40, h: 26 },
-      { art: 'pyramide', x: 238, z: 140, a: 14, h: 9 }, { art: 'pyramide', x: 238, z: 160, a: 14, h: 9 },
-      { art: 'sphinx', x: 245, z: 105, dreh: 3.1416 },                              // blickt nach Westen zur Strasse
+      { art: 'basar', s0: 150, s1: 258, segel: [171, 233] },                       // Händlertücher über der Gasse, Sonnensegel über den Knicken
+      { art: 'saeulenweg', weg: 'saeulenhalle' },                                    // Säulenhalle über dem Weg der ersten Gabelung
+      { art: 'steinbruch', s0: 432, s1: 598 },                                       // Felswände in Stufen, Blöcke, Arbeiter
+      { art: 'felsentempel', von: [-80, 149.6], bis: [-80, 106.4] },                 // Gang durch den Fels mit Tempelfront und Fackeln
+      { art: 'tempeltor', s: 270 },                                                 // Pylon über der Fahrbahn (Meter ab Start)
+      { art: 'allee', s0: 285, s1: 370 },                                           // liegende Löwen beidseits: Sphinx-Allee
+      { art: 'obelisk', x: -190, z: 20, granit: 1 },                                // in der Kehre auf dem Obeliskplatz
+      { art: 'pyramide', x: 200, z: 420, a: 100, h: 66 },
+      { art: 'pyramide', x: 330, z: 400, a: 78, h: 52 },
+      { art: 'sphinx', x: 292, z: 246, dreh: 3.14 },                                // östlich der Steigung zum Plateau, blickt zur Strasse
       { art: 'feluke', x: -40, z: -45, dreh: 0 }, { art: 'feluke', x: 120, z: -54, dreh: 3.1 }, { art: 'feluke', x: 260, z: -40, dreh: 0.3 },
-      { art: 'karawane', x: 60, z: 240, dreh: 0.4 },
+      { art: 'karawane', x: 40, z: 300, dreh: 0.4 },
+      { art: 'kamele', x: 214, z: 322, dreh: 0.15, anzahl: 4, liegend: 1 },          // Kamele für die Besucher am Plateau
+      { art: 'kamele', x: 32, z: 239, dreh: 3.3, anzahl: 5, liegend: 2 },            // Rast einer Karawane am Dünenkamm
+      { art: 'kamele', x: -12, z: 20, dreh: 0.1, anzahl: 3, liegend: 1 },            // am Nilhafen
     ],
   },
   // ── New York: Nachtrennen durch Häuserschluchten und über den Leuchtreklame-Platz, über die Hängebrücke, an der Uferpromenade entlang, über die Stahlbrücke und durch den Park ──
@@ -1624,6 +1675,26 @@ class Strecke {
     this.belagArt = new Array(n).fill(def.belag || 'asphalt');
     for (const q of def.belaege || []) this.fuerBereich(q.von, q.bis, (i) => { this.belagArt[i] = q.art; });
 
+    // Fassung 1.6: Hall in Tunneln und Felsgängen (def.hallen = [{ von, bis, staerke }]), für den Ton des eigenen Autos
+    if (def.hallen) { this.hall = new Float32Array(n); for (const h of def.hallen) this.fuerBereich(h.von, h.bis, (i) => { this.hall[i] = h.staerke || 1; }); }
+
+    // Fassung 1.6: Steilkurven (def.steilkurven = [{ von, bis, neigung, aus }]). Die Fahrbahn neigt sich zur Innenseite der Kurve, aussen liegt sie
+    // höher (neigung = Höhenmeter pro Meter zur Seite); über «aus» Meter am Anfang und am Ende läuft die Neigung weich ein und aus.
+    // H.quer trägt die Neigung (Fahrphysik, Fahrbahn, Gelände), this.steil (0…1) sagt der Fahrphysik, wie stark die Kurve das Auto hält.
+    if (def.steilkurven) {
+      H.quer = new Float64Array(n); this.steil = new Float64Array(n);
+      for (const q of def.steilkurven) {
+        const a = H.projiziere(q.von[0], q.von[1], -1, 0).i, b = H.projiziere(q.bis[0], q.bis[1], -1, 0).i, schritte = (b - a + n) % n, aus = q.aus || 15;
+        let dreh = 0;
+        for (let k = 0; k <= schritte; k++) dreh += H.kr[(a + k) % n];
+        const seite = dreh >= 0 ? -1 : 1;                                  // Linkskurve: rechts (aussen) höher, also fällt die Fahrbahn nach links
+        for (let k = 0; k <= schritte; k++) {
+          const i = (a + k) % n, w = clamp((Math.min(k, schritte - k) * H.ds) / aus, 0, 1), g = w * w * (3 - 2 * w);
+          H.quer[i] = seite * q.neigung * g; this.steil[i] = g;
+        }
+      }
+    }
+
     // feste Sprungschanzen der Strecke
     this.schanzen = (def.schanzen || []).map((sch) => {
       const p = H.projiziere(sch.pos[0], sch.pos[1], -1, 0);
@@ -1798,6 +1869,8 @@ class Strecke {
       weg.ideal = id.o; weg.idealKr = id.kr;
       weg.tipp = w.tipp || 'Mit vollem Tempo springen';
       weg.vergleich = w.vergleich || null;                     // Zeit über die Strasse von der Abzweigung bis zur Einmündung (Optimierer, pro Auto)
+      weg.bergung = w.bergung || CONFIG.wagnis.bergung;         // s: so lange dauert hier die Bergung nach einem Absturz (Fassung 1.6: pro Wagnis)
+      weg.ruhigAb = w.ruhigAb != null ? w.ruhigAb : null;      // m auf dem Weg (negativ: vor der Abzweigung): ab hier fahren Bots ruhig auf die Kante zu (Fassung 1.6, 50_bots.js)
     }
     // Umleitung: schräge Leitwand, die den kurzen (Haupt-)Weg sperrt und auf den Nebenweg lenkt
     if (w.art === 'umleitung') {
@@ -2074,7 +2147,7 @@ class Rennen {
     const bel = (amBoden && k.aufStrasse && CONFIG.belag[k.belag]) || null;      // Belag unter den Rädern
     if (bel) vmax *= bel.gelaende ? 1 - (1 - bel.tempo) * w.gelaende : bel.tempo;
     if (k.lahmZeit > 0) vmax *= CONFIG.wirkung.absperrung.lahmFaktor;
-    if (!k.drift) vmax *= 1 - F.kurvenVerlust * w.kurve * Math.abs(k.lenk) * clamp(k.v / F.vmax, 0, 1);
+    if (!k.drift) vmax *= 1 - F.kurvenVerlust * w.kurve * Math.abs(k.lenk) * clamp(k.v / F.vmax, 0, 1) * (1 - 0.8 * (k.steil || 0));   // in der Steilkurve kaum Verlust
     if (k.zielZeit != null) vmax *= 0.6;       // nach dem Ziel ausrollen
 
     if (amBoden) {
@@ -2264,6 +2337,7 @@ class Rennen {
     const i2 = P.idx(i + 1);
     let bodenY = P.y[i] + (P.y[i2] - P.y[i]) * t + (P.quer ? P.quer[i] * d : 0);
     let steigung = P.steig[i];
+    k.steil = k.pfad === 0 && S.steil ? S.steil[i] : 0;                         // Steilkurve (Fassung 1.6): hält das Auto in der Kurve
     if (k.pfad === 0) {
       for (const sch of S.schanzen) {
         const r = wegVor(sch.s, s, L);
@@ -2444,7 +2518,7 @@ class Rennen {
     const wg = k.pfad > 0 ? S.wege[k.pfad - 1] : null;
     if (wg && wg.luecke && k.wagnisSturz) {
       // in die Lücke des Wagnisses gestürzt: auf der anderen Seite bergen (nie zurück vor die Lücke, sonst fiele man wieder hinein)
-      P = wg.pfad; s = Math.min(P.laenge - 0.5, wg.luecke.bis + 4); k.sicher.pfad = k.pfad; k.sicher.s = s; bergung = CONFIG.wagnis.bergung; k.wagnisFehl = true;
+      P = wg.pfad; s = Math.min(P.laenge - 0.5, wg.luecke.bis + 4); k.sicher.pfad = k.pfad; k.sicher.s = s; bergung = wg.bergung || CONFIG.wagnis.bergung; k.bergungDauer = bergung; k.wagnisFehl = true;
       this.melde('wagnisSturz', k.idx, wg.idx);
     } else if (k.sicher.pfad > 0) { P = S.wege[k.sicher.pfad - 1].pfad; s = clamp(k.sicher.s - 2, 0, P.laenge - 0.5); }
     else { P = S.haupt; s = (k.sicher.s - 2 + L) % L; }
@@ -3133,8 +3207,19 @@ class Bot {
   }
 
   // Punkt auf einem Nebenweg: auf Gabelungs-Wegen der Ideallinie entlang, sonst nahe der Mitte
+  // Fassung 1.6: Wo ist das Auto auf dem Wagnisweg, den es fährt oder gleich nehmen will? s: Meter nach dem Anfang des Wegs
+  // (vor dem Wechsel auf den Weg, noch auf der Strasse, ungefähr und vor der Abzweigung negativ); null, wenn kein Wagnis ansteht
+  wagnisLage(R, k) {
+    const S = R.S, w = k.pfad > 0 ? S.wege[k.pfad - 1] : this.weg >= 0 ? S.wege[this.weg] : null;
+    if (!w || w.art !== 'wagnis' || !w.luecke) return null;
+    if (k.pfad > 0) return { w, lu: w.luecke, s: k.s };
+    let bis = wegVor(k.s, w.von, S.laenge);
+    if (bis > S.laenge / 2) bis -= S.laenge;
+    return { w, lu: w.luecke, s: -bis };
+  }
+
   wegPunkt(w, sz, versatz, aus) {
-    this.punktWeg = w;                     // der Punkt liegt auf diesem Weg (für den Belag in der Tempo-Planung)
+    this.punktWeg = w; this.punktS = sz;   // der Punkt liegt auf diesem Weg, so weit nach seinem Anfang (für Belag und Wagnis in der Tempo-Planung)
     const lim = Math.max(0, w.pfad.bei(w.pfad.hb, sz) - 1.6);
     if (!w.ideal) { w.pfad.ort(sz, clamp(versatz * 0.4, -lim, lim), aus); return w.pfad.bei(w.pfad.kr, sz); }
     if (w.art === 'wagnis') {
@@ -3390,7 +3475,12 @@ class Bot {
     }
 
     // Lenken: auf einen Punkt voraus zielen
-    const Lh = clamp(k.v * CONFIG.bots.vorausZeit, 8, 20) * (this.frei ? CONFIG.bots.vorausHindernis : 1);
+    let Lh = clamp(k.v * CONFIG.bots.vorausZeit, 8, 20) * (this.frei ? CONFIG.bots.vorausHindernis : 1);
+    // Fassung 1.6: Setzt ein Wagnis «ruhigAb» (Ägypten: 10 m vor der Abzweigung), fährt der Bot ab dort bis über die Lücke ohne Drift
+    // (ruhig, siehe unten) und zielt auf dem Wagnisweg bis zur Absprungkante näher voraus (sonst schneidet er die Kurven davor und kommt
+    // neben der schmalen Kante an; erst auf dem Weg, damit er an der Abzweigung nicht vorzeitig zur Leitwand zieht)
+    const wl = this.wagnisLage(R, k), ruhig = !!wl && wl.w.ruhigAb != null && wl.s > wl.w.ruhigAb && wl.s < wl.lu.bis;
+    if (ruhig && k.pfad > 0 && wl.s < wl.lu.von) Lh = Math.min(Lh, CONFIG.bots.wagnisVoraus || 20);
     this.routenPunkt(R, k, Lh, versatz, this.o);
     const fehler = winkelDiff(Math.atan2(this.o.z - k.z, this.o.x - k.x), k.richtung);
     const omegaSoll = ((2 * Math.sin(fehler)) / Lh) * Math.max(k.v, 5);
@@ -3404,14 +3494,18 @@ class Bot {
     // Tempo: so schnell, wie es die Kurven voraus erlauben (rechtzeitig bremsen)
     const mut = this.mut * (this.fehlerUhr > 0 ? 1.13 : 1);
     const c = mut * (this.driftLust ? D.lenkMitte + D.lenkBereich * 0.75 : 1);
+    // Fassung 1.6: vor der Absprungkante eines Wagnisses mit «ruhigAb» driftet der Bot nicht, also plant er die Kurven dort ohne Drift und höchstens
+    // so mutig wie CONFIG.bots.wagnisMut (sonst rutscht er in der Kurve davor nach aussen und verfehlt die schmale Kante)
+    const cWagnis = Math.min(mut, CONFIG.bots.wagnisMut || 1);
     let vZiel = 99;
     for (const dist of BOT_VORAUS) {
       const kr = Math.abs(this.routenPunkt(R, k, dist, versatz, this.o));
       if (kr < 1e-4) continue;
+      const pw = this.punktWeg, cP = pw && pw.art === 'wagnis' && pw.luecke && pw.ruhigAb != null && this.punktS < pw.luecke.von ? cWagnis : c;
       // Belag dort vorn; liegt der Punkt auf einem vereisten Weg (seit Fassung 1.5: Eisrinne am Himalaya), rechnet der Bot mit Eis
       const bl = this.punktWeg && this.punktWeg.belag === 'eis' ? CONFIG.belag.eis : CONFIG.belag[R.S.belagArt[Math.floor((((k.s + dist) % R.S.laenge) + R.S.laenge) % R.S.laenge / R.S.haupt.ds) % R.S.haupt.n]];      // Belag dort vorn
       const l1 = lr1 * (bl ? bl.lenk : 1), l2 = lr2 * (bl ? bl.lenk : 1);
-      const vKurve = (c * l1) / (kr + (c * (l1 - l2)) / F.vmax);
+      const vKurve = (cP * l1) / (kr + (cP * (l1 - l2)) / F.vmax);
       const vJetzt = Math.sqrt(vKurve * vKurve + 2 * (this.p.bremsen || 22) * Math.max(0, dist - 4));      // bremsen: mit so viel Verzögerung rechnet der Bot (später Bremspunkt = höherer Wert)
       if (vJetzt < vZiel) vZiel = vJetzt;
     }
@@ -3422,6 +3516,7 @@ class Bot {
     // Driften: in engen, längeren Kurven halten, am Kurvenausgang loslassen (Mini-Turbo)
     const krNah = this.routenPunkt(R, k, 7, versatz, this.o);
     const krWeit = this.routenPunkt(R, k, 7 + k.v * 0.8, versatz, this.o);
+    // Fassung 1.6: auf dem Wagnisweg bis über die Lücke kein Drift (ruhig, oben; wie ein guter Spieler: wer driftet, trifft die schmale Kante nicht)
     if (!k.drift) {
       this.driftAn = false; this.driftAusUhr = 0;
       this.lustUhr -= dt;
@@ -3429,14 +3524,14 @@ class Bot {
       const bedarf = (Math.abs(krNah) * k.v) / omegaMax;
       const dAb = (this.p.driftAb || 0.6) - this.driftPlus * 0.6;      // ab so viel Lenkbedarf (Anteil der vollen Drehrate) lohnt sich für den Bot ein Drift
       if (this.driftLust && k.zielZeit == null && k.v > D.minTempo + 4 && bedarf > dAb && krNah * krWeit > 0 && (Math.abs(krWeit) * k.v) / omegaMax > dAb - 0.1
-          && !k.luft && k.aufStrasse && !k.driftGesperrt && e.lenk * krNah > 0 && Math.abs(e.lenk) > 0.3) this.driftAn = true;
+          && !k.luft && k.aufStrasse && !k.driftGesperrt && !ruhig && e.lenk * krNah > 0 && Math.abs(e.lenk) > 0.3) this.driftAn = true;
     } else {
       if (driftAnteil < D.lenkMitte - D.lenkBereich - 0.12) this.driftAusUhr += dt; else this.driftAusUhr = 0;
       let aus = this.driftAusUhr > 0.14 || krNah * k.drift < 0.004;
       // wie ein guter Spieler, der auf die blauen Funken wartet: knapp vor dem Mini-Turbo den Drift noch halten (pro Strecke, CONFIG «turboHalten»)
       const halten = this.p.turboHalten || 0;
       if (aus && halten > 0 && k.driftStufe === 0 && !k.luft && k.driftZeit >= D.stufe1 * k.w.driftLaden - halten && this.driftAusUhr < 0.5) aus = false;
-      this.driftAn = !aus;
+      this.driftAn = !aus && !ruhig;
     }
     e.drift = this.driftAn;
 
@@ -3855,7 +3950,7 @@ const Grafik = {
 
     // Geländehöhe: folgt den Strecken in der Nähe, weiter weg Hügel
     const stuetzen = [];
-    for (let i = 0; i < H.n; i += 3) stuetzen.push([H.x[i], H.z[i], H.y[i], H.hb[i] + Math.max(S.randL[i], S.randR[i]), S.bruecke[i]]);
+    for (let i = 0; i < H.n; i += 3) stuetzen.push([H.x[i], H.z[i], H.y[i], H.hb[i] + Math.max(S.randL[i], S.randR[i]), S.bruecke[i], H.quer ? H.quer[i] : 0, H.nx[i], H.nz[i]]);
     for (const w of S.wege) if (w.belag !== 'holz') for (let i = 0; i < w.pfad.n; i += 2) stuetzen.push([w.pfad.x[i], w.pfad.z[i], w.pfad.y[i], w.pfad.hb[i] + w.rand, 0]);
     // Fassung 1.5: unter einem Holzsteg (Wagnis) bleibt das Gelände unter dem Steg, auch zwischen den Rasterpunkten (bis 10 m daneben ansteigend)
     const stege = [];
@@ -3872,9 +3967,10 @@ const Grafik = {
         if (p[4]) continue;
         const d2 = (x - p[0]) * (x - p[0]) + (z - p[1]) * (z - p[1]);
         const w = 1 / ((d2 + 40) * (d2 + 40));
-        sw += w; sh += w * p[2];
+        const py = p[5] ? p[2] + p[5] * clamp((x - p[0]) * p[6] + (z - p[1]) * p[7], -p[3], p[3]) : p[2];   // Steilkurve: Höhe der geneigten Fahrbahn an dieser Seite
+        sw += w; sh += w * py;
         const d = Math.sqrt(d2) - p[3];
-        if (d < dMin) { dMin = d; yNah = p[2]; }
+        if (d < dMin) { dMin = d; yNah = py; }
       }
       let h = sh / sw;
       if (dMin < 2) return { y: Math.min(h, yNah) - 0.45, d: dMin };
@@ -4697,7 +4793,7 @@ Object.assign(Grafik, {
     for (const k of R.karts) {
       const o = this.kartObjekte[k.idx];
       if (!o) continue;
-      const hub = k.bergung > 0 ? CONFIG.wagnis.hub * Math.pow(clamp(k.bergung / CONFIG.wagnis.bergung, 0, 1), 1.5) : 0;   // Wagnis-Absturz: aus der Schlucht heben
+      const hub = k.bergung > 0 ? CONFIG.wagnis.hub * Math.pow(clamp(k.bergung / (k.bergungDauer || CONFIG.wagnis.bergung), 0, 1), 1.5) : 0;   // Wagnis-Absturz: aus der Schlucht heben
       const x = lerp(k.px, k.x, alpha), z = lerp(k.pz, k.z, alpha), y = lerp(k.py, k.y, alpha) - hub;
       const blick = k.pblick + winkelDiff(k.blick, k.pblick) * alpha;
       k.sx = x; k.sy = y; k.sz = z; k.sblick = blick;           // dargestellte Position (für Kamera und Anzeige)
@@ -5972,6 +6068,9 @@ Object.assign(Grafik, {
       // Neigung der Strasse (Steigung, Rampen): folgt weich und mit begrenzter Beschleunigung, statt an jeder Kante zu springen
       const neigZiel = k.luft ? 0 : Math.atan(k.steigung);
       o.neigV += clamp((neigZiel - o.neig) * 400 - o.neigV * 40, -32, 32) * h; o.neig += o.neigV * h;
+      // Steilkurve (Fassung 1.6): das ganze Auto liegt quer zur geneigten Fahrbahn
+      const querZiel = H.quer && !k.luft && k.pfad === 0 && i >= 0 ? Math.atan((H.quer[i] || 0) * Math.cos(blick - Math.atan2(H.tz[i], H.tx[i]))) : 0;
+      o.quer = (o.quer || 0) + (querZiel - (o.quer || 0)) * Math.min(1, 12 * dt);
       o.radWinkel += v * dt;
       // Rütteln: weiche Schwingung statt Zufall in jedem Bild (Frequenz steigt mit dem Tempo)
       o.phase += dt * Math.PI * 2 * (2.5 + Math.min(Math.abs(v), 30) * 0.15);
@@ -5984,7 +6083,7 @@ Object.assign(Grafik, {
     }
     const welle = (p) => (Math.sin(o.phase + p) + 0.5 * Math.sin(o.phase * 1.37 + p * 2.3 + 1.1)) / 1.5;
     o.gruppe.position.set(x, y + hop, -z);
-    o.gruppe.rotation.set(0, blick, o.neig);
+    o.gruppe.rotation.set(o.quer || 0, blick, o.neig, 'YZX');
     const zittern = rau * Math.min(1, v / 12);
     A.rotation.set(o.roll + welle(0) * zittern * 0.7, 0, o.nick + welle(2.1) * zittern * 0.5);
     A.position.y = o.hub + o.luftHub + (o.fy - y) + welle(4.2) * zittern * 0.3;
@@ -6431,6 +6530,7 @@ Object.assign(Grafik, {
     let mat;
     if (einfach) mat = new THREE.MeshLambertMaterial(o);
     else { o.roughness = rau; o.metalness = metall; if (kraft) o.normalMap = Struktur.textur(Struktur.relief(h, n, kraft), false); mat = new THREE.MeshStandardMaterial(o); }
+    if (!einfach && ['asphalt', 'platten', 'sand', 'pflaster', 'holz'].includes(art)) Abenteuer.flimmernStoff(mat);   // Hitzeflimmern (Teil 8i), nur wo def.wetter.flimmern es einschaltet
     return (B[art] = { mat, kachel });
   },
   // Wie stark rüttelt der Belag das Auto? (Wert für die Federung)
@@ -6460,9 +6560,11 @@ Object.assign(Grafik, {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (fein && fein[j * nx + i]) continue; const A = j * N + i; f.vier(A, A + 1, A + N + 1, A + N); }
     // Fassung 1.5: feine Maschen (höchstens 1,5 m, auf «Niedrig» 2 m) dort, wo das grobe Raster über eine Fahrbahn ragen würde (zwei Strassen
     // übereinander am Hang). Auf «Niedrig» sind die groben Maschen 14 m gross: mit 1,4 m kostete der feine Boden am Himalaya 46'000 Dreiecke.
+    // Fassung 1.6: auf «Niedrig» 3,5 m (Ägypten lag dort über dem Budget). Der Boden liegt auch so überall unter Fahrbahn und Seitenstreifen
+    // (mess/bodenpruef.js: höchste Stelle Ägypten 3 cm, Himalaya 11 cm darunter, wie mit 2 m) und kostet halb so viel (Ägypten 14'000 statt 27'000 Dreiecke).
     // Punkte auf einer Kante zu einer groben Masche liegen genau auf deren Kante (sonst klafft eine Lücke), alle anderen folgen hoehe().
     if (fein) {
-      const kf = Math.max(2, Math.ceil(zelle / (this.qualitaet === 'niedrig' ? 2 : 1.5))), hS = zelle / kf, NF = nx * kf + 1, x0 = raster[0][0], z0 = -raster[0][2], z2 = zufallsGenerator(4713), punkte = new Map();
+      const kf = Math.max(2, Math.ceil(zelle / (this.qualitaet === 'niedrig' ? 3.5 : 1.5))), hS = zelle / kf, NF = nx * kf + 1, x0 = raster[0][0], z0 = -raster[0][2], z2 = zufallsGenerator(4713), punkte = new Map();
       const istF = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && fein[j * nx + i] === 1;
       const mische = (A, A2, t) => {
         const p = raster[A], q = raster[A2], x = lerp(p[0], q[0], t), zw = lerp(p[2], q[2], t);
@@ -7852,27 +7954,32 @@ ORTSTOFFE.relief = (einfach) => {
   return einfach ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial(Object.assign(o, { roughness: 0.92, metalness: 0 }));
 };
 
-// Dattelpalme: leicht gebogener Stamm mit Ringen, Krone aus hängenden Wedeln
-function palme(b, x, y, z, zuf, h) {
+// Dattelpalme: leicht gebogener Stamm mit Ringen, Krone aus hängenden Wedeln.
+// Fassung 1.6: auf «Niedrig» und «Mittel» einfacher (Ägypten lag dort über dem Budget, die rund 150 Palmen kosteten auf «Niedrig» 37'000 Dreiecke):
+// «Niedrig» 3 Stammstücke mit 5 Kanten, 6 Wedel aus 2 Stücken, keine Datteln; «Mittel» 4 Stammstücke, 8 Wedel aus 3 Stücken, keine Datteln.
+// aus = true: nichts bauen (auf «Niedrig» jede zweite Palme am Nil und in der Oase). Jede Stufe zieht dieselben Zufallszahlen, die Welt bleibt gleich.
+function palme(b, x, y, z, zuf, h, aus) {
+  const q0 = b.G.qualitaet, st0 = q0 === 'niedrig' ? 0 : q0 === 'mittel' ? 1 : 2, nStamm = [3, 4, 5][st0], kanten = [5, 6, 6][st0], nWedel = [6, 8, 9][st0], nStueck = [2, 3, 4][st0];
   const F = b.f('stein'), neig = zuf() * TAU, st = Geo.farbe(0x8a7258, 0.9 + zuf() * 0.2), st2 = Geo.farbe(0x6e5a44);
   h = h || 8 + zuf() * 5;
   const nx = Math.cos(neig) * h * 0.14, nz = Math.sin(neig) * h * 0.14;
   let px = x, py = y - 0.3, pz = z;
-  for (let q = 1; q <= 5; q++) {
-    const t = q / 5, qx = x + nx * t * t, qy = y + h * t, qz = z + nz * t * t;
-    F.rohr(px, py, pz, qx, qy, qz, 0.34 - t * 0.1, 0.3 - t * 0.1, q % 2 ? st : st2, 6);
+  for (let q = 1; q <= nStamm; q++) {
+    const t = q / nStamm, qx = x + nx * t * t, qy = y + h * t, qz = z + nz * t * t;
+    if (!aus) F.rohr(px, py, pz, qx, qy, qz, 0.34 - t * 0.1, 0.3 - t * 0.1, q % 2 ? st : st2, kanten);
     px = qx; py = qy; pz = qz;
   }
   const gr = [Geo.farbe(0x557f2f), Geo.farbe(0x47702a), Geo.farbe(0x3c5e24)];
   for (let k = 0; k < 9; k++) {
-    const w = (k / 9) * TAU + zuf() * 0.35, c = Math.cos(w), s = Math.sin(w), L = h * (0.4 + zuf() * 0.12), P = [];
-    for (let j = 0; j <= 4; j++) { const t = j / 4, r = L * t; P.push([px + c * r, py + L * (0.32 * t - 0.85 * t * t), pz + s * r, L * 0.13 * Math.sin(Math.PI * Math.min(1, 0.12 + t)) + 0.04]); }
-    for (let j = 0; j < 4; j++) {
+    const w = (k / nWedel) * TAU + zuf() * 0.35, c = Math.cos(w), s = Math.sin(w), L = h * (0.4 + zuf() * 0.12), P = [];
+    if (aus || k >= nWedel) continue;
+    for (let j = 0; j <= nStueck; j++) { const t = j / nStueck, r = L * t; P.push([px + c * r, py + L * (0.32 * t - 0.85 * t * t), pz + s * r, L * 0.13 * Math.sin(Math.PI * Math.min(1, 0.12 + t)) + 0.04]); }
+    for (let j = 0; j < nStueck; j++) {
       const A = P[j], B = P[j + 1], f = gr[(k + j) % 3];
       F.vier(F.pkt(A[0] - s * A[3], A[1], A[2] + c * A[3], f), F.pkt(B[0] - s * B[3], B[1], B[2] + c * B[3], f), F.pkt(B[0] + s * B[3], B[1], B[2] - c * B[3], f), F.pkt(A[0] + s * A[3], A[1], A[2] - c * A[3], f));
     }
   }
-  for (let k = 0; k < 4; k++) { const w = zuf() * TAU; F.kugel(px + Math.cos(w) * 0.35, py - 0.35, pz + Math.sin(w) * 0.35, 0.2, 0.25, 0.2, Geo.farbe(0x5a3a1c), 5, 3); }
+  for (let k = 0; k < 4; k++) { const w = zuf() * TAU; if (!aus && st0 === 2) F.kugel(px + Math.cos(w) * 0.35, py - 0.35, pz + Math.sin(w) * 0.35, 0.2, 0.25, 0.2, Geo.farbe(0x5a3a1c), 5, 3); }
 }
 // Lehmhaus mit Flachdach, Brüstung, kleinen Fenstern; manchmal ein Aufbau oder eine Kuppel (Front zeigt nach lokal +z)
 function lehmhaus(b, x, y, z, dreh, br, tf, h, zuf) {
@@ -7895,6 +8002,7 @@ function lehmhaus(b, x, y, z, dreh, br, tf, h, zuf) {
   else if (art < 0.45) F.kugel(0, h, 0, Math.min(br, tf) * 0.32, Math.min(br, tf) * 0.3, Math.min(br, tf) * 0.32, Geo.farbe(0xefe6d4), 10, 5);   // weisse Kuppel
   else if (art < 0.6) { for (const q of [-0.6, 0.6]) F.rohr(q * a, h, t * 0.6, q * a, h + 2.2, t * 0.6, 0.06, 0.06, holz, 4); kasten(F, 0, h + 2.2, t * 0.6, br * 0.7, 0.08, 2.2, Geo.farbe([0xc8462e, 0x2f6fb0, 0xe0a030][Math.floor(zuf() * 3)])); }   // Sonnendach
   F.lage();
+  return art;
 }
 // Marktstand: vier Pfosten, gestreiftes Tuch, Tisch mit Waren (Front zeigt nach lokal +z)
 function marktstand(b, x, y, z, dreh, zuf) {
@@ -7908,6 +8016,15 @@ function marktstand(b, x, y, z, dreh, zuf) {
   F.lage();
 }
 // Säule mit Papyruskapitell und farbigem Band
+// Fassung 1.6: liegt der Punkt (x, z der Logik) auf einem Weg einer Gabelung, eines Wagnisses oder einer Abkürzung, samt Seitenstreifen und luft? (ausser: dieser Weg zählt nicht)
+function aufNebenweg(S, x, z, luft, ausser) {
+  for (const w of S.wege) {
+    if (w === ausser) continue;
+    const p = w.pfad.projiziere(x, z, -1, 0);
+    if (!p.vorAnfang && !p.nachEnde && Math.abs(p.d) < w.pfad.hb[p.i] + w.rand + luft) return true;
+  }
+  return false;
+}
 function saeule(F, x, y, z, h, r) {
   const st = Geo.farbe(SANDSTEIN), st2 = Geo.farbe(SANDSTEIN, 0.86);
   F.rohr(x, y - 1, z, x, y + 0.8, z, r * 1.25, r * 1.2, st2, 10, true);
@@ -7917,13 +8034,15 @@ function saeule(F, x, y, z, h, r) {
   kasten(F, x, y + h * 0.94, z, r * 2.6, h * 0.06, r * 2.6, st2);
 }
 // liegender Löwe mit Menschenkopf (klein für die Allee, gross als Sphinx); Kopf zeigt nach lokal +x
-function loewe(F, g, f, kopf) {
-  F.kugel(-0.5 * g, 1.25 * g, 0, 2.6 * g, 1.15 * g, 1.05 * g, f, 10, 6, 3);                                   // Leib
-  F.kugel(-2.9 * g, 0.75 * g, 0, 0.9 * g, 0.75 * g, 1.0 * g, f, 8, 5, 3);                                     // Hinterteil
+// grob (Fassung 1.6, die kleinen Löwen der Allee auf «Niedrig»): Rundungen aus weniger Dreiecken (220 statt 420 je Löwe)
+function loewe(F, g, f, kopf, grob) {
+  const [u1, v1, u2, v2] = grob ? [7, 4, 6, 3] : [10, 6, 8, 5];
+  F.kugel(-0.5 * g, 1.25 * g, 0, 2.6 * g, 1.15 * g, 1.05 * g, f, u1, v1, 3);                                  // Leib
+  F.kugel(-2.9 * g, 0.75 * g, 0, 0.9 * g, 0.75 * g, 1.0 * g, f, u2, v2, 3);                                    // Hinterteil
   for (const s of [-1, 1]) { kasten(F, 2.4 * g, 0, s * 0.55 * g, 2.6 * g, 0.55 * g, 0.5 * g, f); kasten(F, -2.2 * g, 0, s * 0.95 * g, 1.6 * g, 0.5 * g, 0.4 * g, f); }   // Vorder- und Hinterpfoten
-  F.kugel(1.6 * g, 1.9 * g, 0, 0.9 * g, 1.1 * g, 0.85 * g, f, 8, 5, 3);                                       // Brust
+  F.kugel(1.6 * g, 1.9 * g, 0, 0.9 * g, 1.1 * g, 0.85 * g, f, u2, v2, 3);                                      // Brust
   stumpf(F, 2.0 * g, 2.0 * g, 0, 1.2 * g, 1.9 * g, 3.5 * g, 1.0 * g, 1.2 * g, kopf, kopf);                     // Kopftuch, zu den Seiten breit
-  F.kugel(2.15 * g, 2.95 * g, 0, 0.62 * g, 0.75 * g, 0.55 * g, f, 8, 5);                                      // Gesicht
+  F.kugel(2.15 * g, 2.95 * g, 0, 0.62 * g, 0.75 * g, 0.55 * g, f, u2, v2);                                     // Gesicht
   kasten(F, 1.9 * g, 3.5 * g, 0, 1.0 * g, 0.35 * g, 1.0 * g, kopf);
 }
 
@@ -7937,9 +8056,10 @@ Szenen.wueste = function (b, deko, zuf, dichte) {
       const br = 7 + zuf() * 5, tf = 6 + zuf() * 4, h = zuf() < 0.45 ? 6.2 : 3.6, i = Math.floor(((((m % S.laenge) + S.laenge) % S.laenge) / ds)) % n;
       m += br + 1.5 + zuf() * 3;
       const ab = H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + 6 + tf / 2, x = H.x[i] + H.nx[i] * s * ab, z = H.z[i] + H.nz[i] * s * ab;
-      if (!b.frei(x, z, 3)) continue;
-      lehmhaus(b, x, b.hoehe(x, z).y, -z, Math.atan2(H.tz[i], H.tx[i]) + (s > 0 ? Math.PI : 0), br, tf, h, zuf);
+      if (!b.frei(x, z, 3) || b.belegt.some((q) => hyp(x - q[0], z - q[1]) < q[2] + Math.max(br, tf) / 2)) continue;
+      const yh = b.hoehe(x, z).y, dr = Math.atan2(H.tz[i], H.tx[i]) + (s > 0 ? Math.PI : 0), dach = lehmhaus(b, x, yh, -z, dr, br, tf, h, zuf);
       b.belegt.push([x, z, Math.max(br, tf) / 2 + 1]);
+      if (dach >= 0.45) Abenteuer.daecher.push({ x, y: yh + h, z: -z, dreh: dr, br, tf, ab: ab - tf / 2 - H.hb[i] });   // Flachdach: dort stehen Leute und winken (Teil 8i)
       if (zuf() < 0.5) {                                                            // Marktstand vor dem Haus
         const ab2 = H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + 2.6, mx = H.x[i] + H.nx[i] * s * ab2, mz = H.z[i] + H.nz[i] * s * ab2;
         if (b.frei(mx, mz, 1.2)) marktstand(b, mx, b.hoehe(mx, mz).y, -mz, Math.atan2(H.tz[i], H.tx[i]) + (s > 0 ? Math.PI : 0), zuf);
@@ -7947,16 +8067,18 @@ Szenen.wueste = function (b, deko, zuf, dichte) {
     }
   }
   // Palmen an beiden Nilufern, dahinter am Südufer Felder und einzelne Häuser
+  const duenn = b.G.qualitaet === 'niedrig';      // Fassung 1.6: auf «Niedrig» jede zweite Palme am Nil und in der Oase weglassen (Budget)
+  let nPalme = 0;
   for (const fl of d.fluesse || []) for (const s of [1, -1]) for (let x = fl.x0 + 6; x < fl.x1; x += 9 + zuf() * 8) {
     const z = fl.z + s * (fl.breite / 2 + 4 + zuf() * 5);
     if (b.imKorridor(x, z, null, 2)) continue;
-    palme(b, x, b.hoehe(x, z).y, -z, zuf);
+    palme(b, x, b.hoehe(x, z).y, -z, zuf, undefined, duenn && (nPalme++ & 1) === 1);
     if (s < 0 && zuf() < 0.2) { const z2 = fl.z - fl.breite / 2 - 22 - zuf() * 30; lehmhaus(b, x + 6, b.hoehe(x + 6, z2).y, -z2, zuf() * 3, 7 + zuf() * 4, 6 + zuf() * 3, 3.6, zuf); }
   }
   // Oase: Palmenhain entlang der Umleitung
   for (const w of S.wege) if (w.art === 'umleitung') for (let q = 0; q < w.pfad.n; q += 3) for (const s of [1, -1]) {
     const ab = w.pfad.hb[q] + w.rand + 3 + zuf() * 10, x = w.pfad.x[q] + w.pfad.nx[q] * s * ab, z = w.pfad.z[q] + w.pfad.nz[q] * s * ab;
-    if (zuf() < 0.7 && !b.imKorridor(x, z, null, 2)) palme(b, x, b.hoehe(x, z).y, -z, zuf, 7 + zuf() * 4);
+    if (zuf() < 0.7 && !b.imKorridor(x, z, null, 2)) palme(b, x, b.hoehe(x, z).y, -z, zuf, 7 + zuf() * 4, duenn && (nPalme++ & 1) === 1);
   }
   // am Weg: Felsen (am Hang tiefer eingesunken), trockene Büsche, Palmen in der Ebene, umgestürzte Säulentrommeln beim Tempel
   for (let i = 0; i < n; i += 3) for (const s of [1, -1]) {
@@ -8019,7 +8141,9 @@ Object.assign(Bauten, {
   },
   // Tempeltor: zwei Pylontürme beidseits der Fahrbahn und ein Torsturz darüber
   tempeltor(b, x, y, z, dreh) {
-    const F = b.f('stein'), R = b.f('relief'), a = 7.6, st = Geo.farbe(SANDSTEIN), st2 = Geo.farbe(SANDSTEIN, 0.82), ws = Geo.farbe(0xffffff, 0.97);
+    // Fassung 1.6: der Durchgang reicht über Fahrbahn und Seitenstreifen (vorher fest 7,6 m: Türpfosten und schräge Pylonwände standen auf dem Rand)
+    const H = b.S.haupt, ip = H.projiziere(x, -z, -1, 0).i, a = Math.max(7.6, H.hb[ip] + Math.max(b.S.randL[ip], b.S.randR[ip]) + 0.4);
+    const F = b.f('stein'), R = b.f('relief'), st = Geo.farbe(SANDSTEIN), st2 = Geo.farbe(SANDSTEIN, 0.82), ws = Geo.farbe(0xffffff, 0.97);
     F.lage(x, y, z, dreh); R.lage(x, y, z, dreh);
     for (const s of [-1, 1]) {
       const zm = s * (a + 10);
@@ -8041,7 +8165,8 @@ Object.assign(Bauten, {
     const S = b.S, H = S.haupt, F = b.f('stein');
     for (let m = d.s0; m <= d.s1; m += 9) for (const s of [1, -1]) {
       const i = Math.floor(m / H.ds) % H.n, D = H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + 3.4, o = b.ort(m, s * D), dr = Math.atan2(H.tz[i], H.tx[i]) - s * 1.5708;
-      F.lage(o[0], o[1], o[2], dr); kasten(F, 0, -1, 0, 6.4, 1.7, 2.6, Geo.farbe(0xb89a6a)); F.lage(o[0], o[1] + 0.7, o[2], dr); loewe(F, 0.62, Geo.farbe(0xcdb184), Geo.farbe(0xc2a676)); F.lage();
+      if ([-3.4, 0, 3.4].some((e) => { const q = b.ort(m, s * (D + e)); return aufNebenweg(S, q[0], -q[2], 0.4); })) continue;   // Fassung 1.6: kein Sockel auf einem Weg der Gabelung
+      F.lage(o[0], o[1], o[2], dr); kasten(F, 0, -1, 0, 6.4, 1.7, 2.6, Geo.farbe(0xb89a6a)); F.lage(o[0], o[1] + 0.7, o[2], dr); loewe(F, 0.62, Geo.farbe(0xcdb184), Geo.farbe(0xc2a676), b.G.qualitaet === 'niedrig'); F.lage();
     }
   },
   // Säulenhalle: je zwei Säulenreihen beidseits, oben Architrave (s0 bis s1)
@@ -8062,6 +8187,134 @@ Object.assign(Bauten, {
       if (q) for (let k = 0; k < 4; k++) { const A = reihe[q - 1][k], B = P[k]; F.rohr(A[0], A[1] + 1.25, A[2], B[0], B[1] + 1.25, B[2], 0.85, 0.85, k % 2 ? farb : st, 4); }
     }
   },
+  // ── Neu in Fassung 1.6 ──
+  // Basar: Seile quer über die Gasse mit bunten Händlertüchern (sie flattern, wenn ein Auto darunter durchfährt), dazu über den beiden
+  // Knicken grosse Sonnensegel. d.s0 bis d.s1 (Meter), d.segel = [Meter, …]
+  basar(b, x, y, z, dreh, d) {
+    const S = b.S, H = S.haupt, L = S.laenge, F = b.f('stein'), T = b.f('fahnenleine'), holz = Geo.farbe(0x6a4a2e), seil = Geo.farbe(0x4a4640);
+    const farben = [0x2b3a8c, 0xe0a020, 0xb0202a, 0x1e8a8a, 0x6a2a7a, 0xd8602a, 0xf2ead8], zuf = zufallsGenerator(777);
+    const rand = (m) => { const i = Math.floor((((m % L) + L) % L) / H.ds) % H.n; return H.hb[i] + Math.max(S.randL[i], S.randR[i]) + 0.8; };
+    for (let m = d.s0; m <= d.s1; m += d.abstand || 11) {
+      const D = rand(m), A = b.ort(m, D), B = b.ort(m, -D);
+      for (const p of [A, B]) F.rohr(p[0], p[1] - 0.3, p[2], p[0], p[1] + 7.9, p[2], 0.12, 0.1, holz, 5);
+      const a = [A[0], A[1] + 7.7, A[2]], e = [B[0], B[1] + 7.7, B[2]], n = Math.max(5, Math.round(Math.hypot(e[0] - a[0], e[2] - a[2]) / 1.4));
+      const P = (t) => [lerp(a[0], e[0], t), lerp(a[1], e[1], t) - 2 * t * (1 - t), lerp(a[2], e[2], t)];
+      F.rohr(a[0], a[1], a[2], e[0], e[1], e[2], 0.03, 0.03, seil, 3);
+      for (let k = 0; k < n; k++) {
+        const t0 = (k + 0.18) / n, t1 = (k + 0.82) / n, p0 = P(t0), p1 = P(t1), f = Geo.farbe(farben[Math.floor(zuf() * farben.length)]), lang = 1.0 + zuf() * 0.7;
+        T.vier(T.pkt(p0[0], p0[1], p0[2], f, t0, 0), T.pkt(p1[0], p1[1], p1[2], f, t1, 0), T.pkt(p1[0], p1[1] - lang, p1[2], f, t1, 1), T.pkt(p0[0], p0[1] - lang, p0[2], f, t0, 1));
+      }
+    }
+    for (const m of d.segel || []) {                                                         // Sonnensegel: zwei Dreiecke über der Fahrbahn
+      const D = rand(m), A = b.ort(m - 9, D), B = b.ort(m + 9, -D), C = b.ort(m - 9, -D), E = b.ort(m + 9, D);
+      for (const p of [A, B, C, E]) F.rohr(p[0], p[1] - 0.3, p[2], p[0], p[1] + 8.6, p[2], 0.16, 0.13, holz, 5);
+      const h = 8.4, f1 = Geo.farbe(0xf2e6c8), f2 = Geo.farbe(0xe8a24a), M = b.ort(m, 0), mh = [M[0], M[1] + 6.9, M[2]];
+      const ecke = (p) => F.pkt(p[0], p[1] + h, p[2], f1);
+      for (const [p, q, f] of [[A, E, f1], [E, B, f2], [B, C, f1], [C, A, f2]]) {
+        F.vier(F.pkt(p[0], p[1] + h, p[2], f), F.pkt(q[0], q[1] + h, q[2], f), F.pkt(mh[0], mh[1], mh[2], f), F.pkt(mh[0], mh[1], mh[2], f));
+        F.vier(F.pkt(q[0], q[1] + h, q[2], f), F.pkt(p[0], p[1] + h, p[2], f), F.pkt(mh[0], mh[1], mh[2], f), F.pkt(mh[0], mh[1], mh[2], f));
+      }
+      void ecke;
+    }
+  },
+  // Säulenhalle als Weg einer Gabelung: Säulen beidseits des Weges, oben Architrave und bemalte Balken quer darüber (d.weg = Kennung)
+  saeulenweg(b, x, y, z, dreh, d) {
+    const S = b.S, w = S.wege.find((q) => q.id === d.weg);
+    if (!w) return;
+    const P = w.pfad, F = b.f('stein'), hS = d.hoehe || 11, r = d.radius || 1.1, st = Geo.farbe(SANDSTEIN, 0.95), farb = Geo.farbe(0x2f5fa0, 0.85), o = {}, reihe = [];
+    // Fassung 1.6: eine Säule steht nur, wo sie samt Kapitell neben der Hauptstrecke und den anderen Wegen bleibt (samt Seitenstreifen und 0,3 m Luft)
+    const frei = (px, pz) => {
+      const H = S.haupt, p = H.projiziere(px, pz, -1, 0);
+      if (Math.abs(p.d) < H.hb[p.i] + (p.d >= 0 ? S.randL[p.i] : S.randR[p.i]) + r * 1.3 + 0.3) return false;
+      return !aufNebenweg(S, px, pz, r * 1.3 + 0.3, w);
+    };
+    for (let m = d.ab || 10; m <= P.laenge - (d.bisEnde || 10); m += d.abstand || 9) {
+      const hb = P.hb[Math.min(P.hb.length - 1, Math.round(m / P.ds))], Q = [];
+      for (const s of [1, -1]) {
+        P.ort(m, s * (hb + w.rand + 1.6), o);
+        if (!frei(o.x, o.z)) { Q.push(null); continue; }
+        const yb = b.hoehe(o.x, o.z).y; saeule(F, o.x, yb, -o.z, hS, r); Q.push([o.x, yb + hS, -o.z]);
+      }
+      reihe.push(Q);
+    }
+    for (let q = 0; q < reihe.length; q++) {
+      const Q = reihe[q];
+      if (Q[0] && Q[1]) F.rohr(Q[0][0], Q[0][1] + 0.6, Q[0][2], Q[1][0], Q[1][1] + 0.6, Q[1][2], 0.7, 0.7, q % 2 ? farb : st, 4);
+      if (q) for (let k = 0; k < 2; k++) { const A = reihe[q - 1][k], B = Q[k]; if (A && B) F.rohr(A[0], A[1] + 1.2, A[2], B[0], B[1] + 1.2, B[2], 0.8, 0.8, st, 4); }
+    }
+  },
+  // Steinbruch: Felswände in Stufen beidseits der Strasse, gebrochene Blöcke, Arbeiter mit Meissel (d.s0 bis d.s1)
+  steinbruch(b, x, y, z, dreh, d) {
+    const S = b.S, H = S.haupt, L = S.laenge, F = b.f('stein'), zuf = zufallsGenerator(9090);
+    const fels = [0xc9a46c, 0xb8925c, 0xd6b47c, 0xa8824e];
+    for (let m = d.s0; m <= d.s1; m += 6) for (const s of [1, -1]) {
+      const i = Math.floor((((m % L) + L) % L) / H.ds) % H.n, D0 = H.hb[i] + (s > 0 ? S.randL[i] : S.randR[i]) + 2.5;
+      const dr = Math.atan2(H.tz[i], H.tx[i]);
+      for (let t = 0; t < 3; t++) {                                                          // drei Stufen, nach aussen höher
+        const o = b.ort(m, s * (D0 + 2.5 + t * 5)), h = 4 + t * 4.5 + zuf() * 2.5, yb = b.hoehe(o[0], -o[2]).y;
+        F.lage(o[0], yb - 1, o[2], dr);
+        kasten(F, 0, 0, 0, 6.6, h, 5.4, Geo.farbe(fels[(t + Math.floor(m / 6)) % 4], 0.92 + zuf() * 0.12), Geo.farbe(fels[(t + 1) % 4]));
+        F.lage();
+      }
+      if (zuf() < 0.35) { const o = b.ort(m + 2, s * (D0 + 0.6)), yb = b.hoehe(o[0], -o[2]).y; kasten(F, o[0], yb, o[2], 1.5, 1.0, 1.2, Geo.farbe(0xe0c896, 0.95 + zuf() * 0.1)); }
+      if (zuf() < 0.12) { const o = b.ort(m, s * (D0 + 1.2)); Leben.arbeiter.push({ x: o[0], y: b.hoehe(o[0], -o[2]).y, z: o[2], dreh: zuf() * TAU, hex: 0xf2ead8 }); }
+    }
+  },
+  // Felsentempel: die Strasse fährt durch den Fels, am Eingang eine Tempelfront mit vier sitzenden Figuren, drinnen Fackeln (d.von, d.bis)
+  felsentempel(b, x, y, z, dreh, d) {
+    const S = b.S, H = S.haupt, L = S.laenge, F = b.f('stein'), Li = b.f('licht');
+    const s0 = H.projiziere(d.von[0], d.von[1], -1, 0).s, lang = (((H.projiziere(d.bis[0], d.bis[1], -1, 0).s - s0) % L) + L) % L;
+    const fels = Geo.farbe(0xc39a64), fels2 = Geo.farbe(0xa88050), innen = Geo.farbe(0x4a3a2a), front = Geo.farbe(0xd9b98a), dunkel = Geo.farbe(0x2a2018);
+    const n = Math.max(2, Math.round(lang / 4)), hoch = 7.5, zuf = zufallsGenerator(4242);
+    const P = (q, seite, dy, dd) => { const sq = (s0 + (lang * q) / n) % L, i = Math.floor(sq / H.ds) % H.n, D = H.hb[i] + Math.max(S.randL[i], S.randR[i]) + 0.6 - (dd || 0), o = b.ort(sq, seite * D); return [o[0], o[1] + dy, o[2]]; };
+    const blau = Geo.farbe(0x2f5fa0), gold = Geo.farbe(0xd9a23a, 1.1), rot = Geo.farbe(0x9a3a24), pfeiler = Geo.farbe(0xb89060), ocker = Geo.farbe(0xc89a5a);
+    const band = (q0, q1, seite, y0, y1, f, dd) => { const a = P(q0, seite, y0, dd), c = P(q1, seite, y0, dd), d = P(q1, seite, y1, dd), e = P(q0, seite, y1, dd); F.vier(F.pkt(a[0], a[1], a[2], f), F.pkt(c[0], c[1], c[2], f), F.pkt(d[0], d[1], d[2], f), F.pkt(e[0], e[1], e[2], f)); };
+    for (let q = 0; q < n; q++) {
+      const a0 = P(q, 1, hoch), a1 = P(q + 1, 1, hoch), b0 = P(q, -1, hoch), b1 = P(q + 1, -1, hoch);
+      F.vier(F.pkt(a0[0], a0[1], a0[2], innen), F.pkt(b0[0], b0[1], b0[2], innen), F.pkt(b1[0], b1[1], b1[2], innen), F.pkt(a1[0], a1[1], a1[2], innen));   // Decke
+      for (const [s, u0, u1] of [[1, a0, a1], [-1, b0, b1]]) {                                // Wände innen
+        const w0 = P(q, s, -0.5), w1 = P(q + 1, s, -0.5);
+        if (s > 0) F.vier(F.pkt(w1[0], w1[1], w1[2], innen), F.pkt(w0[0], w0[1], w0[2], innen), F.pkt(u0[0], u0[1], u0[2], innen), F.pkt(u1[0], u1[1], u1[2], innen));
+        else F.vier(F.pkt(w0[0], w0[1], w0[2], innen), F.pkt(w1[0], w1[1], w1[2], innen), F.pkt(u1[0], u1[1], u1[2], innen), F.pkt(u0[0], u0[1], u0[2], innen));
+        band(q, q + 1, s, 5.2, 5.35, gold, 0.04); band(q, q + 1, s, 5.35, 6.15, blau, 0.04); band(q, q + 1, s, 6.15, 6.3, gold, 0.04);   // Fries
+        band(q, q + 1, s, 0.6, 0.75, rot, 0.04); band(q, q + 1, s, -0.5, 0.6, ocker, 0.03);                                          // Sockel
+        for (let k = 0; k < 3; k++) { const u = q + (k + 0.3) / 3, w = 0.12 + ((q * 3 + k) % 3) * 0.05; band(u, u + w, s, 5.5, 6.0, k % 2 ? gold : Geo.farbe(0xe8dcc4), 0.05); }   // Zeichen im Fries
+        if (q % 2 === 1) {                                                                    // Pfeiler: Vorderseite und zwei Seiten
+          band(q - 0.12, q + 0.12, s, -0.5, hoch, pfeiler, 0.35);
+          for (const qq of [q - 0.12, q + 0.12]) { const a = P(qq, s, -0.5, 0.02), c = P(qq, s, -0.5, 0.35), d = P(qq, s, hoch, 0.35), e = P(qq, s, hoch, 0.02); F.vier(F.pkt(a[0], a[1], a[2], ocker), F.pkt(c[0], c[1], c[2], ocker), F.pkt(d[0], d[1], d[2], ocker), F.pkt(e[0], e[1], e[2], ocker)); }
+        }
+        if (q % 2 === 0) {                                                                    // Fackel an der Wand
+          const f = P(q + 0.5, s * 0.93, 3.4);
+          F.rohr(f[0], f[1] - 0.8, f[2], f[0], f[1], f[2], 0.07, 0.05, dunkel, 4);
+          Li.kugel(f[0], f[1] + 0.12, f[2], 0.16, 0.2, 0.16, Geo.farbe(0xffa83a, 1.8), 6, 4);
+          Abenteuer.fackeln.push([f[0], f[1] + 0.2, f[2]]);
+        }
+      }
+    }
+    // Fels über dem Gang: ein mächtiger Block über der Decke, unten breiter als die Wände, oben schmaler
+    {
+      const sm = (s0 + lang / 2) % L, im = Math.floor(sm / H.ds) % H.n, mo = b.ort(sm, 0), wm = H.hb[im] + Math.max(S.randL[im], S.randR[im]) + 0.6;
+      F.lage(mo[0], mo[1], mo[2], Math.atan2(H.tz[im], H.tx[im]));
+      stumpf(F, 0, hoch - 0.3, 0, lang + 2, 2 * wm + 14, hoch + 4, lang - 2, 2 * wm + 8, fels2, fels, false);
+      stumpf(F, 0, hoch + 4, 0, lang - 2, 2 * wm + 8, hoch + 8.5, lang - 12, 2 * wm - 2, fels, fels2, Geo.farbe(0xc8a06a));
+      for (let q = 0; q < 6; q++) F.kugel((zuf() - 0.5) * (lang - 10), hoch + 7 + zuf() * 2, (zuf() - 0.5) * (2 * wm), 4 + zuf() * 3, 2 + zuf() * 1.5, 3 + zuf() * 2, q % 2 ? fels : fels2, 7, 4);
+      F.lage();
+    }
+    // Tempelfront am Eingang: hohe Wand, Türrahmen, vier sitzende Figuren
+    const i0 = Math.floor(s0 / H.ds) % H.n, dr = Math.atan2(H.tz[i0], H.tx[i0]), e = b.ort(s0, 0), w = H.hb[i0] + Math.max(S.randL[i0], S.randR[i0]) + 0.6;
+    F.lage(e[0], e[1], e[2], dr);
+    for (const s of [-1, 1]) {
+      kasten(F, -0.8, -1, s * (w + 9), 1.6, 20, 18, front, front);                             // Front links und rechts
+      for (const k of [0, 1]) {                                                               // sitzende Figuren
+        const zz = s * (w + 3.5 + k * 7.5);
+        kasten(F, -2.5, -0.5, zz, 3.6, 5.5, 4.2, front, front); kasten(F, -3.4, 5, zz, 2.4, 5, 3.2, front, front);
+        F.kugel(-3.4, 11.2, zz, 1.3, 1.6, 1.3, front, 8, 5); stumpf(F, -3.4, 10.6, zz, 2.8, 3.4, 13.3, 1.2, 1.4, Geo.farbe(0xe8c878), Geo.farbe(0xe8c878));
+      }
+    }
+    kasten(F, -0.8, hoch, 0, 1.6, 12, 2 * w + 4, front, front);                                 // über dem Tor
+    kasten(F, -1.7, hoch - 0.6, 0, 0.6, 1.2, 2 * w + 1, Geo.farbe(0x2f5fa0), Geo.farbe(0x2f5fa0));   // bemalter Sturz
+    F.lage();
+  },
   // Feluke: Holzboot mit grossem, schrägem Dreieckssegel
   feluke(b, x, y, z, dreh) {
     const F = b.f('stein'), fl = (b.def.fluesse || [])[0], yw = fl ? fl.y : y, holz = Geo.farbe(0x6a4a2a), segel = Geo.farbe(0xf6f2e8, 1.05);
@@ -8071,6 +8324,33 @@ Object.assign(Bauten, {
     F.rohr(-5, 1.6, 0, 6, 12.5, 0, 0.07, 0.05, holz, 4);
     F.drei(F.pkt(-4.6, 2, 0.05, segel), F.pkt(5.6, 12.1, 0.05, segel), F.pkt(4.2, 1.6, 0.05, segel));
     F.lage();
+  },
+  // Kamele am Weg (Fassung 1.6): stehen oder liegen im Sand, mit bunten Decken und Sätteln, ein Kameltreiber dabei. Hals und Kopf sind eigene Teile
+  // (Teil 8i: Abenteuer.kamelKoepfe), damit sie den Kopf heben, wenn ein Auto vorbeidonnert. d.anzahl, d.liegend = so viele davon liegen.
+  kamele(b, x, y, z, dreh, d) {
+    const F = b.f('stein'), zuf = zufallsGenerator(Math.round(x * 13 + z * 7) & 65535), anzahl = d.anzahl || 4, liegend = d.liegend || 0, c = Math.cos(dreh), sn = Math.sin(dreh);
+    const decken = [0xc8301e, 0x2f5fa0, 0x1e8a6a, 0xe0a030, 0x7a2a6a], du = Geo.farbe(0x5a3a22);
+    for (let q = 0; q < anzahl; q++) {
+      const px = x - c * (q - (anzahl - 1) / 2) * 3.6 + (zuf() - 0.5) * 1.2, pz = z + sn * (q - (anzahl - 1) / 2) * 3.6 + (zuf() - 0.5) * 1.6;
+      if (!b.frei(px, -pz, 2.5)) continue;
+      const py = b.hoehe(px, -pz).y, dr = dreh + (zuf() - 0.5) * 0.7, g = 0.9 + zuf() * 0.15, liegt = q < liegend, fell = Geo.farbe([0xb08a5a, 0xa07a4a, 0xc49a68, 0x9a7048][q % 4], 0.95 + zuf() * 0.1);
+      const tief = liegt ? -1.15 : 0, deck = Geo.farbe(decken[(q + Math.floor(x)) % decken.length]), deck2 = Geo.farbe(0xf2e6c8);
+      F.lage(px, py, pz, dr);
+      F.kugel(0, (2.3 + tief) * g, 0, 1.25 * g, 0.6 * g, 0.55 * g, fell, 8, 5);                                  // Rumpf
+      F.kugel(-0.1 * g, (2.85 + tief) * g, 0, 0.6 * g, 0.5 * g, 0.45 * g, fell, 7, 4);                             // Höcker
+      F.kugel(-1.25 * g, (2.1 + tief) * g, 0, 0.12 * g, 0.4 * g, 0.1 * g, fell, 4, 3);                             // Schwanz
+      if (liegt) for (const lz of [-0.42, 0.42]) { F.kugel(0.75 * g, 0.28 * g, lz * g, 0.55 * g, 0.22 * g, 0.18 * g, fell, 6, 3); F.kugel(-0.6 * g, 0.28 * g, lz * g, 0.6 * g, 0.24 * g, 0.2 * g, fell, 6, 3); }   // eingeknickte Beine
+      else for (const lx of [-0.8, 0.8]) for (const lz of [-0.25, 0.25]) { F.rohr(lx * g, 2.1 * g, lz * g, (lx + 0.05) * g, 0.5 * g, lz * g, 0.12 * g, 0.08 * g, fell, 5); F.rohr((lx + 0.05) * g, 0.5 * g, lz * g, (lx + 0.05) * g, 0, lz * g, 0.08 * g, 0.1 * g, fell, 5); }
+      kasten(F, -0.1 * g, (2.62 + tief) * g, 0, 1.5 * g, 0.12 * g, 1.3 * g, deck, deck);                         // Decke über dem Höcker, mit hellem Rand
+      for (const s of [-1, 1]) kasten(F, -0.1 * g, (2.0 + tief) * g, s * 0.62 * g, 1.5 * g, 0.62 * g, 0.06 * g, deck, deck);
+      for (const s of [-1, 1]) kasten(F, -0.1 * g, (1.9 + tief) * g, s * 0.63 * g, 1.52 * g, 0.12 * g, 0.07 * g, deck2, deck2);
+      if (q % 2 === 0) { kasten(F, -0.1 * g, (3.2 + tief) * g, 0, 0.7 * g, 0.35 * g, 0.7 * g, du, du); F.rohr(0.2 * g, (3.5 + tief) * g, 0, 0.2 * g, (3.95 + tief) * g, 0, 0.05 * g, 0.05 * g, du, 4); }   // Sattel mit Knauf
+      F.lage();
+      Abenteuer.kamelKoepfe.push({ px: px + 1.0 * g * Math.cos(dr), py: py + (2.45 + tief) * g, pz: pz - 1.0 * g * Math.sin(dr), dreh: dr, g, ruhe: -0.62, hoch: 0.28 });
+      b.belegt.push([px, -pz, 3]);
+    }
+    const tx = x + sn * 3.2, tz = z + c * 3.2;                                                                   // Kameltreiber mit Turban
+    if (b.frei(tx, -tz, 1)) Abenteuer.mensch(tx, b.hoehe(tx, -tz).y, tz, dreh + Math.PI / 2, 0xf2efe6, 1.0);
   },
   // Kamelkarawane: Kamele in einer Reihe, einige mit Last
   karawane(b, x, y, z, dreh, d) {
@@ -9527,17 +9807,25 @@ const Leben = {
   },
 
   // Vogel: schmaler Körper mit Schwanz, zwei Flügel aus je zwei Dreiecken (Spannweite etwa 1.2 × Grösse)
-  vogelGeo() {
+  // ibis (Fassung 1.6): weisser Vogel mit langem, gebogenem Schnabel und schwarzen Flügelspitzen (Farben pro Ecke)
+  vogelGeo(ibis) {
     const pos = [0.32, 0, 0, -0.26, 0.02, 0.05, -0.26, 0.02, -0.05, -0.2, 0.01, 0, -0.44, 0.01, 0.1, -0.44, 0.01, -0.1];
     for (const s of [1, -1]) pos.push(0.12, 0, 0, -0.1, 0, 0, 0, 0.02, 0.32 * s, 0, 0.02, 0.32 * s, -0.1, 0, 0, -0.16, 0.01, 0.62 * s);
+    if (ibis) pos.push(0.3, 0.01, 0.02, 0.3, 0.01, -0.02, 0.62, -0.08, 0);                  // Schnabel
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    if (ibis) {
+      const c = [];
+      for (let i = 0; i < pos.length; i += 3) { const spitze = Math.abs(pos[i + 2]) > 0.45 || pos[i] > 0.29 || pos[i] < -0.4; c.push(...(spitze ? [0.08, 0.08, 0.09] : [0.96, 0.95, 0.92])); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    }
     return g;
   },
-  vogelStoff() {
-    if (this.mats.vogel) return this.mats.vogel;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
+  vogelStoff(ibis) {
+    const key = ibis ? 'vogelIbis' : 'vogel';
+    if (this.mats[key]) return this.mats[key];
+    const mat = new THREE.MeshStandardMaterial(ibis ? { vertexColors: true, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 } : { color: 0x2a2c30, side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uZeit = this.zeit;
       sh.vertexShader = 'uniform float uZeit;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -9547,10 +9835,10 @@ const Leben = {
         #endif
         float schlag = step(-0.2, sin(uZeit * 0.6 + ph * 0.7));                 // mal schlagen, mal gleiten
         float fl = abs(position.z);
-        transformed.y += fl * (schlag * sin(uZeit * 10.0 + ph) * 0.7 + (1.0 - schlag) * 0.12);`);
+        transformed.y += fl * (schlag * sin(uZeit * ${ibis ? '6.0' : '10.0'} + ph) * 0.7 + (1.0 - schlag) * 0.12);`);
     };
-    mat.customProgramCacheKey = () => 'leben-vogel';
-    return (this.mats.vogel = mat);
+    mat.customProgramCacheKey = () => 'leben-' + key;
+    return (this.mats[key] = mat);
   },
   schwarm(G, S, W, L, anzahl) {
     const st = G.stimmung || {};
@@ -9592,8 +9880,8 @@ const Leben = {
    TEIL 8i: Abenteuer (neu in Fassung 1.5) – was die kreativ umgebauten Strecken gemeinsam haben
    · Grossbau: eine grosse Baustelle, die mit dem Rennen wächst und zur letzten Runde mit einem Fest fertig wird.
      Der Fortschritt richtet sich nach dem Führenden: online, im Split-Screen und bei jeder Rundenzahl gleich.
-   · Regung: Dinge am Weg reagieren auf vorbeifahrende Autos (Gebetsmühlen, Tiere, Fahnen, Schnee, Vögel, winkende Leute).
-   · Wetter: Böen mit Schneegestöber und ein Wolkenmeer (ab «Mittel»).
+   · Regung: Dinge am Weg reagieren auf vorbeifahrende Autos (Gebetsmühlen, Tiere, Fahnen, Schnee, Vögel, winkende Leute, Fackeln, Staubteufel).
+   · Wetter: Böen mit Schnee- oder Sandtreiben (ab «Mittel»), ein Wolkenmeer, Hitzeflimmern über der Fahrbahn, Staubteufel.
    · Kulisse: die eigenen Geräusche jeder Strecke, nur mit Web Audio erzeugt und leiser als Motor und Effekte.
    Nur Bild und Ton: Fahrbahn, Wände, Bauplätze und Fahrphysik bleiben in jeder Runde gleich. Alle Teile entstehen vor dem
    Start und werden nur ein- und ausgeblendet; Grafik.vorbereiten() übersetzt ihre Shader darum schon vor dem Countdown.
@@ -9645,8 +9933,9 @@ const Abenteuer = {
   autos: { value: [] }, autoZahl: { value: 0 },
   boe: { value: 0 },                        // Windböe 0…1 (siehe Wetter): Fahnen flattern stärker, Schnee treibt
   fest: { value: null },                    // Ort des Fests (Welt) und Stärke des Jubels der Leute dort
-  gb: null, dinge: [], leute: [], voegel: [], schwaerme: [], muehlen: null, koepfe: null, glocke: null, quellen: [], blasen: null,
-  daecher: [], baeume: [],                  // beim Bauen der Szene gesammelt: Flachdächer im Dorf, Bäume nahe der Strasse
+  flimmern: { value: 0 },                   // Hitzeflimmern über der Fahrbahn (def.wetter.flimmern), 0 = aus
+  gb: null, dinge: [], leute: [], voegel: [], schwaerme: [], muehlen: null, koepfe: [], glocke: null, quellen: [], blasen: null,
+  daecher: [], baeume: [], kamelKoepfe: [], fackeln: [],   // beim Bauen der Szene gesammelt: Flachdächer, Bäume nahe der Strasse, Kamele, Fackeln
 
   uniforms() {
     if (!this.autos.value.length) for (let i = 0; i < AUTOS_MAX; i++) this.autos.value.push(new THREE.Vector3(0, -9999, 0));
@@ -9655,8 +9944,9 @@ const Abenteuer = {
   // vor dem Bau einer neuen Welt (Grafik.weltSchritte)
   leeren() {
     this.uniforms();
-    this.gb = null; this.dinge = []; this.leute = []; this.schwaerme = []; this.muehlen = null; this.koepfe = null; this.glocke = null; this.quellen = []; this.blasen = null;
+    this.gb = null; this.dinge = []; this.leute = []; this.schwaerme = []; this.muehlen = null; this.koepfe = []; this.glocke = null; this.quellen = []; this.blasen = null;
     this.daecher = []; this.baeume = []; this.yakKoepfe = []; this.baeumeR = []; this.raster = null; this.wetter = null; this.wolken = []; this.R = null;
+    this.kamelKoepfe = []; this.fackeln = []; this.fackelR = []; this.flammen = null; this.teufel = []; this.flimmern.value = 0;
     this.fest.value.set(0, -9999, 0, 0); this.boe.value = 0;
   },
 
@@ -9670,6 +9960,7 @@ const Abenteuer = {
       GROSSBAU[gb.art](this, G, bk, deko, W, gb.x, y, -gb.z, gb.dreh || 0, gb);
     }
     if (ABENTEUER_ORTE[S.id]) ABENTEUER_ORTE[S.id](this, G, S, W, bk, deko, zuf);
+    if (this.fackeln.length) this.fackelnBauen(G, W);
     this.leuteNetze(G, W);
     this.wetterBauen(G, S, W);
     this.rasterBauen();
@@ -9722,7 +10013,8 @@ const Abenteuer = {
     quader(-0.211, 0.1, -0.131, 0.211, 0.17, 0.131, GURT);                              // Gürtel
     quader(-0.17, -0.95, -0.12, 0.17, -0.9, 0.18, SCHUH);
     for (const s of [1, -1]) quader(s > 0 ? 0.215 : -0.315, 0.06, -0.06, s > 0 ? 0.315 : -0.215, 0.58, 0.06, [1, 1, 1]);   // Arme
-    const g = new THREE.IcosahedronGeometry(0.14, 1), pa = g.attributes.position;
+    // Fassung 1.6: auf «Niedrig» ein Kopf aus 20 statt 80 Dreiecken (am Nil stehen über 100 Leute: 6'000 Dreiecke weniger)
+    const g = new THREE.IcosahedronGeometry(0.14, Grafik.qualitaet === 'niedrig' ? 0 : 1), pa = g.attributes.position;
     for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), l = Math.hypot(x, y, z); P.push(x, y + 0.79, z); N.push(x / l, y / l, z / l); C.push(...(!kahl && y > 0.05 ? HAAR : HAUT)); }
     g.dispose();
     const geo = new THREE.BufferGeometry();
@@ -9902,13 +10194,12 @@ const Abenteuer = {
       }
       if (neu) M.im.instanceMatrix.needsUpdate = true;
     }
-    const K = this.koepfe;
-    if (K) {
+    for (const K of this.koepfe) {
       let neu = false;
       for (const d of K.liste) {
-        if (d.nah > 0) d.wach = 4 + Math.random();                                               // ein Auto donnert vorbei: Kopf hoch, ein paar Sekunden schauen
+        if (d.nah > 0) { if (d.wach <= 0) K.geweckt = d; d.wach = 4 + Math.random(); }               // ein Auto donnert vorbei: Kopf hoch, ein paar Sekunden schauen
         d.wach = Math.max(0, d.wach - dt);
-        const ziel = d.wach > 0 ? 0.12 : -0.9 + 0.15 * Math.sin(Leben.zeit.value * 0.7 + d.ph);    // sonst grasen
+        const ziel = d.wach > 0 ? (d.hoch != null ? d.hoch : 0.12) : (d.ruhe != null ? d.ruhe : -0.9) + (d.ruhe != null ? 0.07 : 0.15) * Math.sin(Leben.zeit.value * 0.7 + d.ph);    // sonst grasen oder dösen
         const alt = d.p; d.p += (ziel - d.p) * Math.min(1, dt * (d.wach > 0 ? 5 : 1.4));
         if (Math.abs(d.p - alt) < 1e-4) continue;
         K.po.set(d.px, d.py, d.pz); K.e.set(0, d.dreh, d.p, 'YZX'); K.qu.setFromEuler(K.e); K.sc.setScalar(d.g);
@@ -9926,6 +10217,15 @@ const Abenteuer = {
       }
     }
     for (const sw of this.schwaerme) this.schwarmBild(sw, dt);
+    // Fackeln: fährt ein Auto vorbei, reisst der Fahrtwind Funken aus der Flamme
+    for (const d of this.fackelR) {
+      d.kalt -= dt;
+      if (d.nah < 0.3 || d.kalt > 0 || !this.nahDran(G, d.x, d.z, 70)) continue;
+      d.kalt = 0.6 + Math.random() * 0.5; d.knistern = true;
+      for (let q = 0; q < 9; q++) Teilchen.neu(d.x + (Math.random() - 0.5) * 0.2, d.y + 0.3, -d.z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.5 + Math.random() * 0.6, 0.06 + Math.random() * 0.05, q % 3 ? 0xffb43a : 0xfff0a0, 1.5);
+      Dunst.neu(d.x, d.y + 0.9, -d.z, 0, 0.8, 0, 1.6, 0.5, 0x3a3028, 0.35, 0.8, -0.3);
+    }
+    this.staubteufelBild(G, dt);
     const gl = this.glocke;
     if (gl && gl.t >= 0) {
       gl.t += dt;
@@ -9970,20 +10270,26 @@ const Abenteuer = {
     V.instanceMatrix.needsUpdate = true; S.instanceMatrix.needsUpdate = true;
     if (sw.t > T + sw.verzMax + 0.1) { sw.t = -1; sw.dauer = 10 + Math.random() * 4; sw.liste.forEach((b) => { b.lx = b.lz = null; }); }
   },
-  // Schwarm aufsetzen: punkte = Sitzplätze [x, y, z] (Welt), Mitte des Kreisens darüber
-  schwarm(W, punkte, r) {
-    const n = punkte.length, sitzGeo = (() => { const F = new Form(), sw = Geo.farbe(0x1c1d20), gr = Geo.farbe(0x6b6e74);
-      F.kugel(0, 0.13, 0, 0.17, 0.11, 0.1, sw, 7, 4); F.kugel(0.15, 0.24, 0, 0.075, 0.075, 0.07, gr, 6, 3); F.rohr(-0.12, 0.12, 0, -0.33, 0.09, 0, 0.06, 0.03, sw, 4); F.rohr(0.21, 0.25, 0, 0.27, 0.24, 0, 0.025, 0.004, Geo.farbe(0x111111), 4);
+  // Schwarm aufsetzen: punkte = Sitzplätze [x, y, z] (Welt), Mitte des Kreisens darüber. art 'ibis': weisse Ibisse mit schwarzem Kopf und langem, gebogenem Schnabel
+  schwarm(W, punkte, r, art) {
+    const ibis = art === 'ibis', n = punkte.length, sitzGeo = (() => { const F = new Form(), sw = Geo.farbe(0x1c1d20), gr = Geo.farbe(0x6b6e74);
+      if (ibis) {
+        const ws = Geo.farbe(0xf4f1ea, 1.05), kopf = Geo.farbe(0x1a1a1c), bein = Geo.farbe(0x2a2a2c);
+        F.kugel(0, 0.62, 0, 0.3, 0.17, 0.15, ws, 8, 5); F.kugel(-0.26, 0.6, 0, 0.14, 0.1, 0.12, kopf, 6, 3);             // Leib, schwarze Schwanzfedern
+        F.rohr(0.2, 0.68, 0, 0.3, 0.92, 0, 0.055, 0.04, kopf, 5); F.kugel(0.32, 0.95, 0, 0.065, 0.06, 0.05, kopf, 6, 3);   // nackter schwarzer Hals und Kopf
+        F.rohr(0.36, 0.95, 0, 0.5, 0.88, 0, 0.022, 0.016, kopf, 4); F.rohr(0.5, 0.88, 0, 0.6, 0.74, 0, 0.016, 0.006, kopf, 4);   // langer, gebogener Schnabel
+        for (const z of [-0.05, 0.05]) F.rohr(0.02, 0.5, z, 0.03, 0, z, 0.016, 0.014, bein, 4);
+      } else { F.kugel(0, 0.13, 0, 0.17, 0.11, 0.1, sw, 7, 4); F.kugel(0.15, 0.24, 0, 0.075, 0.075, 0.07, gr, 6, 3); F.rohr(-0.12, 0.12, 0, -0.33, 0.09, 0, 0.06, 0.03, sw, 4); F.rohr(0.21, 0.25, 0, 0.27, 0.24, 0, 0.025, 0.004, Geo.farbe(0x111111), 4); }
       return F.geometrie(); })();
-    const S = new THREE.InstancedMesh(sitzGeo, this.G.ortStoff('stein'), n), V = new THREE.InstancedMesh(Leben.vogelGeo(), Leben.vogelStoff(), n);
-    const sw = { liste: [], t: -1, dauer: 10 + Math.random() * 4, sitz: S, flug: V, null: new THREE.Matrix4().makeScale(0, 0, 0), m4: new THREE.Matrix4(), qu: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), po: new THREE.Vector3(), sc: new THREE.Vector3() };
+    const S = new THREE.InstancedMesh(sitzGeo, this.G.ortStoff('stein'), n), V = new THREE.InstancedMesh(Leben.vogelGeo(ibis), Leben.vogelStoff(ibis), n);
+    const sw = { art: art || 'dohle', liste: [], t: -1, dauer: 10 + Math.random() * 4, sitz: S, flug: V, null: new THREE.Matrix4().makeScale(0, 0, 0), m4: new THREE.Matrix4(), qu: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), po: new THREE.Vector3(), sc: new THREE.Vector3() };
     let cx = 0, cy = 0, cz = 0;
     for (const p of punkte) { cx += p[0] / n; cy += p[1] / n; cz += p[2] / n; }
     Object.assign(sw, { cx, cy, cz });
     const zuf = zufallsGenerator(Math.round(cx * 7 + cz * 3));
     punkte.forEach((p, k) => {
       const blick = zuf() * TAU, m = new THREE.Matrix4().compose(new THREE.Vector3(p[0], p[1], p[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, blick, 0)), new THREE.Vector3(1, 1, 1));
-      sw.liste.push({ px: p[0], py: p[1], pz: p[2], mSitz: m, blick, a: zuf() * TAU, w: (0.9 + zuf() * 0.5) * (k % 2 ? 1 : -1) * (zuf() < 0.8 ? 1 : -1), r: 6 + zuf() * 8, h: 7 + zuf() * 9, gr: 0.55 + zuf() * 0.15, verz: zuf() * 0.5 });
+      sw.liste.push({ px: p[0], py: p[1], pz: p[2], mSitz: m, blick, a: zuf() * TAU, w: (ibis ? 0.55 + zuf() * 0.3 : 0.9 + zuf() * 0.5) * (k % 2 ? 1 : -1) * (zuf() < 0.8 ? 1 : -1), r: (ibis ? 10 : 6) + zuf() * 8, h: 7 + zuf() * 9, gr: ibis ? 0.95 + zuf() * 0.2 : 0.55 + zuf() * 0.15, verz: zuf() * 0.5 });
       S.setMatrixAt(k, m); V.setMatrixAt(k, sw.null);
     });
     sw.verzMax = Math.max(...sw.liste.map((b) => b.verz));
@@ -9998,6 +10304,8 @@ const Abenteuer = {
   wetterBauen(G, S, W) {
     const w = S.def.wetter;
     this.wetter = w ? { def: w, t: 0, naechste: 6 + Math.random() * 8, boe: 0, dauer: 0, start: -99 } : null;
+    this.flimmern.value = w && w.flimmern ? w.flimmern : 0;
+    if (w && w.staubteufel) this.staubteufelBauen(G, S, w.staubteufel);
     // Das Wolkenmeer gehört zu einer Szene und steht auf jeder Stufe (auf «Niedrig» mit weniger Ballen), nur Böen und Schneetreiben sind Wetter
     if (w && w.wolkenmeer) for (const wm of w.wolkenmeer) this.wolkenmeer(G, S, W, wm);
   },
@@ -10053,17 +10361,115 @@ const Abenteuer = {
     const s = W.t - W.start, ziel = s < W.dauer ? Math.sin(Math.PI * clamp(s / W.dauer, 0, 1)) * (W.staerke || 1) : 0;
     W.boe += (ziel - W.boe) * Math.min(1, dt * 2);
     this.boe.value = W.boe;
-    // Schneegestöber: in der Böe treibt Schnee dicht und schnell über den Boden (rund um die Kameras)
+    // Schneegestöber oder Sandtreiben (bd.sand): in der Böe treibt es dicht und schnell über den Boden (rund um die Kameras). Sand bleibt tiefer.
     if (!bd || G.qualitaet === 'niedrig' || W.boe < 0.08 || !G.ansichten.length) return;
-    W.rest = (W.rest || 0) + dt * 90 * W.boe * W.boe;
+    const farbe = bd.farbe || 0xffffff, sand = !!bd.sand;
+    W.rest = (W.rest || 0) + dt * (sand ? 120 : 90) * W.boe * W.boe;
     const v = this._v || (this._v = new THREE.Vector3()), rx = bd.richtung[0], rz = bd.richtung[1];
     while (W.rest >= 1) {
       W.rest -= 1;
       const a = G.ansichten[Math.floor(Math.random() * G.ansichten.length)], p = a.kamera.position, w = 4 + Math.random() * 30, q = (Math.random() - 0.5) * (12 + w);
       a.kamera.getWorldDirection(v);
       const x = p.x + v.x * w - v.z * q, zl = -(p.z + v.z * w + v.x * q), yb = G.hoehe ? G.hoehe(x, zl).y : p.y - 2, tempo = 9 + Math.random() * 7 * W.boe;
-      Dunst.neu(x - rx * 8, Math.max(yb, p.y - 6) + 0.3 + Math.random() * 2.4, zl - rz * 8, rx * tempo, 0.2 + Math.random() * 0.8, rz * tempo, 1.4 + Math.random(), 0.25 + Math.random() * 0.35, 0xffffff, 0.5 + 0.3 * W.boe, 1.2, 0.3);
+      if (sand) Dunst.neu(x - rx * 8, Math.max(yb, p.y - 6) + 0.1 + Math.random() * Math.random() * 1.6, zl - rz * 8, rx * tempo * 1.4, 0.1 + Math.random() * 0.4, rz * tempo * 1.4, 1.0 + Math.random() * 0.7, 0.35 + Math.random() * 0.5, farbe, 0.32 + 0.25 * W.boe, 1.6, 0.15);
+      else Dunst.neu(x - rx * 8, Math.max(yb, p.y - 6) + 0.3 + Math.random() * 2.4, zl - rz * 8, rx * tempo, 0.2 + Math.random() * 0.8, rz * tempo, 1.4 + Math.random(), 0.25 + Math.random() * 0.35, farbe, 0.5 + 0.3 * W.boe, 1.2, 0.3);
     }
+  },
+
+  // ── Staubteufel (Fassung 1.6): Wirbel aus Sand, die über die Wüste ziehen. Fährt ein Auto an einem Auslöser am Strassenrand vorbei,
+  //    reisst sein Fahrtwind einen neuen Wirbel hoch, der von der Strasse weg in die Wüste wandert. Dazu einige, die weit draussen ziehen.
+  //    def.wetter.staubteufel = { von, bis (Meter ab Start), abstand (m zwischen den Auslösern), fern: [[x, z], …] }. Nur Teilchen, nur nahe einer Kamera.
+  staubteufelBauen(G, S, st) {
+    const H = S.haupt, L = S.laenge, o = {};
+    for (let s = st.von, k = 0; s < st.bis; s += st.abstand || 55, k++) {
+      const sq = ((s % L) + L) % L, i = Math.floor(sq / H.ds) % H.n, seite = k % 2 ? 1 : -1, D = H.hb[i] + (seite > 0 ? S.randL[i] : S.randR[i]) + 3;
+      H.ort(sq, seite * D, o);
+      this.regung({ x: o.x, y: o.y, z: -o.z, r: D + 6, art: 'teufelAusloeser', nx: H.nx[i] * seite, nz: H.nz[i] * seite, kalt: 0, teufel: true });   // reicht bis über die Fahrbahnmitte
+    }
+    for (const f of st.fern || []) this.teufel.push({ x: f[0], z: f[1], hx: f[0], hz: f[1], t: Math.random() * 20, dauer: 1e9, w: Math.random() * TAU, fern: true, st: 1, rest: 0, hoch: 16 + Math.random() * 8 });
+  },
+  staubteufelBild(G, dt) {
+    if (dt <= 0) return;
+    for (const d of this.dinge) {
+      if (!d.teufel) continue;
+      d.kalt -= dt;
+      if (d.nah < 0.3 || d.kalt > 0) continue;
+      d.kalt = 14 + Math.random() * 8;
+      if (this.teufel.length < 7) this.teufel.push({ x: d.x, z: -d.z, vx: d.nx * 2.2 + (Math.random() - 0.5), vz: d.nz * 2.2 + (Math.random() - 0.5), t: 0, dauer: 6 + Math.random() * 3, w: Math.random() * TAU, st: 0, rest: 0, hoch: 9 + Math.random() * 5 });
+    }
+    const einfach = G.qualitaet === 'niedrig';
+    for (let q = this.teufel.length - 1; q >= 0; q--) {
+      const T = this.teufel[q];
+      T.t += dt;
+      if (T.t > T.dauer) { this.teufel.splice(q, 1); continue; }
+      if (T.fern) { T.w += dt * 0.07; T.x = T.hx + Math.cos(T.w) * 40; T.z = T.hz + Math.sin(T.w * 1.3) * 30; T.st = 0.75 + 0.25 * Math.sin(T.t * 0.2); }
+      else { T.x += T.vx * dt; T.z += T.vz * dt; T.st = Math.min(1, T.t / 1.2, (T.dauer - T.t) / 2); }
+      if (!this.nahDran(G, T.x, -T.z, T.fern ? 320 : 220)) continue;
+      T.rest += dt * (einfach ? 24 : T.fern ? 60 : 90) * T.st;
+      const yb = G.hoehe ? G.hoehe(T.x, T.z).y : 0;
+      while (T.rest >= 1) {
+        T.rest -= 1;
+        const h = Math.pow(Math.random(), 0.9) * T.hoch * (0.4 + 0.6 * T.st), a = Math.random() * TAU, r = 0.5 + h * 0.26, v = 4.5 + h * 0.25, f = Math.random() < 0.5 ? 0xb4906a : 0xc8a678;
+        Dunst.neu(T.x + Math.cos(a) * r, yb + h, T.z + Math.sin(a) * r, -Math.sin(a) * v + (T.vx || 0), 0.8 + Math.random() * 1.4, Math.cos(a) * v + (T.vz || 0), 1.3 + Math.random() * 1.0, 1.4 + h * 0.2, f, (0.42 + 0.3 * T.st) * (1 - (0.55 * h) / T.hoch), 0.7, -0.35);
+        if (Math.random() < 0.15) Dunst.neu(T.x + (Math.random() - 0.5) * 3, yb + 0.4, T.z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 4, 0.5, (Math.random() - 0.5) * 4, 1.6, 2.6, 0xc4a274, 0.45 * T.st, 1.2, 0);   // Staub am Fuss
+      }
+    }
+  },
+
+  // ── Fackeln (Felsentempel, Fest): Flammen als eigene Netze. Sie flackern immer etwas und lodern auf, wenn ein Auto vorbeifährt. ──
+  fackelnBauen(G, W) {
+    const g = new THREE.IcosahedronGeometry(1, 1), pa = g.attributes.position, farben = [];
+    for (let i = 0; i < pa.count; i++) {
+      let x = pa.getX(i), y = pa.getY(i) * 0.5, z = pa.getZ(i);
+      const oben = clamp(y + 0.5, 0, 1), eng = y > 0 ? 1 - y * 1.7 : 1;                        // Tropfen: unten rund, oben spitz
+      pa.setXYZ(i, x * 0.15 * eng, y * 0.85 + 0.38, z * 0.15 * eng);
+      farben.push(1, lerp(0.95, 0.38, oben), lerp(0.55, 0.06, oben));
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(farben, 3));
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    mat.onBeforeCompile = (sh) => {
+      this.uniforms();
+      sh.uniforms.uZeit = Leben.zeit; sh.uniforms.uAutos = this.autos; sh.uniforms.uAutoZahl = this.autoZahl;
+      sh.vertexShader = 'uniform float uZeit;\n' + NAH_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec3 wo = instanceMatrix[3].xyz;
+          float ph = dot(wo, vec3(1.7, 0.3, 2.9));
+          float nah = autoNah(wo, 2.5, 13.0);
+          float h = clamp(position.y / 0.8, 0.0, 1.0);
+          transformed.y *= 1.0 + 0.16 * sin(uZeit * 13.0 + ph) + 0.1 * sin(uZeit * 23.0 + ph * 1.7) + 0.7 * nah;
+          transformed.x += h * h * (0.05 * sin(uZeit * 9.0 + ph) + 0.3 * nah * sin(uZeit * 17.0 + ph));
+          transformed.z += h * h * (0.05 * cos(uZeit * 11.0 + ph * 1.3) + 0.2 * nah * cos(uZeit * 15.0 + ph));
+          transformed.xz *= 1.0 + 0.35 * nah;
+        #endif`);
+    };
+    mat.customProgramCacheKey = () => 'abenteuer-flamme';
+    const L = this.fackeln, im = new THREE.InstancedMesh(g, mat, L.length), m4 = new THREE.Matrix4();
+    L.forEach((p, k) => { im.setMatrixAt(k, m4.makeTranslation(p[0], p[1], p[2])); this.fackelR.push(this.regung({ x: p[0], y: p[1], z: p[2], r: 11, art: 'fackel', kalt: 0 })); });
+    im.frustumCulled = false; im.renderOrder = 3;
+    W.add(im);
+    this.flammen = im;
+  },
+
+  // ── Hitzeflimmern (Fassung 1.6): Über der heissen Fahrbahn spiegelt weiter vorn der Himmel, in wandernden, zitternden Flecken
+  //    (wie Wasser auf der Strasse). Nur bei flachem Blick und ab etwa 30 m; def.wetter.flimmern = Stärke. Grafik.belag ruft das für die Beläge auf. ──
+  flimmernStoff(mat) {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uFlimmern = this.flimmern; sh.uniforms.uZeit = Leben.zeit;
+      sh.vertexShader = 'varying vec3 vWeltF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWeltF = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform float uFlimmern;\nuniform float uZeit;\nvarying vec3 vWeltF;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (uFlimmern > 0.0) {
+          vec3 bl = vWeltF - cameraPosition;
+          float ab = length(bl), flach = abs(bl.y) / max(ab, 0.001);
+          float m = smoothstep(14.0, 40.0, ab) * (1.0 - smoothstep(0.06, 0.2, flach)) * (1.0 - smoothstep(300.0, 460.0, ab));
+          if (m > 0.001) {
+            float w = sin(vWeltF.x * 1.3 + vWeltF.z * 0.5 + uZeit * 6.0 + sin(vWeltF.z * 0.9 - uZeit * 2.7) * 1.8) * sin(vWeltF.z * 1.1 - vWeltF.x * 0.4 + uZeit * 4.3);
+            float fleck = smoothstep(0.0, 0.22, sin(vWeltF.x * 0.05 + uZeit * 0.21) * sin(vWeltF.z * 0.057 - uZeit * 0.17) + 0.3 + 0.12 * w);   // Pfützen aus Himmel mit zitterndem Rand
+            vec3 himmel = mix(vec3(0.6, 0.71, 0.86), vec3(0.8, 0.82, 0.8), 0.5 + 0.5 * w);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, himmel, clamp(m * fleck * (0.86 + 0.14 * w) * uFlimmern, 0.0, 0.92));
+          }
+        }
+        #include <tonemapping_fragment>`);
+    };
+    mat.customProgramCacheKey = () => 'abenteuer-flimmern';
   },
 };
 
@@ -10194,6 +10600,111 @@ const GROSSBAU = {
       },
     });
   },
+  // Ägypten: Auf dem Plateau neben der Baurampe bauen die Arbeiter eine Pyramide. Lage um Lage kommt dazu, solange der Führende die
+  // ersten Runden fährt; zur letzten Runde schwebt die goldene Spitze (Pyramidion) herab: Trommeln, Fackeln, Goldflitter, Jubel.
+  pyramide(A, G, bk, deko, W, x, y, z, dreh) {
+    const gb = A.gb, LAGEN = 10, HL = 2.5, A0 = 40;                                     // 10 Lagen à 2,5 m, Grundfläche 40 × 40 m
+    const stein = Geo.farbe(SANDSTEIN), stein2 = Geo.farbe(0xc9a978), fuge = Geo.farbe(0x9c7f55), lehm = Geo.farbe(0x9a7650), lehm2 = Geo.farbe(0x7d5e3e);
+    const holz = Geo.farbe(0x8a6a44), holz2 = Geo.farbe(0x5e4630), gold = Geo.farbe(0xffd36a, 1.05), tuch = [0x2f6fd6, 0xc8301e, 0x1e9a8a, 0xe8b830];
+    const c = Math.cos(dreh), sn = Math.sin(dreh), lok = (lx, ly, lz) => [x + lx * c + lz * sn, y + ly, z - lx * sn + lz * c];
+    const zuf = zufallsGenerator(2560);
+    // 1. Fundament und Werkplatz (stehen immer): Steinplattform, Blockstapel, Schlitten mit Blöcken, Sonnensegel der Arbeiter, Krüge
+    const F = bk.f('stein');
+    F.lage(x, y, z, dreh);
+    stumpf(F, 0, -4, 0, 52, 52, 0.6, 48, 48, stein2, stein);
+    for (const [px, pz, n] of [[21, 10, 9], [-21.5, -8, 8], [10, -21.5, 6], [-12, 21.5, 7], [21, -17, 5]]) for (let q = 0; q < n; q++) {
+      const lx = px + (q % 3) * 1.5 - 1.5, lz = pz + Math.floor(q / 3) * 1.3, hy = 0.6 + Math.floor(q / 6) * 1.0;
+      kasten(F, lx, hy, lz, 1.4, 1.0, 1.2, Geo.farbe(q % 2 ? 0xe0c896 : 0xcfb07c, 0.9 + zuf() * 0.14));
+    }
+    for (const [px, pz, w] of [[17, 21, 0.3], [-22, 14, 1.4], [3, 22.5, 0.1]]) {               // Holzschlitten mit einem grossen Block
+      const p = (u, v) => [px + u * Math.cos(w) - v * Math.sin(w), pz + u * Math.sin(w) + v * Math.cos(w)];
+      for (const s of [-0.9, 0.9]) { const a = p(-2.2, s), b = p(2.2, s); F.rohr(a[0], 0.75, a[1], b[0], 0.75, b[1], 0.14, 0.14, holz2, 5, true); }
+      const m = p(0, 0); kasten(F, m[0], 0.9, m[1], 2.4, 1.5, 1.7, Geo.farbe(0xd8bc88));
+    }
+    for (const [px, pz] of [[-19, -19], [19, 19]]) {                                          // Sonnensegel auf vier Stangen
+      for (const [u, v] of [[-3, -2.5], [3, -2.5], [3, 2.5], [-3, 2.5]]) F.rohr(px + u, 0.6, pz + v, px + u, 3.6, pz + v, 0.07, 0.07, holz, 5);
+      const t = Geo.farbe(tuch[px > 0 ? 0 : 1]);
+      F.vier(F.pkt(px - 3.3, 3.6, pz - 2.8, t), F.pkt(px + 3.3, 3.6, pz - 2.8, t), F.pkt(px + 3.3, 3.4, pz + 2.8, t), F.pkt(px - 3.3, 3.4, pz + 2.8, t));
+      for (let q = 0; q < 4; q++) F.kugel(px - 2 + q * 1.3, 0.95, pz + 1.6, 0.35, 0.45, 0.35, Geo.farbe(0xa0522d), 6, 4);   // Wasserkrüge im Schatten
+    }
+    F.kugel(22, 0.6, -2, 2.6, 1.2, 2.2, Geo.farbe(0xd9c08e), 8, 4); F.kugel(-8, 0.6, -22.5, 2.2, 1.0, 2.0, Geo.farbe(0xd9c08e), 8, 4);   // Sandhaufen
+    F.lage();
+    // Arbeiter (Leben: Arme schwingen) und Leute in hellen Gewändern rund um den Platz; sie winken den Autos und jubeln beim Fest
+    for (const [lx, lz] of [[19, 7], [-19, -6], [8, 19.5], [-10, -19.5], [18, -14], [-17, 12], [12, -19]]) { const p = lok(lx, 0.6, lz); Leben.arbeiter.push({ x: p[0], y: p[1], z: p[2], dreh: zuf() * TAU, hex: zuf() < 0.5 ? 0xf2ead8 : 0xd8c49a }); }
+    const tracht = [0xf2ead8, 0x2f6fd6, 0xe8dcc0, 0xc8601e, 0x1e9a8a, 0xf5f0e6, 0x8c2f24, 0xe8b830];
+    for (let q = 0; q < 24; q++) {
+      const w = (q / 24) * TAU + zuf() * 0.1, r = 23 + zuf() * 0.8, lx = Math.cos(w) * r, lz = Math.sin(w) * r;
+      if (Math.abs(lx) > 23.6 || Math.abs(lz) > 23.6) continue;
+      const p = lok(lx, 0.6, lz);
+      A.mensch(p[0], p[1], p[2], Math.atan2(-(lx * c + lz * sn), -(-lx * sn + lz * c)), tracht[q % tracht.length], 0.9 + zuf() * 0.15);
+    }
+    // 2. Die Pyramide wächst Lage um Lage (Stufen aus Kalkstein, jede Lage etwas anders getönt), mit der Lehmrampe an der Ostseite
+    const K = new Form();
+    K.lage(x, y, z, dreh);
+    for (let q = 0; q < LAGEN; q++) {
+      const s = A0 * (1 - q / LAGEN), y0 = 0.6 + q * HL, ton = Geo.farbe(q % 2 ? 0xe2c590 : 0xd6b781, 0.96 + zuf() * 0.06);
+      kasten(K, 0, y0, 0, s, HL, s, ton, ton);
+      kasten(K, 0, y0 + HL - 0.12, 0, s + 0.1, 0.12, s + 0.1, fuge, fuge, false);
+    }
+    // Lehmrampe an der Ostseite: steigt in Stufen von Süden nach Norden bis zur siebten Lage (jede Stufe so hoch wie eine Lage, damit sie
+    // mit ihrer Lage erscheint), 5 m breit, an die Stufen der Pyramide gelehnt
+    for (let j = 0; j < 7; j++) {
+      const z0 = -18 + (36 * j) / 7, x0 = (A0 / 2) * (1 - (j + 0.5) / LAGEN) + 2.6, t = j % 2 ? lehm : lehm2;
+      kasten(K, x0, 0.6 + j * HL, (z0 + 18) / 2, 5, HL, 18 - z0, t, t);
+    }
+    K.lage();
+    const koerper = A.wachsend(K, G.ortStoff('stein'), true);
+    W.add(koerper.m);
+    // 3. Kran auf der Plattform (Leben: dreht hin und her und hebt die Blöcke hinauf)
+    const kp = lok(-21, 0.6, 21);
+    Leben.kran(deko, kp[0], kp[1], kp[2], dreh + 2.4);
+    gb.kran = [kp[0], kp[1], kp[2]];
+    // 4. Goldene Spitze: das Pyramidion, schwebt beim Fest von oben herab auf die oberste Lage
+    const Sp = new Form(), spitzeY = 0.6 + LAGEN * HL;
+    stumpf(Sp, 0, 0, 0, A0 / LAGEN, A0 / LAGEN, 3.4, 0.02, 0.02, gold, gold);
+    const spitze = Sp.netz(G.ortStoff('gold'), true);
+    spitze.position.set(x, y + spitzeY, z); spitze.rotation.y = dreh; spitze.visible = false;
+    W.add(spitze);
+    gb.spitzeY = y + spitzeY + 3.4;
+    // 5. Zum Fest: Fackeln rund um die Plattform und bunte Wimpel an Stangen
+    const ff = A.festFormen(), L = ff.f('licht'), lichter = [];
+    for (let q = 0; q < 10; q++) {
+      const w = (q / 10) * TAU + 0.31, p = lok(Math.cos(w) * 25.5, 0.6, Math.sin(w) * 25.5);
+      ff.f('stein').rohr(p[0], p[1] - 0.2, p[2], p[0], p[1] + 2.6, p[2], 0.09, 0.07, holz2, 5);
+      L.kugel(p[0], p[1] + 2.95, p[2], 0.3, 0.5, 0.3, Geo.farbe(0xffa83a, 1.7), 6, 4);
+      lichter.push(p[0], p[1] + 3.1, p[2], 1.4, 0xffa040, 0.9);
+      if (q % 2 === 0) fahnenschnur(ff, [x, gb.spitzeY - 1.5, z], [p[0], p[1] + 2.6, p[2]], 1.2);
+    }
+    lichter.push(x, gb.spitzeY + 0.5, z, 7, 0xfff0b0, 0.8);
+    const festGr = A.festNetze(G, W, ff);
+    Lichter.setze(festGr, lichter);
+    // Fortschritt → Lagen: bis f = 0,95 kommen alle zehn Lagen dazu, immer eine ganze auf einmal (mit Staub); die Spitze beim Fest
+    let lage = -1;
+    gb.wachse = (f, dt) => {
+      if (gb.festT >= 0) return;
+      const n = Math.min(LAGEN, 1 + Math.floor((f / 0.95) * LAGEN));
+      koerper.zeige(y + 0.6 + n * HL - 0.05);
+      if (n !== lage) {
+        if (lage >= 0 && dt > 0 && A.nahDran(G, x, z, 300)) {
+          const s = A0 * (1 - (n - 1) / LAGEN) / 2, hy = y + 0.6 + n * HL;
+          for (let q = 0; q < 16; q++) { const t = q / 16, seite = Math.floor(t * 4), u = (t * 4 - seite) * 2 - 1, P = [[u, -1], [1, u], [-u, 1], [-1, -u]][seite], p = lok(P[0] * s, 0, P[1] * s); Dunst.neu(p[0], hy, -p[2], P[0] * 1.2, 0.5, -P[1] * 1.2, 1.8, 1.6, 0xe6d3a8, 0.5, 1.8, 0); }
+        }
+        lage = n;
+      }
+    };
+    gb.teile.push({
+      fest() { koerper.zeige(y + 100); spitze.visible = true; spitze.position.y = y + spitzeY + 16; festGr.visible = true; gb.gelandet = false; },
+      zurueck() { spitze.visible = false; festGr.visible = false; koerper.stand = -1; lage = -1; gb.raketen = []; },
+      festBild(t) {
+        const u = clamp(t / 2.6, 0, 1), sinken = 1 - Math.pow(1 - u, 3);
+        spitze.position.y = y + spitzeY + 16 * (1 - sinken) + (u >= 1 ? Math.sin(Math.min(1, (t - 2.6) / 0.5) * Math.PI) * 0.2 * Math.exp(-(t - 2.6) * 3) : 0);
+        if (u >= 1 && !gb.gelandet) {
+          gb.gelandet = true;
+          if (A.nahDran(G, x, z, 520)) for (let q = 0; q < 26; q++) { const w = Math.random() * TAU; Dunst.neu(x + Math.cos(w) * 2.5, y + spitzeY + Math.random() * 2, -(z + Math.sin(w) * 2.5), Math.cos(w) * 3, 1 + Math.random() * 2, Math.sin(w) * 3, 1.4, 1.8, 0xffe7a0, 0.5, 2, 0); }
+        }
+      },
+    });
+  },
 };
 
 // ── Was jede Strecke an Szenen und Regungen dazubaut ──────────────────────
@@ -10280,7 +10791,7 @@ const ABENTEUER_ORTE = {
       const liste = A.yakKoepfe, im = new THREE.InstancedMesh(Fk.geometrie(), G.ortStoff('stein'), liste.length), m4 = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YZX'), qu = new THREE.Quaternion(), po = new THREE.Vector3(), sc = new THREE.Vector3();
       liste.forEach((d, k) => { d.i = k; d.p = -0.9; d.wach = 0; d.ph = zuf() * TAU; e.set(0, d.dreh, d.p, 'YZX'); qu.setFromEuler(e); po.set(d.px, d.py, d.pz); sc.setScalar(d.g); im.setMatrixAt(k, m4.compose(po, qu, sc)); A.regung(Object.assign(d, { x: d.px, y: d.py, z: d.pz, r: 30, art: 'yak' })); });
       im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; W.add(im);
-      A.koepfe = { im, liste, m4, e, qu, po, sc };
+      A.koepfe.push({ im, liste, m4, e, qu, po, sc, art: 'yak' });
     }
     // Schnee fällt von den Ästen, wenn ein Auto dicht an einer Tanne vorbeifährt
     A.baeumeR = A.baeume.map((b) => A.regung({ x: b[0], y: b[1], z: b[2], h: b[3], br: b[3] * 0.25, r: 8.5, art: 'baum', kalt: 0 }));
@@ -10337,16 +10848,77 @@ const ABENTEUER_ORTE = {
       F.vier(F.pkt(a[0] + nx * 0.8, ya + h, a[2] + nz * 0.8, sch), F.pkt(b[0] + nx * 0.8, yb + h, b[2] + nz * 0.8, sch), F.pkt(b[0] - nx * 0.8, yb + h, b[2] - nz * 0.8, sch), F.pkt(a[0] - nx * 0.8, ya + h, a[2] - nz * 0.8, sch));
     }
   },
+
+  // ── Ägypten: Händler und Leute im Basar und auf den Dächern, Ibisse am Nil, Kamele heben den Kopf, Fackeln im Felsentempel (Teil 8i) ──
+  aegypten(A, G, S, W, bk, deko, zuf) {
+    const def = S.def, H = S.haupt, L = S.laenge;
+    const gewand = [0xf2efe6, 0xe8e2d2, 0x9fc2d8, 0x5a7a9a, 0x8a6a4a, 0xc8b89a, 0x3a5a7a, 0x7a3a2a, 0xd8d0b8];
+    // Basar: Händler und Kunden stehen an beiden Seiten der Gasse unter den Tüchern und winken, wenn das Feld durchrast
+    for (const ba of (def.deko || []).filter((d) => d.art === 'basar')) for (let s = ba.s0 + 2; s < ba.s1 - 2; s += 2.6) for (const seite of [1, -1]) {
+      if (zuf() < 0.3) continue;
+      const i = Math.floor((((s % L) + L) % L) / H.ds) % H.n, D = H.hb[i] + (seite > 0 ? S.randL[i] : S.randR[i]) + 1.1 + zuf() * 1.4, o = bk.ort(s, seite * D);
+      if (!bk.frei(o[0], -o[2], 0.4)) continue;
+      A.mensch(o[0], G.hoehe(o[0], -o[2]).y, o[2], Math.atan2(-seite * H.nx[i], seite * H.nz[i]) + (zuf() - 0.5) * 0.8, gewand[Math.floor(zuf() * gewand.length)], zuf() < 0.2 ? 0.66 : 0.92 + zuf() * 0.12);   // Blick zur Gasse
+    }
+    // Flachdächer am Hafen und im Basar: Leute stehen an der Dachkante zur Strasse und schauen herunter
+    let n = 0;
+    for (const d of A.daecher) {
+      if (n >= 26 || d.ab > 16 || zuf() < 0.3) continue;
+      const p = H.projiziere(d.x, -d.z, -1, 0), i = p.i, sg = p.d >= 0 ? 1 : -1, fx = -sg * H.nx[i], fz = sg * H.nz[i], tx = H.tx[i], tz = -H.tz[i], k = 1 + Math.floor(zuf() * 2.6);
+      for (let q = 0; q < k; q++) {
+        const la = (zuf() - 0.5) * (d.br - 1.6), lq = d.tf / 2 - 0.8 - zuf() * 1.2;
+        A.mensch(d.x + fx * lq + tx * la, d.y, d.z + fz * lq + tz * la, Math.atan2(fx, fz) + (zuf() - 0.5) * 0.6, gewand[(n + q) % gewand.length], zuf() < 0.3 ? 0.64 : 0.9 + zuf() * 0.12);
+        n++;
+      }
+    }
+    // Ibisse: am Nilufer (stehen im seichten Wasser) und auf dem Tempeltor; fliegen auf, wenn das Feld kommt
+    for (const ib of def.ibisse || []) {
+      const P = [];
+      for (let q = 0; q < ib.n; q++) {
+        const t = ib.n > 1 ? q / (ib.n - 1) : 0.5, x = lerp(ib.a[0], ib.b[0], t) + (zuf() - 0.5) * 2.5, z = lerp(ib.a[1], ib.b[1], t) + (zuf() - 0.5) * 2.5;
+        P.push([x, ib.y != null ? ib.y : G.hoehe(x, z).y, -z]);
+      }
+      A.schwarm(W, P, ib.r || 26, 'ibis');
+    }
+    // Kamele: Hals und Kopf drehen an der Schulter; dösen mit gesenktem Hals und heben ihn, wenn ein Auto vorbeidonnert
+    if (A.kamelKoepfe.length) {
+      const Fk = new Form(), fell = Geo.farbe(0xb08a5a), dunkel = Geo.farbe(0x5a3e24), zaum = Geo.farbe(0xc8301e);
+      Fk.rohr(0, 0, 0, 0.45, 0.62, 0, 0.26, 0.2, fell, 7, true); Fk.rohr(0.45, 0.62, 0, 0.62, 1.12, 0, 0.2, 0.16, fell, 7, true);   // langer, gebogener Hals
+      Fk.kugel(0.82, 1.16, 0, 0.36, 0.2, 0.18, fell, 7, 4); Fk.kugel(1.12, 1.1, 0, 0.14, 0.13, 0.13, fell, 6, 3);                     // Kopf und Maul
+      Fk.kugel(1.22, 1.08, 0, 0.06, 0.05, 0.11, dunkel, 5, 3);
+      for (const z of [-0.1, 0.1]) Fk.kugel(0.66, 1.33, z, 0.05, 0.09, 0.04, fell, 4, 3);                                             // Ohren
+      Fk.rohr(0.84, 1.03, 0, 1.02, 1.0, 0, 0.21, 0.19, zaum, 8);                                                                       // rotes Halfter
+      const liste = A.kamelKoepfe, im = new THREE.InstancedMesh(Fk.geometrie(), G.ortStoff('stein'), liste.length), m4 = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YZX'), qu = new THREE.Quaternion(), po = new THREE.Vector3(), sc = new THREE.Vector3();
+      liste.forEach((d, k) => { d.i = k; d.p = d.ruhe; d.wach = 0; d.ph = zuf() * TAU; e.set(0, d.dreh, d.p, 'YZX'); qu.setFromEuler(e); po.set(d.px, d.py, d.pz); sc.setScalar(d.g); im.setMatrixAt(k, m4.compose(po, qu, sc)); A.regung(Object.assign(d, { x: d.px, y: d.py, z: d.pz, r: 26, art: 'kamel' })); });
+      im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; W.add(im);
+      A.koepfe.push({ im, liste, m4, e, qu, po, sc, art: 'kamel' });
+    }
+    // Feuerschalen am Nilhafen: zwei Becken auf Säulen neben der Startlinie (ihre Flammen sind Fackeln wie im Tempel)
+    for (const sb of def.feuerschalen || []) {
+      const o = bk.ort(sb[0], sb[1]), y = G.hoehe(o[0], -o[2]).y, F = bk.f('stein'), st = Geo.farbe(0xd9b98a), br = Geo.farbe(0x8a5a2a, 1.1);
+      F.rohr(o[0], y - 0.2, o[2], o[0], y + 2.6, o[2], 0.32, 0.26, st, 10, true); F.rohr(o[0], y + 2.6, o[2], o[0], y + 3.1, o[2], 0.3, 0.62, br, 12, true);
+      A.fackeln.push([o[0], y + 3.0, o[2]], [o[0] + 0.25, y + 2.95, o[2] + 0.1], [o[0] - 0.2, y + 2.95, o[2] - 0.15]);
+    }
+  },
 };
 
-// ── Kulisse: Geräusche der Strecke (Wind mit Böen, Glocken, Hörner, knarrendes Holz, Vögel, Gebetsmühlen) ──
+// ── Kulisse: Geräusche der Strecke (Wind mit Böen, Glocken, Hörner, knarrendes Holz, Vögel, Gebetsmühlen;
+//    seit Fassung 1.6 auch Basargemurmel mit Rufen, Meissel im Steinbruch, knisternde Fackeln, Ibisse, Kamele, Trommeln) ──
 const Kulisse = {
-  an: false, wind: null, def: null,
+  an: false, wind: null, def: null, basar: null,
   start(S) {
     this.stopp();
     const c = Ton.ctx, k = S && S.def.klang;
-    this.def = k || null; this.S = S; this.naechsteGlocke = 6; this.knarrT = 0; this.zeit = 0;
+    this.def = k || null; this.S = S; this.naechsteGlocke = 6; this.knarrT = 0; this.zeit = 0; this.rufT = 3; this.knisterT = 0; this.kamelT = 0;
+    this.meissel = ((k && k.meissel) || []).map((m) => ({ x: m[0], z: -m[1], r: m[2], t: Math.random() * 2 }));
     if (!c || !k) return;
+    if (k.basar) {                                                          // Gemurmel: zwei Bänder Rauschen, deren Lautstärke unruhig springt wie Stimmen
+      const q1 = Ton.quelle(), f1 = c.createBiquadFilter(), g1 = c.createGain(), q2 = Ton.quelle(), f2 = c.createBiquadFilter(), g2 = c.createGain();
+      f1.type = 'bandpass'; f1.frequency.value = 480; f1.Q.value = 1.1; g1.gain.value = 0;
+      f2.type = 'bandpass'; f2.frequency.value = 1350; f2.Q.value = 2.2; g2.gain.value = 0;
+      q1.connect(f1); f1.connect(g1); g1.connect(Ton.fx); q2.connect(f2); f2.connect(g2); g2.connect(Ton.fx);
+      this.basar = { q1, f1, g1, q2, f2, g2, t: 0, x: k.basar[0], z: -k.basar[1], r: k.basar[2], laut: k.basar[3] || 0.05 };
+    }
     const quelle = Ton.quelle(), f = c.createBiquadFilter(), g = c.createGain(), quelle2 = Ton.quelle(), f2 = c.createBiquadFilter(), g2 = c.createGain();
     f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.55; g.gain.value = 0;
     f2.type = 'bandpass'; f2.frequency.value = 1300; f2.Q.value = 6; g2.gain.value = 0;      // Pfeifen des Winds an Kanten (in Böen)
@@ -10356,7 +10928,32 @@ const Kulisse = {
   },
   stopp() {
     if (this.wind) { try { this.wind.quelle.stop(); this.wind.quelle2.stop(); } catch (e) { /* schon gestoppt */ } this.wind.g.disconnect(); this.wind.g2.disconnect(); }
-    this.wind = null; this.an = false;
+    if (this.basar) { try { this.basar.q1.stop(); this.basar.q2.stop(); } catch (e) { /* schon gestoppt */ } this.basar.g1.disconnect(); this.basar.g2.disconnect(); }
+    this.wind = null; this.basar = null; this.an = false;
+  },
+  // Trommelschlag (Darbuka): tiefer Ton mit schnellem Abfall und etwas Rauschen
+  trommel(laut, wann, tief) { const hz = tief || 92; Ton.ton(hz, 0.34, 'sine', laut, hz * 0.55, wann, null, 0.003); Ton.krach(0.07, laut * 0.55, tief ? 900 : 2600, wann); },
+  // Triller zum Fest (hoher, schnell schwingender Freudenruf)
+  triller(hz, dauer, laut, wann) {
+    const c = Ton.ctx; if (!c) return;
+    const t = c.currentTime + (wann || 0), o = c.createOscillator(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+    o.type = 'triangle'; o.frequency.value = hz; vib.frequency.value = 11; vg.gain.value = hz * 0.09; vib.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + 0.15); g.gain.setValueAtTime(laut, t + dauer - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g); g.connect(Ton.fx); g.connect(Ton.hallEin);
+    for (const q of [o, vib]) { q.start(t); q.stop(t + dauer + 0.05); }
+  },
+  // Ruf eines Händlers im Basar: einige gesungene Silben (Sägezahn durch einen Vokal-Filter)
+  ruf(laut) {
+    const c = Ton.ctx; if (!c || laut < 0.002) return;
+    const t0 = c.currentTime + 0.05, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), hz = 230 + Math.random() * 140;
+    o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 800 + Math.random() * 300; f.Q.value = 2.4;
+    g.gain.setValueAtTime(0.0001, t0);
+    let t = t0;
+    for (const m of [1, 1.12, 1.26, 1.12, 1, 0.89].slice(0, 3 + Math.floor(Math.random() * 4))) {
+      o.frequency.setValueAtTime(hz * m, t); g.gain.exponentialRampToValueAtTime(laut, t + 0.03); g.gain.setValueAtTime(laut, t + 0.14); g.gain.exponentialRampToValueAtTime(laut * 0.2, t + 0.2); t += 0.22;
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(f); f.connect(g); g.connect(Ton.fx); g.connect(Ton.hallEin); o.start(t0); o.stop(t + 0.25);
   },
   // Glocke: Schlag mit unharmonischen Teiltönen (laut = Stärke, tief = Grundton in Hz)
   glocke(tief, laut, wann) {
@@ -10379,7 +10976,10 @@ const Kulisse = {
     if (!Ton.ctx || !this.def) return;
     const k = this.def, laut = clamp(1.15 - this.abstand(gb.x, gb.z) / 700, 0.4, 1);
     if (k.hoerner) { for (const [hz, w] of [[73.4, 0], [110, 0.05], [73.4, 5.4], [110, 5.45]]) this.horn(hz, 4.6, 0.05 * laut, w); }
-    for (let q = 0; q < 7; q++) this.glocke(k.festGlocke || 784, 0.035 * laut, 0.4 + q * 0.45 + Math.random() * 0.1);
+    if (k.trommeln) {                                                       // Ägypten: Trommeln im Takt und Freudentriller
+      for (let q = 0; q < 16; q++) this.trommel(0.07 * laut, 0.2 + q * 0.27 + (q % 4 === 3 ? 0.08 : 0), q % 4 === 0 ? 0 : 150);
+      for (const [hz, w] of [[1180, 0.6], [1320, 1.1], [1240, 3.2]]) this.triller(hz, 1.6, 0.022 * laut, w);
+    } else for (let q = 0; q < 7; q++) this.glocke(k.festGlocke || 784, 0.035 * laut, 0.4 + q * 0.45 + Math.random() * 0.1);
     for (let q = 0; q < 4; q++) Ton.krach(0.9, 0.06 * laut, 6500, 0.2 + q * 1.3, null, 3000, 0.6);
     Ton.jubel(1.1 * laut);
   },
@@ -10391,6 +10991,7 @@ const Kulisse = {
   ereignis(e, R) {
     if (!this.def || !Ton.ctx) return;
     if (e.typ === 'los' && this.def.startGlocke) for (let q = 0; q < 3; q++) this.glocke(this.def.startGlocke, 0.06, q * 1.1);
+    if (e.typ === 'los' && this.def.startTrommel) for (const [w, tief] of [[0, 0], [0.45, 0], [0.9, 160], [1.12, 160], [1.35, 0]]) this.trommel(0.09, w, tief);
   },
   // pro Bild (nur im Rennen, nicht im Menü): Wind nach der Böe, Glocken beim Kloster, Holz knarrt unter dem eigenen Auto, Vögel und Mühlen
   proBild(R, dt, still, spieler) {
@@ -10401,6 +11002,7 @@ const Kulisse = {
     w.f.frequency.setTargetAtTime(360 + 520 * boe + Math.sin(this.zeit * 0.37) * 60, t, 0.5);
     w.g2.gain.setTargetAtTime(still ? 0 : (k.wind || 0.03) * 0.35 * boe * boe, t, 0.5);
     w.f2.frequency.setTargetAtTime(1100 + 500 * Math.sin(this.zeit * 0.9), t, 0.3);
+    if (this.basar && still) { this.basar.g1.gain.setTargetAtTime(0, t, 0.1); this.basar.g2.gain.setTargetAtTime(0, t, 0.1); }
     if (still || dt <= 0) return;
     // Glocken beim Kloster (leiser mit dem Abstand)
     if (k.glocken && (this.naechsteGlocke -= dt) < 0) {
@@ -10426,7 +11028,46 @@ const Kulisse = {
     for (const sw of Abenteuer.schwaerme) if (sw.rufe) {
       sw.rufe = false;
       const ab = this.abstand(sw.cx, sw.cz);
-      if (ab < 60) for (let q = 0; q < 5; q++) { const wann = q * 0.18 + Math.random() * 0.25, hz = 820 + Math.random() * 220; Ton.ton(hz, 0.09, 'square', 0.03 * (1 - ab / 60), hz * 0.72, wann, null, 0.005); }
+      if (ab < 60 && sw.art === 'ibis') for (let q = 0; q < 4; q++) { const wann = q * 0.3 + Math.random() * 0.3, hz = 290 + Math.random() * 90, l = 0.03 * (1 - ab / 60); Ton.ton(hz, 0.16, 'sawtooth', l, hz * 0.75, wann, null, 0.01); Ton.krach(0.12, l * 0.6, 700, wann); }   // heiseres Krächzen
+      else if (ab < 60) for (let q = 0; q < 5; q++) { const wann = q * 0.18 + Math.random() * 0.25, hz = 820 + Math.random() * 220; Ton.ton(hz, 0.09, 'square', 0.03 * (1 - ab / 60), hz * 0.72, wann, null, 0.005); }
+    }
+    // Basar: Gemurmel nach dem Abstand zur Gasse, ab und zu ruft ein Händler
+    const B = this.basar;
+    if (B) {
+      const nah = Math.pow(clamp(1 - this.abstand(B.x, B.z) / B.r, 0, 1), 1.5);
+      if ((B.t -= dt) < 0) {
+        B.t = 0.09 + Math.random() * 0.22;
+        B.g1.gain.setTargetAtTime(B.laut * nah * (0.35 + Math.random() * 0.65), t, 0.06); B.g2.gain.setTargetAtTime(B.laut * 0.45 * nah * (0.3 + Math.random() * 0.7), t, 0.05);
+        B.f1.frequency.setTargetAtTime(380 + Math.random() * 260, t, 0.08); B.f2.frequency.setTargetAtTime(1100 + Math.random() * 600, t, 0.06);
+      }
+      if (nah > 0.2 && (this.rufT -= dt) < 0) { this.rufT = 3 + Math.random() * 5; this.ruf(B.laut * 0.7 * nah); }
+    }
+    // Meissel im Steinbruch und an der Pyramide: zwei bis vier helle Schläge, dann Pause
+    for (const m of this.meissel) {
+      if ((m.t -= dt) > 0) continue;
+      m.t = 1.2 + Math.random() * 2.4;
+      const ab = this.abstand(m.x, m.z);
+      if (ab > m.r) continue;
+      const l = 0.03 * Math.pow(1 - ab / m.r, 1.4), n = 2 + Math.floor(Math.random() * 3);
+      for (let q = 0; q < n; q++) { const w = q * (0.3 + Math.random() * 0.08), hz = 2400 + Math.random() * 900; Ton.ton(hz, 0.09, 'triangle', l, hz * 0.9, w, null, 0.002); Ton.krach(0.05, l * 0.7, 3800, w); }
+    }
+    // Fackeln knistern (lauter und mit Fauchen, wenn ein Auto die Flamme aufreisst)
+    if (Abenteuer.fackeln.length && (this.knisterT -= dt) < 0) {
+      this.knisterT = 0.08 + Math.random() * 0.25;
+      let dm = 1e9;
+      for (const f of Abenteuer.fackeln) dm = Math.min(dm, this.abstand(f[0], f[2]));
+      if (dm < 16) Ton.krach(0.025 + Math.random() * 0.03, 0.02 * (1 - dm / 16), 1800 + Math.random() * 2400, Math.random() * 0.05);
+    }
+    for (const d of Abenteuer.fackelR) if (d.knistern) {
+      d.knistern = false;
+      const ab = this.abstand(d.x, d.z);
+      if (ab < 25) { const l = 0.035 * (1 - ab / 25); Ton.krach(0.3, l, 900, 0, null, 400, 0.7); for (let q = 0; q < 4; q++) Ton.krach(0.03, l * 0.8, 2000 + Math.random() * 2500, 0.05 + Math.random() * 0.3); }
+    }
+    // Kamele brummen, wenn sie aufschrecken
+    if ((this.kamelT -= dt) < 0) for (const K of Abenteuer.koepfe) if (K.art === 'kamel' && K.geweckt) {
+      const d = K.geweckt, ab = this.abstand(d.px, d.pz);
+      K.geweckt = null;
+      if (ab < 40) { const l = 0.03 * (1 - ab / 40), hz = 95 + Math.random() * 25; Ton.ton(hz, 0.6, 'sawtooth', l, hz * 0.7, 0, null, 0.05); Ton.krach(0.5, l * 0.6, 260, 0, null, 160, 4); this.kamelT = 2.5; }
     }
   },
 };
@@ -11352,7 +11993,8 @@ const Hud = {
     x.fillStyle = kartFarbe(k); x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke(); x.restore();
   },
 
-  meldung(t, text, plus) { t.meldung.textContent = text; t.meldung.className = 'h-meldung' + (plus ? ' plus' : ''); t.meldZeit = 2.4; },
+  // Fassung 1.6: eine Wagnis-Rückmeldung bleibt stehen (kein «Mini-Turbo!» oder «Boost!» darüber, solange sie noch über 0,8 s zu sehen ist)
+  meldung(t, text, plus) { if (t.meldZeit > 0.8 && / wagnis-/.test(t.meldung.className)) return; t.meldung.textContent = text; t.meldung.className = 'h-meldung' + (plus ? ' plus' : ''); t.meldZeit = 2.4; },
   // Rückmeldung nach einem Wagnis: grün bei Gewinn, rot bei Verlust, etwas länger sichtbar
   wagnis(t, text, gut) { t.meldung.textContent = text; t.meldung.className = 'h-meldung ' + (gut ? 'wagnis-gut' : 'wagnis-schlecht'); t.meldZeit = 3.2; },
   setzeGross(t, text, klein) {
@@ -11619,7 +12261,7 @@ const Spiel = {
       this.spieler.forEach((sp, i) => {
         const k = R.karts[sp.kart];
         Ton.motor(i, clamp(Math.abs(k.v) / CONFIG.fahren.vmax, 0, 1.3), k.eingabe.gas > 0, k.drift !== 0 && !k.luft, k.boostZeit > 0, !k.aufStrasse && Math.abs(k.v) > 5, still,
-          R.S.bruecke[Math.floor(k.sHaupt / R.S.haupt.ds) % R.S.haupt.n] ? 1 : 0);
+          R.S.bruecke[Math.floor(k.sHaupt / R.S.haupt.ds) % R.S.haupt.n] ? 1 : R.S.hall && !k.pfad ? R.S.hall[Math.floor(k.sHaupt / R.S.haupt.ds) % R.S.haupt.n] : 0);   // Hall auf Brücken und im Felsentempel
       });
       if (this.spieler.length === 1) Ton.fremde(R, this.spieler[0].kart, dt, still);
       Kulisse.proBild(R, dt, still, this.spieler);                                     // Wind, Glocken, Holz, Vögel (Teil 8i)
@@ -11963,7 +12605,7 @@ const Menue = {
       z('Lenken', k('A', 'D'), k('←', '→'), 'linker Stick') + z('Gas', k('W'), k('↑'), 'A oder RT') + z('Bremsen, rückwärts', k('S'), k('↓'), 'B oder LT') +
       z('Driften', k('Leertaste'), k('Shift rechts') + ' oder ' + k('Enter'), 'X oder RB') + z('Bauwerk wählen', k('Q') + ' oder ' + k('1') + '–' + k('7'), k(','), 'Steuerkreuz ← →') +
       z('Bauplatz wechseln', k('F'), k('-'), 'Steuerkreuz ↑') + z('Bauen', k('E'), k('.'), 'Y') + z('Zurück auf die Strecke', k('R'), k('⌫'), 'Select') + z('Pause', k('Esc') + ' oder ' + k('P'), '', 'Start') +
-      '</table><p class="hinweis">Allein gelten beide Tastatur-Hälften. Zahlentasten: einmal drücken wählt das Bauwerk, nochmals drücken baut es. <kbd>7</kbd> ist das Wagnis, das es nur am Himalaya gibt. <kbd>M</kbd> schaltet den Ton aus.</p>' +
+      '</table><p class="hinweis">Allein gelten beide Tastatur-Hälften. Zahlentasten: einmal drücken wählt das Bauwerk, nochmals drücken baut es. <kbd>7</kbd> ist das Wagnis, das es am Himalaya und in Ägypten gibt. <kbd>M</kbd> schaltet den Ton aus.</p>' +
       '<div class="spalten"><div><h3>Fahren</h3><p><b>Drift:</b> Taste in der Kurve halten. Nach 1 s sprühen blaue, nach 2 s orange Funken – beim Loslassen gibt es einen Mini-Turbo.</p>' +
       '<p><b>Windschatten:</b> Etwa 1,5 s dicht hinter einem Fahrzeug bleiben, dann wirst du schneller.</p></div>' +
       '<div><h3>Bauen</h3><p><b>Baupunkte</b> gibt es fürs Überholen (+' + CONFIG.bp.ueberholen + ') und fürs Aufholen (+1 pro ' + CONFIG.bp.meterProBP + ' m). Wer führt, verdient nichts und baut nicht. Je grösser dein Rückstand auf den Führenden, desto mehr gibt es; in den ersten ' + CONFIG.bp.startPause + ' s nach dem Start noch nichts.</p>' +
@@ -12306,7 +12948,7 @@ const BL_FRUEHER = ['-2'];
 // eine neue Kennung: Ihre Liste beginnt leer, denn auf der längeren Strecke kann niemand die alten Zeiten mehr schlagen. Die alten
 // Zeiten bleiben gespeichert, auf dem Gerät und in der gemeinsamen Liste, werden aber nicht mehr gezeigt (Johann, 23.11.2026).
 // Fassung 1.4 (20.11.2026): Kiesgrube, Bergpass und Paris neu gebaut. Fassung 1.5: Himalaya. Ein Umbau braucht hier nur eine Zeile.
-const BL_LISTEN = { kiesgrube: 'kiesgrube-14', bergpass: 'bergpass-14', paris: 'paris-14', himalaya: 'himalaya-15' };
+const BL_LISTEN = { kiesgrube: 'kiesgrube-14', bergpass: 'bergpass-14', paris: 'paris-14', himalaya: 'himalaya-15', aegypten: 'aegypten-16' };
 const BL_STUFE = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer', ultra: 'Ultra' };
 const BL_ARTIKEL = { limo: 'der' };                 // «mit der Limousine», sonst «mit dem …»
 const BL_HAKEN = '<svg class="bl-haken" viewBox="0 0 16 16" role="img" aria-label="angemeldet"><title>Angemeldeter Spieler</title><circle cx="8" cy="8" r="8"/><path d="M4.4 8.3 6.9 10.8 11.8 5.6"/></svg>';
