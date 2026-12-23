@@ -2098,7 +2098,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | Teil | Inhalt | Fassung |
 |---|---|---|
 | 1 | Neue Technik, Kiesgrube und Pick-up als Muster | 1.8 |
-| 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9 |
+| 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9, sparsamer in 1.9.1 |
 | 3 | Bergpass und Himalaya | offen |
 | 4 | Ägypten | offen |
 | 5 | Paris und New York | offen |
@@ -2319,7 +2319,7 @@ Keine neuen Werte. Ab welchem Abstand ein Auto gröber gezeichnet wird, steht in
 
 ### Teil 2: Grenzen
 
-- Wie flüssig 1.9 auf dem Laptop läuft, zeigt erst der Test nach dem Zusammenführen.
+- Auf dem Laptop brauchte die Kiesgrube in Fassung 1.9 auf «Hoch» rund doppelt so lange pro Bild wie der Bergpass. Fassung 1.9.1 rechnet darum sparsamer, siehe unten.
 - In der Lobby stehen die Autos der anderen noch ohne Bild. Das kommt mit der neuen Lobby in Teil 6.
 - Die Schrift im Menü und die Anzeigen im Rennen sind noch die alten, auch sie kommen in Teil 6.
 
@@ -2330,6 +2330,54 @@ Keine neuen Werte. Ab welchem Abstand ein Auto gröber gezeichnet wird, steht in
 3. Im Hauptmenü auf «Garage» gehen. Alle acht Autos und ein paar Farben anschauen, das Auto mit der Maus drehen.
 4. Ein Rennen in der Kiesgrube fahren und die anderen Autos von nahem anschauen: Räder, Lampen, Fahrer.
 5. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
+
+### Fassung 1.9.1: dieselben Bilder mit weniger Rechenzeit
+
+Auf Johanns Laptop brauchte die neue Kiesgrube auf «Hoch» doppelt so lange pro Bild wie der Bergpass mit der alten Grafik. Bevor die nächste Strecke an die Reihe kommt, rechnet das Spiel darum sparsamer. Zu sehen ist davon nichts.
+
+**Gemessen auf dem Laptop** (23.12.2026, veröffentlichte Fassung 1.9 in Chrome, Stufe «Hoch», volle Auflösung, auf Akku). Die Zahlen sind Millisekunden pro Bild. Johann hat in dieser Zeit selbst gespielt, darum sind die Werte insgesamt zu hoch. Aussagekräftig ist nur der Vergleich in derselben Zeile, der direkt im Wechsel gemessen wurde.
+
+| Versuch in der Kiesgrube | normal | mit dem Versuch |
+|---|---|---|
+| Ohne Fotos auf Boden, Fels und Bauten | 60,8 | 46,0 |
+| Kantenglättung mit 2 statt 4 Punkten | 59,7 | 49,0 |
+| Ohne Schattenabfragen | 60,8 | 50,9 |
+| Boden nach allem anderen gezeichnet | 61,1 | 55,2 |
+| Ohne Umgebungsverdeckung | 59,7 | 54,0 |
+
+**Was jetzt anders ist:**
+
+- **Oberflächen:** Fotos und Rauschen werden nur noch dort nachgeschlagen, wo man sie sieht. Bisher musste die Grafikkarte unter Windows vermutlich jeden Zweig der Rechnung ausführen, auch die ungenutzten.
+- **Weiche Schatten:** Eine kleine Hilfskarte sagt, wo überhaupt ein Schattenrand liegt. Nur dort tastet die Grafikkarte viele Punkte ab, überall sonst genügt einer.
+- **Reihenfolge:** Autos, Bäume und Bauten kommen zuerst, dann Strasse, Boden und Hügel. Was verdeckt ist, wird gar nicht erst ausgerechnet.
+- **Kantenglättung:** 2 statt 4 Punkte auf «Mittel» und «Hoch», wenn der Bildschirm mindestens 1,35 Bildpunkte pro Punkt hat. Auf «Ultra» bleiben es 4.
+- **Nachbearbeitung:** Die Umgebungsverdeckung rechnet mit einem halb so grossen Tiefenbild und lässt alles aus, was weiter als 260 m weg ist.
+- **Zuschauer:** Höchstens 60 («Hoch») oder 150 («Ultra») Leute tragen die feine Form, immer die nächsten.
+- **Schatten von Kleinteilen und nahen Autos** stehen nur noch in der nahen Schattenkarte.
+
+**Dreiecke / Zeichenaufrufe an der schlimmsten Stelle einer ganzen Runde** in der Kiesgrube mit 8 Fahrern:
+
+| Stufe | 1.9 | 1.9.1 | Budget |
+|---|---|---|---|
+| Niedrig | 158'068 / 100 | 147'042 / 79 | 160'000 / 160 |
+| Mittel | 475'801 / 240 | 427'204 / 243 | 500'000 / 370 |
+| Hoch | 1'078'929 / 315 | 1'001'046 / 338 | 1'200'000 / 450 |
+| Ultra | 2'412'260 / 364 | 1'927'730 / 370 | 2'500'000 / 600 |
+
+**Bilder:** Alte und neue Fassung am selben Ort und zur selben Rennzeit verglichen, zehn Blicke in der Kiesgrube auf «Hoch», zwei davon auch mit doppelter Punktdichte, drei auf «Ultra» und je einer auf den fünf anderen Strecken. Die letzten beiden Punkte der Liste (Zuschauer, Kleinteile und Autoschatten) sind auf «Hoch» an vier Blicken verglichen. Sichtbar verändert sind zwischen 0 und 0,6 % der Bildpunkte, fast alle in bewegtem Staub und in feinen Gittern.
+
+**Zeichenzeit in der Testumgebung** (ohne Grafikkarte): etwa halb so lang, zum Beispiel in der Grube auf «Hoch» 5,0 statt 9,7 s und am Baggersee auf «Ultra» 5,6 statt 10,8 s pro Bild.
+
+**Fahren und Stocken:** 36 von 36 Rennen enden genau gleich wie in Fassung 1.7. Nach dem Start entstehen auf «Hoch» und «Ultra» keine neuen Shader und keine neuen Bilder.
+
+**Grenzen:** Wie viel schneller es auf dem Laptop wird, zeigt erst die Messung nach dem Zusammenführen. Ziel ist, dass die Kiesgrube auf «Hoch» so flüssig läuft wie in Fassung 1.7.
+
+**Prüfliste:**
+
+1. Pull Request zusammenführen und zwei Minuten warten.
+2. Das Spiel öffnen und einmal mit <kbd>Ctrl</kbd> + <kbd>F5</kbd> neu laden. In den Einstellungen steht «Fassung 1.9.1».
+3. Eine Runde in der Kiesgrube fahren: Läuft es flüssiger? Sieht etwas schlechter aus als vorher?
+4. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
 
 ## Wichtigste CONFIG-Werte
 
