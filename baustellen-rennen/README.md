@@ -1,8 +1,8 @@
 # Baustellen-Rennen
 
-Ein 3D-Kartrennen im Low-Poly-Stil für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
+Ein 3D-Kartrennen für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
 
-Das ganze Spiel steckt in einer einzigen Datei: `index.html`.
+Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.8 rund 7 MB, weil freie Fotos von Kies, Asphalt, Fels und Himmel darin eingebettet sind).
 
 ## Starten
 
@@ -16,7 +16,7 @@ Das ganze Spiel steckt in einer einzigen Datei: `index.html`.
 
 ## Die 8 Autos
 
-Es gibt acht Autos in vier Klassen. Jedes hat eine eigene Form, einen eigenen Motorklang und 14 Fähigkeiten mit einem Wert von 1 (schwach) bis 10 (stark). Jedes Auto hat mindestens einen Wert 10, einen zweiten von 8 bis 10 und mindestens zwei Werte von 1 bis 3, und jedes ist in mindestens einer Fähigkeit allein das beste. Die Punktsummen liegen zwischen 75 und 79, im Mittel bei 77. Alle Modelle sind eigene Entwürfe aus einfachen Flächen, ohne Marken, Logos oder Waffen.
+Es gibt acht Autos in vier Klassen. Jedes hat eine eigene Form, einen eigenen Motorklang und 14 Fähigkeiten mit einem Wert von 1 (schwach) bis 10 (stark). Jedes Auto hat mindestens einen Wert 10, einen zweiten von 8 bis 10 und mindestens zwei Werte von 1 bis 3, und jedes ist in mindestens einer Fähigkeit allein das beste. Die Punktsummen liegen zwischen 75 und 79, im Mittel bei 77. Alle Modelle sind eigene Entwürfe aus dem Code, ohne Marken, Logos oder Waffen. Der Pick-up ist seit Fassung 1.8 ganz neu gebaut, die sieben anderen folgen (siehe «Aussehen»).
 
 | Fähigkeit | Sportwagen | Limousine | Panzerwagen | Transporter | Geländewagen | Pick-up | Rennwagen | Rallye-Auto |
 |---|---|---|---|---|---|---|---|---|
@@ -64,7 +64,7 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Andere Autos** hört man aus der richtigen Richtung, leiser mit dem Abstand und mit veränderter Tonhöhe beim Vorbeifahren (wenn ein Spieler allein am Gerät fährt).
 - **Musik:** eigene, im Code erzeugte Stücke fürs Menü und fürs Rennen. In der letzten Runde wird die Musik schneller und dichter. Dazu Signale für Countdown, Überholen, Baupunkte, letzte Runde und Ziel.
 - **Regler:** In den Einstellungen gibt es getrennte Regler für Effekte und Musik und das Stummschalten (auch mit <kbd>M</kbd>). Alles entsteht mit Web Audio, es gibt keine Sound-Dateien.
-- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im Abendlicht, der Bergpass im klaren Morgen. Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
+- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen. Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
 - **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil mit Feluken und Palmen, führt durch die Basargasse unter bunten Tüchern, durch ein Tempeltor mit Reliefs und dann durch die Allee mit liegenden Löwen oder die Säulenhalle, durch einen Steinbruch, an der wachsenden Pyramide und der Sphinx vorbei hinauf aufs Plateau, über den Dünenkamm oder durch das trockene Flussbett, durch eine Steilkurve an der Grossen Düne und durch einen Felsentempel zum Obelisken. In «New York» fährt man nachts im Nieselregen die Avenue hinunter auf den Platz der Lichter mit seinen Leuchtreklamen, unter der Hochbahn hindurch, über die Hängebrücke mit Lichterketten oder durch den Tunnel mit der Glasröhre unter dem Fluss, an Lagerhäusern und Kränen im Hafen vorbei und um den Rohbau eines Wolkenkratzers herum, der mit dem Rennen wächst. Dann geht es durch die Avenue oder das Parkhaus, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Stadtpark mit Karussell und Eisbahn zurück. Am Strassenrand stehen Taxis, aus den Schächten steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen, Läden und Häuser einfache Wörter wie «KINO».
 - **Beläge:** Asphalt, nasser Asphalt, griffiger Beton (im Parkhaus), Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier, in New York drei) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
@@ -79,8 +79,8 @@ Beim ersten Start misst das Spiel kurz, wie schnell das Gerät ein Bild zeichnet
 |---|---|---|
 | Niedrig | Mittelklasse-Handy | keine Schatten, keine Nachbearbeitung, einfache Bäume, kein Gras |
 | Mittel | normaler Laptop | Schatten, Nachbearbeitung mit Leuchten, Bäume mit Blätterkronen, Gras und Blumen, Steine, Seen mit Wellen, Zuschauer, Bauarbeiter, Passanten, Vögel, wehende Fahnen, Kräne mit Gittermast und Bagger, die sich bewegen, Dellen nach Stössen |
-| Hoch | gute Grafikkarte | feinere Schatten, mehr Gras, Sonnenblendung, mehr Rauch und Staub |
-| Ultra | sehr starke Grafikkarte | noch feinere Schatten, Umgebungsverdeckung (Ecken und Fugen dunkeln ab), am meisten Gras und Vögel, schärfere Oberflächen |
+| Hoch | gute Grafikkarte | feinere Schatten in zwei Karten (nah und fern), mehr Gras, Sonnenblendung, mehr Rauch und Staub, Spiegelungen der echten Umgebung, volle Bildschirm-Auflösung bis 4K |
+| Ultra | sehr starke Grafikkarte | noch feinere Schatten, Umgebungsverdeckung (Ecken und Fugen dunkeln ab), am meisten Gras und Vögel, die feinsten Formen, auf Full HD bis 1,5-fach feiner gerechnet als der Bildschirm |
 
 **Nachbearbeitung** (ab «Mittel», Teil `7c` im Code): Das Bild wird zuerst in hoher Helligkeits-Auflösung gezeichnet. Danach leuchten helle Stellen weich nach (Lampen, Fenster, Rücklichter, Boost-Felder), auf «Ultra» kommt die Umgebungsverdeckung dazu. Zum Schluss bekommt jeder Ort seine Farbabstimmung: Sättigung, Kontrast, ein leichter Farbstich und dunklere Bildecken (`BILDSTIL` im Code). Im Split-Screen bleiben die Bildecken hell.
 
@@ -91,9 +91,13 @@ Beim ersten Start misst das Spiel kurz, wie schnell das Gerät ein Bild zeichnet
 | Stufe | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | Niedrig | 160’000 | 160 |
-| Mittel | 460’000 | 370 |
-| Hoch | 560’000 | 390 |
-| Ultra | 570’000 | 370 |
+| Mittel | 500’000 | 370 |
+| Hoch | 1’200’000 | 450 |
+| Ultra | 2’500’000 | 600 |
+
+Diese Budgets gelten seit Fassung 1.8 («Niedrig» ist gleich geblieben, bis dahin galten 460’000 / 370, 560’000 / 390 und 570’000 / 370). Neu gilt das Budget auch für die schlimmste Stelle einer ganzen Runde, nicht nur für den Start.
+
+**Bildschärfe (Einstellungen, seit Fassung 1.8):** «Automatisch», 75, 100, 125 oder 150 %. Sie sagt, wie fein das Spiel das Bild rechnet. Der Bildschirm bleibt immer in voller Auflösung, das gerechnete Bild wird weich vergrössert oder verkleinert und am Schluss leicht nachgeschärft. «Automatisch» beginnt bei 2,4 Millionen Bildpunkten, rechnet gröber, bevor es ruckelt, wird wieder schärfer, sobald es reicht, und merkt sich für jede Stufe, wie scharf es auf diesem Gerät zuletzt flüssig war. Es ersetzt den früheren Schalter «Auflösung anpassen»; wer ihn ausgeschaltet hatte, bekommt jetzt auch «Automatisch».
 
 «Ultra» war hier nur auf Kiesgrube und Bergpass gemessen (in der Testumgebung lief die Messung der anderen Strecken in eine Zeitüberschreitung). Seit ihrem Umbau sind Himalaya, Ägypten und New York auf allen vier Stufen gemessen, auch mit dem Fest in der letzten Runde, und liegen überall im Budget (siehe «Neue Strecken: Himalaya, Ägypten und New York»).
 
@@ -593,7 +597,7 @@ Stand 18.11.2026, Version 1.1 (Etappe 1 des Auftrags «Auto-Fähigkeiten, Bots, 
 - **Shader-Programme bleiben erhalten:** Die alten Autos werden erst freigegeben, wenn die neuen vorbereitet sind. Sonst löschte three.js die Programme der Autos und übersetzte sie für das nächste Rennen neu.
 - **Menü-Hintergrund:** Er zeigt die zuletzt gewählte Strecke. Startet man dort, ist die Welt schon gebaut.
 - **Bildrate-Grenze (Einstellungen):** «Automatisch», 30, 60 oder «Aus». Automatisch: Auf Bildschirmen mit mehr als 75 Hz zeichnet das Spiel nur jedes zweite Bild, wenn es die volle Rate nicht schafft. Gleichmässig 72 Bilder wirken ruhiger als zwischen 90 und 144 springend.
-- **Auflösung anpassen (Einstellungen, an):** Bremst die Grafikkarte (Bilder zu langsam, das Spiel selbst rechnet aber wenig), zeichnet das Spiel mit etwas weniger Bildpunkten, bis 70 % der Stufe (auf «Niedrig» bis 85 %). Reicht es wieder, wird es langsam wieder schärfer.
+- **Auflösung anpassen (bis Fassung 1.7; seit 1.8 heisst es «Bildschärfe», siehe «Grafik-Stufen»):** Bremst die Grafikkarte (Bilder zu langsam, das Spiel selbst rechnet aber wenig), zeichnet das Spiel mit etwas weniger Bildpunkten, bis 70 % der Stufe (auf «Niedrig» bis 85 %). Reicht es wieder, wird es langsam wieder schärfer.
 - **Vorschlag nach dem Rennen:** Lief ein Rennen dauerhaft unter 45 Bildern pro Sekunde (Handy und Tablet unter 28), schlägt das Ergebnis die nächsttiefere Grafik-Stufe vor, mit einem Knopf zum Wechseln.
 
 ### Messungen vorher und nachher
@@ -635,8 +639,8 @@ Was online geändert ist: Die Verzögerung der fremden Autos passt sich pro Auto
 |---|---|
 | `leistung.strecke`, `autos`, `dauer`, `aufwaermen` | Leistungstest: New York, 12 Autos, 20 s pro Stufe, die ersten 3 s zählen nicht |
 | `leistung.haenger` | 50: ein Bild über 50 ms zählt als Hänger |
-| `leistung.skalaMin`, `skalaSchritt`, `skalaRuhe` | Auflösung anpassen: bis 0,7 (auf «Niedrig» 0,85), Schritte von 0,1, danach 1,5 s Ruhe |
-| `leistung.zuLangsam`, `reicht` | 1,25 und 1,08: ab wann die Auflösung sinkt und wieder steigt (Bildabstand mal Ziel) |
+| `leistung.skalaMin`, `skalaSchritt`, `skalaRuhe` | Bildschärfe «Automatisch»: bis 0,5 (bis Fassung 1.7: 0,7; auf «Niedrig» 0,85), Schritte von 0,1, danach 1,5 s Ruhe |
+| `leistung.zuLangsam`, `reicht` | 1,12 und 1,05 (bis Fassung 1.7: 1,25 und 1,08): ab wann die Auflösung sinkt und wieder steigt (Bildabstand mal Ziel) |
 | `leistung.vorschlag`, `vorschlagHandy` | 45 und 28 Bilder pro Sekunde: darunter schlägt das Ergebnis eine tiefere Stufe vor |
 | `netz.puffer`, `pufferMin`, `pufferMax` | Verzögerung der fremden Autos: Start 0,10 s, nie unter 0,06 s, nie über 0,40 s |
 | `netz.pufferAnteil`, `pufferAbstand`, `pufferRand` | 0,98 der Pakete, 1,5 Abstände, 0,012 s Rand |
@@ -2087,6 +2091,149 @@ Stand Fassung 1.7, nach allen drei Teilen. Wo ein Wert in einem späteren Teil n
 | Bilder von jeder Szene, der Baustelle in jeder Runde, den Gabelungen, dem Wagnis, dem Baumenü und jeder Grafikstufe, dazu eine Bildfolge einer Runde | 78 (`e5-`), 81 (`e6-`) und 104 (`e7-`) Bilder | erreicht |
 | Drei Teile, jeder mit eigenem Commit und Pull Request, README-Abschnitt und Prüfliste | Fassung 1.5, 1.6 und 1.7 | erreicht |
 
+## Aussehen: alle Strecken, alle Autos, Menü und Anzeigen
+
+Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer, echter und mit viel mehr Einzelheiten. Am Fahren ändert sich nichts. Der Auftrag hat sechs Teile, jeder mit einer eigenen Fassung ab 1.8. Eine Strecke ist ganz fertig, bevor die nächste beginnt.
+
+| Teil | Inhalt | Fassung |
+|---|---|---|
+| 1 | Neue Technik, Kiesgrube und Pick-up als Muster | 1.8 |
+| 2 | Die sieben anderen Autos, die Fahrer, die Garage | offen |
+| 3 | Bergpass und Himalaya | offen |
+| 4 | Ägypten | offen |
+| 5 | Paris und New York | offen |
+| 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | offen |
+
+### Teil 1: Was neu ist
+
+**Technik (für alle Strecken, die umgebaut sind):**
+
+- **Oberflächen aus freien Fotos:** Asphalt, Kies, Erde, Fels, Holz, Rinde und mehr, je als Farbbild und Reliefbild. Die Kacheln liegen versetzt und gedreht ineinander, darum sieht man keine Wiederholung. Nah an der Kamera kommt eine zweite, feinere Lage dazu. Böden gehen nach Hang, Höhe und Abstand zur Strasse unregelmässig ineinander über. Gerechnet wird auf der Grafikkarte.
+- **Himmel aus einem Foto,** 17,1 Bildpunkte pro Grad auf «Ultra». Die Farbe des Himmels, des Dunsts und des Schattenlichts kommt aus demselben Bild, darum passt alles zusammen.
+- **Zwei Schattenkarten:** eine feine rund um das Auto und eine für die Ferne. Der Schattenrand wird weicher, je weiter der Schatten vom Gegenstand weg ist. Hügel und Kieswände werfen Schatten über die ganze Grube.
+- **Licht:** Heller Boden hellt Wände und Autos von unten auf, körniger Boden leuchtet in der tiefen Sonne, Blätter und Gras lassen Licht durch, Staub leuchtet im Gegenlicht.
+- **Spiegelungen:** An 10 («Hoch») oder 16 Stellen («Ultra») der Strecke entsteht beim Laden ein Rundumbild. Lack, Scheiben, Pfützen und See zeigen die Umgebung der Stelle, an der das Auto gerade ist.
+- **Teilchen:** Staub, Kies, Rauch und Feuerstrahl mit Struktur und Licht statt runder Scheiben, ohne harten Schnitt am Boden.
+- **Bildschärfe:** neue Einstellung, siehe «Grafik-Stufen».
+- **Schneller da:** Das Menü erscheint sofort und ist bedienbar. Die Landschaft dahinter entsteht im Hintergrund, und der Browser bereitet die Grafik vor, ohne dass die Seite stehen bleibt.
+
+**Kiesgrube, «Goldener Abend in der Grube»:** neues Gelände mit Kieswänden in Terrassen, Regenrinnen und Geröll am Fuss. Halden aus echten Körnern mit den grossen Steinen unten. Ein milchig türkiser Baggersee mit Schilf und schwimmendem Bagger, in dem sich die Abendsonne spiegelt. Bewaldete Hügel in drei Ebenen im Dunst, ein Dorf mit Kirchturm, Strommasten. Ein Werkhof mit Wellblechhalle, Siebanlage, Radladern, Förderbändern, Silo, Containern, Fässern und Paletten. Birken, Föhren und Fichten mit Ästen und einzelnen Blättern, Brombeeren, Disteln, trockenes Gras. Über 200 Leute mit Gesicht, Haaren und Kleidern mit Falten: Zuschauer auf der Tribüne, Arbeiter, Angler, Spaziergänger. Die Strasse hat Korn, polierte Fahrspuren, Teerfugen, Schächte, Flicken, Gummiabrieb und abgenutzte Linien. Randsteine haben Kanten und abgeplatzte Farbe, Leitplanken Schrauben und Stösse. Auch alle Bauwerke der Spieler sind neu: Rampen, Pylonen, Absperrungen, Schlamm, Umleitung und Abkürzung.
+
+**Pick-up:** ganz neu gebaut, 53'857 Dreiecke auf «Hoch» und 106'615 auf «Ultra» (früher 11'243). Gewölbtes Blech mit gleich breiten Fugen, Scheinwerfer mit Glas und Reflektor, Gitter mit echten Öffnungen, Reifen mit Profil und beschrifteter Flanke, Felgen mit Schrauben, Bremsscheiben, sichtbare Federung. Innen Armaturen, Sitze mit Gurten, Spiegel. Am Steuer sitzt eine Person mit Helm, Visier und Handschuhen, die lenkt und den Kopf in die Kurve dreht. Auf der Ladefläche liegen Werkzeug, Pylonen und Zementsäcke, auf dem Überrollbügel sitzen vier Lampen. Staub und Schlamm sammeln sich während des Rennens, Dellen haben Kratzer.
+
+**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist. Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
+
+### Teil 1: Gemessen
+
+Alle Werte mit `tools/ziele.js`, `tools/leistung.js` und `m7/rundenlast.js` in meiner Testumgebung.
+
+| Was | 1.7 auf «Ultra» | Ziel «Hoch» | «Hoch» jetzt | Ziel «Ultra» | «Ultra» jetzt |
+|---|---|---|---|---|---|
+| Bild | Bildschirm | Bildschirm bis 4K | Bildschirm bis 4K | dazu bis 1,5-fach | bis 1,5-fach auf Full HD |
+| Strasse und Boden, Bildpunkte pro Meter | 57 bis 85 | 200 | 341 bis 512 | 340 | 341 bis 512, nah dazu die feine zweite Lage |
+| Hauswände in der Kiesgrube (Putz, Wellblech), Bildpunkte pro Meter | 25 | 100 | 256 bis 569 | 200 | 256 bis 569 |
+| Schatten bis 25 m, cm pro Bildpunkt | 3,9 | 2,5 | 2,4 | 1,2 | 1,2 |
+| Himmel, Bildpunkte pro Grad | 5,7 | 11 | 12,8 | 15 | 17,1 |
+| Eigenes Auto (Pick-up), Dreiecke | 11'243 | 25'000 | 53'857 | 40'000 | 106'615 |
+| Baum in der Nähe, Dreiecke | 112 bis 176 | 1'500 | 2'582 bis 4'744 | 3'000 | 3'762 bis 6'534 |
+| Landschaft am Horizont, Dreiecke | 156 | 20'000 | 40'960 | 60'000 | 107'520 |
+| Grafikspeicher für Oberflächen | 35 bis 51 MB | 300 MB | 254 MB | 600 MB | 352 MB |
+
+Auf «Mittel» belegen die Oberflächen 109 MB (erlaubt sind 120 MB).
+
+**Dreiecke / Zeichenaufrufe in der Kiesgrube** mit 8 Fahrern, 5 s nach dem Start und an der schlimmsten Stelle einer ganzen Runde:
+
+| Stufe | 1.7 Start | 1.8 Start | 1.7 schlimmste Stelle | 1.8 schlimmste Stelle | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 92'806 / 83 | 108'285 / 101 | 77'678 / 65 | 159'829 / 104 | 160'000 / 160 |
+| «Mittel» | 404'151 / 219 | 389'536 / 220 | 405'392 / 222 | 459'255 / 262 | 500'000 / 370 |
+| «Hoch» | 381'536 / 162 | 773'106 / 322 | 482'222 / 224 | 1'045'798 / 387 | 1'200'000 / 450 |
+| «Ultra» | 491'035 / 143 | 1'111'023 / 343 | 595'281 / 222 | 2'054'903 / 476 | 2'500'000 / 600 |
+
+**Die anderen fünf Strecken** 5 s nach dem Start (Dreiecke / Zeichenaufrufe, alle im Budget):
+
+| Strecke | «Niedrig» | «Mittel» | «Hoch» | «Ultra» |
+|---|---|---|---|---|
+| Bergpass | 76'358 / 81 | 376'322 / 205 | 575'972 / 241 | 625'253 / 203 |
+| Paris | 116'710 / 79 | 390'029 / 143 | 680'092 / 250 | 838'830 / 265 |
+| Himalaya | 115'984 / 77 | 337'196 / 162 | 513'564 / 217 | 619'322 / 241 |
+| Ägypten | 137'181 / 103 | 450'154 / 216 | 661'832 / 226 | 820'191 / 256 |
+| New York | 128'081 / 115 | 345'533 / 237 | 477'629 / 264 | 568'095 / 215 |
+
+**Vor dem Umbau auf Johanns Laptop gemessen** (22.12.2026, Fassung 1.7, Intel-Arc-Grafik, Fenster 1426 × 724 bei doppelter Dichte, 60 Hz): So viele Millisekunden rechnet die Grafikkarte an einem Bild. Für 60 Bilder pro Sekunde dürfen es höchstens 16 sein.
+
+| Strecke | «Mittel» | «Hoch» | «Ultra» |
+|---|---|---|---|
+| Kiesgrube | 9,9 | 21,1 | 21,3 |
+| Bergpass | 7,7 | 17,2 | 17,8 |
+| Paris | 11,3 | 23,5 | 25,8 |
+| Himalaya | 18,7 | 32,5 | 37,1 |
+| Ägypten | 13,7 | 20,5 | 18,4 |
+| New York | 15,4 | 19,8 | 26,1 |
+
+Dort lag schon 1.7 auf «Ultra» über der Grenze. Darum pendelt sich die neue Bildschärfe «Automatisch» so ein, dass die Bildrate des Bildschirms hält. Den gleichen Test macht der Laptop nach dem Zusammenführen noch einmal (Prüfliste unten).
+
+**Fahren:** `tools/gleichcheck.js` vergleicht 36 Rennen auf allen sechs Strecken mit Fassung 1.7: alle 36 enden genau gleich. `tools/naehe.js`: Nichts ragt in die Strasse, auf der Haupt- und auf allen Nebenstrecken der Kiesgrube.
+
+**Kein Stocken:** `tools/haenger.js` fand in einem ganzen Rennen auf «Mittel», «Hoch» und «Ultra» keinen neuen Shader nach dem Start. Auch neue Bilder entstehen im Rennen keine mehr.
+
+**Laden** (Software-Grafik ohne Grafikkarte, darum viel langsamer als ein echtes Gerät): vom Knopf «Rennen starten» bis zum Countdown 1,0 s in Fassung 1.7 und 21,6 s in 1.8 auf «Hoch», 34 s auf «Ultra». Fast die ganze Zeit rechnet dort der Prozessor die ersten Bilder, die auf einem echten Gerät die Grafikkarte rechnet. Ob das Ziel (höchstens 3 s länger) erreicht ist, zeigt erst der Laptop. Das Menü erscheint nach 1,5 s.
+
+### Teil 1: Herkunft der Fotos
+
+Alle Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0: frei für jeden Zweck, ohne Namensnennung. Sie sind verkleinert (512 bis 1024 Bildpunkte im Quadrat, der Himmel 6144 × 978), auf gleiche Helligkeit gebracht, als AVIF gespeichert und stehen am Ende der `index.html`, jedes auf einer eigenen Zeile.
+
+| Im Spiel | Foto bei Poly Haven | Kachel | Grösse |
+|---|---|---|---|
+| Asphalt | [asphalt_track](https://polyhaven.com/a/asphalt_track) | 2,0 m, 1024 Bildpunkte | 397 KB |
+| Beton | [dirty_concrete](https://polyhaven.com/a/dirty_concrete) | 3,0 m, 768 Bildpunkte | 188 KB |
+| Wellblech | [corrugated_iron_03](https://polyhaven.com/a/corrugated_iron_03) | 2,0 m, 512 Bildpunkte | 8 KB |
+| Erde mit Steinen | [rocks_ground_02](https://polyhaven.com/a/rocks_ground_02) | 2,4 m, 1024 Bildpunkte | 628 KB |
+| Fels und Kieswand | [rock_face_03](https://polyhaven.com/a/rock_face_03) | 3,0 m, 1024 Bildpunkte | 394 KB |
+| Wiese und Waldboden | [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) | 2,4 m, 1024 Bildpunkte | 577 KB |
+| Holz | [weathered_planks](https://polyhaven.com/a/weathered_planks) | 2,0 m, 768 Bildpunkte | 73 KB |
+| Kies | [gravel_floor](https://polyhaven.com/a/gravel_floor) | 2,25 m, 1024 Bildpunkte | 646 KB |
+| grobe Kiesel | [ganges_river_pebbles](https://polyhaven.com/a/ganges_river_pebbles) | 2,4 m, 1024 Bildpunkte | 371 KB |
+| Putz | [worn_plaster_wall](https://polyhaven.com/a/worn_plaster_wall) | 1,8 m, 768 Bildpunkte | 88 KB |
+| Rinde | [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | 1,0 m, 512 Bildpunkte | 112 KB |
+| Rost | [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | 2,0 m, 512 Bildpunkte | 78 KB |
+| Dachziegel | [clay_roof_tiles_03](https://polyhaven.com/a/clay_roof_tiles_03) | 2,6 m, 768 Bildpunkte | 151 KB |
+| Himmel der Kiesgrube | [evening_road_01_puresky](https://polyhaven.com/a/evening_road_01_puresky) | 6144 × 978 Bildpunkte | 240 KB |
+
+### Teil 1: CONFIG-Werte
+
+| Wert | Einstellung | Bedeutung |
+|---|---|---|
+| `grafik.schaerfe` | `start` 2,4, `ultraPunkte` 4,7, `min` 1,0, `hoechstens` 8,4 | Bildschärfe in Millionen Bildpunkten |
+| `grafik.sonden` | «Hoch» 10, «Ultra» 16 | Rundumbilder pro Strecke für die Spiegelungen |
+| `grafik.budget` | siehe «Grafik-Stufen» | neue Budgets |
+| `grafik.auto` | 5 / 10 / 22 ms | automatische Wahl der Stufe |
+| `leistung.skalaMin`, `zuLangsam`, `reicht` | 0,5, 1,12, 1,05 | wie früh und wie weit «Automatisch» gröber rechnet |
+
+### Teil 1: Entscheidungen
+
+- **Fotos statt Rechnen:** Johann hat am 22.12.2026 freie Fotos für Oberflächen und Himmel erlaubt. Alle Modelle (Autos, Häuser, Bäume, Menschen, Maschinen) bleiben eigene Arbeit aus dem Code.
+- **«Automatisch» für alle:** Der alte Schalter «Auflösung anpassen» ist weg. Wer ihn ausgeschaltet hatte, bekommt die neue Automatik, weil die neue Grafik mehr rechnet. Wer es fest will, wählt 100 %.
+- **Die Welt wird beim Wechsel der Grafik-Stufe neu gebaut,** weil jede Stufe eigene Oberflächen und Formen hat. Das dauert auf einem Laptop ein bis zwei Sekunden, das Menü bleibt dabei bedienbar.
+- **«Niedrig» bekommt die neue Landschaft in einfacher Fassung:** gleiche Formen und Farben, kleinere Fotos, weniger Kleinteile, weiter ohne Schatten.
+- **Bauwerke beim Bauen** erscheinen weiter als durchsichtiges blaues Hologramm, damit man sie sofort erkennt.
+- **Viel Schmuck, aber nichts im Weg:** Auf der Fahrbahn liegt nur, was man überfahren kann. Schilder, Boost-Felder und Baustellen sind heller und farbiger als alles andere.
+
+### Teil 1: Grenzen
+
+- Wie flüssig Fassung 1.8 auf dem Laptop läuft, zeigt erst der Test nach dem Zusammenführen. In meiner Testumgebung gibt es keine Grafikkarte.
+- Beim allerersten Laden nach einer neuen Fassung übersetzt der Browser die neue Grafik einmal. Das kann einige Sekunden dauern, danach merkt er sich das Ergebnis.
+- In der ersten Sekunde nach dem Laden zeigt das Menü noch den gemalten Himmel, bis das Foto entpackt ist.
+- Die sieben anderen Autos sehen neben dem neuen Pick-up noch einfach aus. Sie sind in Teil 2 an der Reihe.
+
+### Teil 1: Prüfliste
+
+1. Pull Request zusammenführen und zwei Minuten warten.
+2. Das Spiel öffnen und einmal mit <kbd>Ctrl</kbd> + <kbd>F5</kbd> neu laden. In den Einstellungen steht «Fassung 1.8».
+3. In den Einstellungen nachsehen: Grafik «Ultra», Bildschärfe «Automatisch».
+4. Kiesgrube wählen, Pick-up nehmen, eine Runde fahren. Läuft es ruhig? Sind Strasse, Kies und Himmel scharf?
+5. In den Einstellungen den Leistungstest starten und die Tabelle fotografieren oder mir schreiben, was dort steht.
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
@@ -2120,7 +2267,8 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `bots.gabel` | `auto` 0,22, `lieb` 0,18, `verkehr` 0,07, `hinten` 0,12, `wechsel` 0,12, `folgen` 0,12, `sehen` 0,35 | Wahl der Bots an einer Gabelung: nach Auto, eigener Vorliebe, Verkehr und Lage im Rennen, mit Abwechslung, ohne dem Vordermann einfach zu folgen, weg von einem gesehenen Hindernis (siehe «Neue Strecken») |
 | `bots.pylonen` | 0,4 | so oft wie früher setzen Bots Pylonen (1 = wie bis 17.11.2026, 0 = nie) |
 | `bots.schlammSparen` | 0,5 | so oft sparen Bots ihre Punkte, statt ein Schlammloch zu bauen (0 = nie, wie bis 17.11.2026) |
-| `grafik.auto` | 3,5 / 8 / 16 ms | so schnell muss ein Bild auf «Hoch» sein für «Ultra», «Hoch», «Mittel» |
+| `grafik.auto` | 5 / 10 / 22 ms | so schnell muss ein Bild auf «Hoch» sein für «Ultra», «Hoch», «Mittel» (bis Fassung 1.7: 3,5 / 8 / 16 ms, seither rechnet «Hoch» mehr) |
+| `grafik.schaerfe` | Start 2,4, höchstens 4,7 und 8,4, mindestens 1,0 | Bildschärfe in Millionen Bildpunkten: womit «Automatisch» beginnt, wie fein es auf «Ultra» höchstens rechnet, was auch «150 %» nicht überschreitet und was «Automatisch» nie unterschreitet |
 | `grafik.leben` | Gras 6000 / 14000 / 26000 | Gras, Blumen, Steine und Vögel pro Grafik-Stufe |
 | `grafik.leben.passanten` | 50 / 90 / 140 | Fussgänger in Paris und New York ab «Mittel» |
 | `grafik.lod` | 30 / 45 / 70 m | ab dieser Entfernung zeigen Autos ihre einfache Fassung («Mittel», «Hoch», «Ultra») |
