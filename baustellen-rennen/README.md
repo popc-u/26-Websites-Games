@@ -16,7 +16,7 @@ Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.8 r
 
 ## Die 8 Autos
 
-Es gibt acht Autos in vier Klassen. Jedes hat eine eigene Form, einen eigenen Motorklang und 14 Fähigkeiten mit einem Wert von 1 (schwach) bis 10 (stark). Jedes Auto hat mindestens einen Wert 10, einen zweiten von 8 bis 10 und mindestens zwei Werte von 1 bis 3, und jedes ist in mindestens einer Fähigkeit allein das beste. Die Punktsummen liegen zwischen 75 und 79, im Mittel bei 77. Alle Modelle sind eigene Entwürfe aus dem Code, ohne Marken, Logos oder Waffen. Der Pick-up ist seit Fassung 1.8 ganz neu gebaut, die sieben anderen folgen (siehe «Aussehen»).
+Es gibt acht Autos in vier Klassen. Jedes hat eine eigene Form, einen eigenen Motorklang und 14 Fähigkeiten mit einem Wert von 1 (schwach) bis 10 (stark). Jedes Auto hat mindestens einen Wert 10, einen zweiten von 8 bis 10 und mindestens zwei Werte von 1 bis 3, und jedes ist in mindestens einer Fähigkeit allein das beste. Die Punktsummen liegen zwischen 75 und 79, im Mittel bei 77. Alle Modelle sind eigene Entwürfe aus dem Code, ohne Marken, Logos oder Waffen. Der Pick-up ist seit Fassung 1.8 ganz neu gebaut, die sieben anderen seit Fassung 1.9 (siehe «Aussehen»).
 
 | Fähigkeit | Sportwagen | Limousine | Panzerwagen | Transporter | Geländewagen | Pick-up | Rennwagen | Rallye-Auto |
 |---|---|---|---|---|---|---|---|---|
@@ -670,7 +670,7 @@ Jedes Auto hat jetzt 14 Fähigkeiten mit Werten von 1 bis 10 (Tabelle unter «Di
 
 ### In der Auto-Wahl
 
-Unter dem Showroom stehen 14 Balken von 1 bis 10 in fünf Gruppen: Fahren (Höchsttempo, Beschleunigung, Lenkung, Kurvenlage), Drift (Aufladung, Turbo), Robust (Rempeln, Bande, Hindernisse), Strecke (Gelände, Windschatten, Rampen und Boost-Felder) und Bauen (Baukosten, BP-Aufladung). Rot sind Werte von 1 bis 3, grün Werte von 8 bis 10. Daneben stehen Klasse, Typ, das gemessene Risiko und zwei Zeilen «Stark bei …» (alle Werte ab 8) und «Risiko bei …» (die Werte bis 3). Antippen, Zeigen mit der Maus oder Ansteuern mit der Tab-Taste erklärt eine Fähigkeit in einem Satz mit der echten Wirkung, zum Beispiel «Baukosten 3: Alle Bauwerke kosten 1,3-mal so viel.» Bei der Auslosung des Zufalls-Autos zeigt eine Karte die Kurzfassung: Typ, Risiko, die drei stärksten und die zwei schwächsten Werte.
+(Seit Fassung 1.9 stehen die Fähigkeiten in der Garage, alle mit vollem Namen, siehe «Aussehen», Teil 2.) Unter dem Showroom stehen 14 Balken von 1 bis 10 in fünf Gruppen: Fahren (Höchsttempo, Beschleunigung, Lenkung, Kurvenlage), Drift (Aufladung, Turbo), Robust (Rempeln, Bande, Hindernisse), Strecke (Gelände, Windschatten, Rampen und Boost-Felder) und Bauen (Baukosten, BP-Aufladung). Rot sind Werte von 1 bis 3, grün Werte von 8 bis 10. Daneben stehen Klasse, Typ, das gemessene Risiko und zwei Zeilen «Stark bei …» (alle Werte ab 8) und «Risiko bei …» (die Werte bis 3). Antippen, Zeigen mit der Maus oder Ansteuern mit der Tab-Taste erklärt eine Fähigkeit in einem Satz mit der echten Wirkung, zum Beispiel «Baukosten 3: Alle Bauwerke kosten 1,3-mal so viel.» Bei der Auslosung des Zufalls-Autos zeigt eine Karte die Kurzfassung: Typ, Risiko, die drei stärksten und die zwei schwächsten Werte.
 
 Die Bilder liegen im Projektordner unter `leistung/`: `e2-sport-wahl.png` (Auto-Wahl am Computer), `e2-handy-wahl.png` (Auto-Wahl auf dem Handy mit der Erklärung zu «Gelände 10») und `e2-handy-los.png` (Karte bei der Auslosung), erzeugt mit `tools/faehigbild.js`.
 
@@ -2098,7 +2098,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | Teil | Inhalt | Fassung |
 |---|---|---|
 | 1 | Neue Technik, Kiesgrube und Pick-up als Muster | 1.8 |
-| 2 | Die sieben anderen Autos, die Fahrer, die Garage | offen |
+| 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9 |
 | 3 | Bergpass und Himalaya | offen |
 | 4 | Ägypten | offen |
 | 5 | Paris und New York | offen |
@@ -2221,10 +2221,10 @@ Alle Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0: 
 
 ### Teil 1: Grenzen
 
-- Wie flüssig Fassung 1.8 auf dem Laptop läuft, zeigt erst der Test nach dem Zusammenführen. In meiner Testumgebung gibt es keine Grafikkarte.
+- Auf dem Laptop läuft die neue Kiesgrube langsamer als die alten Strecken. Die Messwerte stehen unten bei Teil 2.
 - Beim allerersten Laden nach einer neuen Fassung übersetzt der Browser die neue Grafik einmal. Das kann einige Sekunden dauern, danach merkt er sich das Ergebnis.
 - In der ersten Sekunde nach dem Laden zeigt das Menü noch den gemalten Himmel, bis das Foto entpackt ist.
-- Die sieben anderen Autos sehen neben dem neuen Pick-up noch einfach aus. Sie sind in Teil 2 an der Reihe.
+- Die sieben anderen Autos sahen in Fassung 1.8 neben dem neuen Pick-up noch einfach aus. Seit Fassung 1.9 (Teil 2) sind alle neu.
 
 ### Teil 1: Prüfliste
 
@@ -2233,6 +2233,103 @@ Alle Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0: 
 3. In den Einstellungen nachsehen: Grafik «Ultra», Bildschärfe «Automatisch».
 4. Kiesgrube wählen, Pick-up nehmen, eine Runde fahren. Läuft es ruhig? Sind Strasse, Kies und Himmel scharf?
 5. In den Einstellungen den Leistungstest starten und die Tabelle fotografieren oder mir schreiben, was dort steht.
+
+### Teil 2: Was neu ist
+
+**Alle acht Autos sind jetzt neu gebaut** (der Pick-up seit Fassung 1.8, die sieben anderen in 1.9). Es sind eigene Fantasie-Formen mit den Massen echter Autos. Das Blech ist gewölbt und hat gleich breite Fugen, alle Öffnungen sind echte Öffnungen mit Gitter, nichts ist aufgemalt. Aufschriften und Firmennamen sind erfunden.
+
+- **Sportwagen:** flacher Keil mit grossen Lufteinlässen hinter den Türen, drei Linsen und zwei Lichtstäben pro Scheinwerfer, Rückleuchten über die ganze Breite, Flügel, Lippe und Diffusor aus Kohlefaser, vier Endrohre.
+- **Limousine:** Kühlergrill aus feinen Chromstäben, durchgehendes Rücklicht, Chromrahmen um die Fenster, helles Leder, Holz und ein Glasdach.
+- **Panzerwagen:** Platten mit Schweissnähten, Tarnmuster, aufgeklappte Blenden über den Frontscheiben, acht geschraubte Räder, Seil, Werkzeug, Kanister, Suchscheinwerfer und Tarnnetz.
+- **Transporter:** Fahrerhaus mit Lichtbalken und zwei Drehlichtern, Pritsche mit einer Plane, die zwischen den Bügeln durchhängt, Spanngurte, Leiter, Tank, Kiste und Blattfedern.
+- **Geländewagen:** Maske mit sechs Schlitzen, Seilwinde, Schnorchel, Dachträger mit Reserverad, Sandblechen und Lichtbalken.
+- **Rennwagen:** offenes Cockpit mit Überrollbügel, Front- und Heckflügel mit einzelnen Klappen, sichtbare Radaufhängung, glatte Reifen mit farbigem Ring, Kühler in den Seitenkästen.
+- **Rallye-Auto:** breite Kotflügel, vier runde Zusatzlampen, Dachhutze, Überrollkäfig, zweistöckiger Heckflügel, rote Schmutzfänger, Startnummer und Aufkleber.
+
+**Alles, was der Pick-up schon hatte, haben jetzt alle:** Klarlack mit Metallteilchen, in dem sich die echte Umgebung spiegelt, Lampen mit Glas und Reflektor, Bremslicht und Blinker, Reifen mit Profil und beschrifteter Flanke, Bremsscheiben und Sättel, Armaturen mit leuchtenden Anzeigen, Sitze mit Gurten, Spiegel, Scheibenwischer. Staub, Schlamm, Schnee und Tropfen sammeln sich je nach Ort während des Rennens.
+
+**Fahrer:** In jedem Auto sitzt eine Person mit Helm, Visier, Anzug und Handschuhen. Sie hält das Lenkrad, lenkt mit und dreht den Kopf in die Kurve.
+
+**Schrammen:** Dellen zeigen jetzt gerade Kratzer durch Klarlack, Grundierung und Metall und abgeplatzte Farbe in der Mitte.
+
+**Garage:** eine neue Seite, erreichbar aus dem Hauptmenü, aus «Gegen Bots», «Lokal», den Einstellungen und der Lobby. Das gewählte Auto füllt die halbe Fensterbreite, steht in einer Werkhalle mit weichem Licht und spiegelndem Boden und lässt sich mit Maus, Finger oder Pfeiltasten drehen, mit dem Mausrad oder zwei Fingern kommt man näher. Die 16 Farben sind Farbtupfer, die zeigen, ob der Lack glänzt, matt ist oder metallisch schimmert. Alle 14 Fähigkeiten stehen mit vollem Namen da. Unten stehen alle acht Autos in der gewählten Farbe zum Antippen.
+
+**Siegerpodest:** steht jetzt in derselben Halle, mit den drei besten Autos.
+
+### Teil 2: Gemessen
+
+**Dreiecke pro Auto.** Ziel für das eigene Auto: mindestens 25'000 auf «Hoch» und 40'000 auf «Ultra».
+
+| Auto | 1.7 nah | 1.9 «Mittel» | 1.9 «Hoch» | 1.9 «Ultra» | einfache Form 1.7 | einfache Form 1.9 |
+|---|---|---|---|---|---|---|
+| Sportwagen | 10'780 | 20'467 | 49'141 | 98'869 | 2'346 | 2'564 |
+| Limousine | 11'090 | 21'469 | 51'025 | 103'629 | 2'346 | 2'434 |
+| Panzerwagen | 19'067 | 24'352 | 56'614 | 113'080 | 3'597 | 1'854 |
+| Transporter | 12'539 | 25'184 | 55'868 | 103'168 | 3'381 | 2'664 |
+| Geländewagen | 12'189 | 24'957 | 56'145 | 111'409 | 2'269 | 2'695 |
+| Pick-up | 11'243 | 25'173 | 54'473 | 107'975 | 2'605 | 3'364 |
+| Rennwagen | 9'057 | 13'826 | 27'749 | 49'983 | 2'045 | 2'717 |
+| Rallye-Auto | 11'519 | 22'716 | 51'912 | 104'158 | 2'269 | 2'574 |
+
+Die einfache Form zeigt «Niedrig» immer und die anderen Stufen weit weg von der Kamera. Zusammen haben alle acht einfachen Formen 20'866 Dreiecke (1.7: 20'858).
+
+**Dreiecke / Zeichenaufrufe an der schlimmsten Stelle einer ganzen Runde** in der Kiesgrube mit 8 Fahrern:
+
+| Stufe | 1.8 | 1.9 | Budget |
+|---|---|---|---|
+| Niedrig | 159'829 / 104 | 158'068 / 100 | 160'000 / 160 |
+| Mittel | 459'255 / 262 | 475'801 / 240 | 500'000 / 370 |
+| Hoch | 1'045'798 / 387 | 1'078'929 / 315 | 1'200'000 / 450 |
+| Ultra | 2'054'903 / 476 | 2'412'260 / 364 | 2'500'000 / 600 |
+
+Die schlimmste Stelle hängt davon ab, wie dicht die Autos gerade beieinander fahren, und schwankt von Lauf zu Lauf um rund 10 %. Auf «Hoch» lag der erste Lauf mit 1'256'470 Dreiecken über dem Budget. Darum bekommen dort jetzt nur noch die zwei nächsten Autos die feinste Form, und Kleinteile fallen etwas früher weg. Zwei Läufe danach ergaben 1'078'929 und 1'054'235.
+
+**Garage:** Das Auto ist zwischen 51,7 und 54,2 % der Fensterbreite gross (Ziel: mindestens die Hälfte), gemessen für alle acht Autos.
+
+**Fassung 1.8 auf Johanns Laptop** (23.12.2026, veröffentlichte Seite, gleiches Gerät wie in Teil 1, aber auf Akku und darum gedrosselt, also nicht direkt mit der Tabelle in Teil 1 vergleichbar): Millisekunden für ein Bild, zuerst mit der Bildschärfe, die das Spiel selbst wählt, dann in voller Auflösung.
+
+| Strecke | «Mittel» | «Hoch» | «Ultra» |
+|---|---|---|---|
+| Kiesgrube (neue Grafik) | 33,6 | 39,7 / 53,1 | 46,0 / 84,5 |
+| Bergpass | 29,3 | 24,7 / 30,4 | 21,9 / 34,4 |
+| Paris | 20,2 | 32,0 / 37,8 | 31,7 / 53,9 |
+| Himalaya | 23,8 | 28,4 / 29,1 | 23,3 / 41,6 |
+| Ägypten | 21,5 | 27,7 / 33,8 | 24,3 / 41,0 |
+| New York | 23,3 | 32,1 / 44,4 | 24,4 / 61,2 |
+
+Die neue Kiesgrube kostet auf «Ultra» in voller Auflösung rund 2,5-mal so viel wie der Bergpass, in Fassung 1.7 war es 1,2-mal so viel. Das Ziel «mindestens so flüssig wie 1.7» ist dort also noch nicht erreicht. Rund die Hälfte der Zeit geht in die neuen Oberflächen. Sie werden sparsamer gemacht, bevor der Bergpass an die Reihe kommt.
+
+**Fahren:** `tools/gleichcheck.js` vergleicht 36 Rennen auf allen sechs Strecken mit Fassung 1.7: alle 36 enden genau gleich.
+
+**Kein Stocken:** `tools/haenger.js` fand in einem ganzen Rennen auf «Hoch» und auf «Ultra» keinen neuen Shader und kein neues Bild nach dem Start.
+
+**Laden** (Software-Grafik ohne Grafikkarte, beide Fassungen gleichzeitig gemessen): vom Knopf «Rennen starten» bis zum Countdown auf «Hoch» 36,9 s in Fassung 1.8 und 36,9 s in 1.9, also gleich lang. Auf einem echten Gerät geht es viel schneller, weil dort die Grafikkarte zeichnet.
+
+### Teil 2: CONFIG-Werte
+
+Keine neuen Werte. Ab welchem Abstand ein Auto gröber gezeichnet wird, steht in `Wagen.WEIT`: auf «Mittel» ab 18 m, auf «Hoch» ab 10 und 30 m, auf «Ultra» ab 13, 34 und 90 m.
+
+### Teil 2: Entscheidungen
+
+- **Die feinste Form bekommen nur die nächsten Autos:** auf «Ultra» die drei nächsten, auf «Hoch» die zwei nächsten, auf «Mittel» die fünf nächsten. Fahren alle acht dicht beieinander, wären es sonst zu viele Dreiecke. Das eigene Auto ist immer dabei.
+- **Fähigkeiten nur noch in der Garage:** Auf den Seiten «Gegen Bots» und «Lokal» waren die Namen abgeschnitten. Dort steht jetzt die Auto-Karte mit «Garage öffnen».
+- **Die Garage zeigt auf «Niedrig» alles wie auf «Mittel»:** Ein einzelnes Auto schafft jedes Gerät.
+- **Autos dürfen sich im Gedränge weiter berühren und leicht überdecken:** Der Körper, mit dem das Spiel rechnet, ist kleiner als das Auto. Ihn zu ändern würde das Fahren ändern.
+- **Aufkleber geben über Dellen etwas weniger nach als das Blech,** sonst sticht das Blech durch.
+
+### Teil 2: Grenzen
+
+- Wie flüssig 1.9 auf dem Laptop läuft, zeigt erst der Test nach dem Zusammenführen.
+- In der Lobby stehen die Autos der anderen noch ohne Bild. Das kommt mit der neuen Lobby in Teil 6.
+- Die Schrift im Menü und die Anzeigen im Rennen sind noch die alten, auch sie kommen in Teil 6.
+
+### Teil 2: Prüfliste
+
+1. Pull Request zusammenführen und zwei Minuten warten.
+2. Das Spiel öffnen und einmal mit <kbd>Ctrl</kbd> + <kbd>F5</kbd> neu laden. In den Einstellungen steht «Fassung 1.9».
+3. Im Hauptmenü auf «Garage» gehen. Alle acht Autos und ein paar Farben anschauen, das Auto mit der Maus drehen.
+4. Ein Rennen in der Kiesgrube fahren und die anderen Autos von nahem anschauen: Räder, Lampen, Fahrer.
+5. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
 
 ## Wichtigste CONFIG-Werte
 
