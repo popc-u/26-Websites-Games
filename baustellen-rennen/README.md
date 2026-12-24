@@ -2,7 +2,7 @@
 
 Ein 3D-Kartrennen für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
 
-Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.8 rund 7 MB, weil freie Fotos von Kies, Asphalt, Fels und Himmel darin eingebettet sind).
+Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.10 rund 11,5 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee und Himmel darin eingebettet sind).
 
 ## Starten
 
@@ -64,7 +64,7 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Andere Autos** hört man aus der richtigen Richtung, leiser mit dem Abstand und mit veränderter Tonhöhe beim Vorbeifahren (wenn ein Spieler allein am Gerät fährt).
 - **Musik:** eigene, im Code erzeugte Stücke fürs Menü und fürs Rennen. In der letzten Runde wird die Musik schneller und dichter. Dazu Signale für Countdown, Überholen, Baupunkte, letzte Runde und Ziel.
 - **Regler:** In den Einstellungen gibt es getrennte Regler für Effekte und Musik und das Stummschalten (auch mit <kbd>M</kbd>). Alles entsteht mit Web Audio, es gibt keine Sound-Dateien.
-- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen. Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
+- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen, der Himalaya in dünner Luft und hartem Licht (beide seit Fassung 1.10 mit neuer Landschaft). Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
 - **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil mit Feluken und Palmen, führt durch die Basargasse unter bunten Tüchern, durch ein Tempeltor mit Reliefs und dann durch die Allee mit liegenden Löwen oder die Säulenhalle, durch einen Steinbruch, an der wachsenden Pyramide und der Sphinx vorbei hinauf aufs Plateau, über den Dünenkamm oder durch das trockene Flussbett, durch eine Steilkurve an der Grossen Düne und durch einen Felsentempel zum Obelisken. In «New York» fährt man nachts im Nieselregen die Avenue hinunter auf den Platz der Lichter mit seinen Leuchtreklamen, unter der Hochbahn hindurch, über die Hängebrücke mit Lichterketten oder durch den Tunnel mit der Glasröhre unter dem Fluss, an Lagerhäusern und Kränen im Hafen vorbei und um den Rohbau eines Wolkenkratzers herum, der mit dem Rennen wächst. Dann geht es durch die Avenue oder das Parkhaus, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Stadtpark mit Karussell und Eisbahn zurück. Am Strassenrand stehen Taxis, aus den Schächten steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen, Läden und Häuser einfache Wörter wie «KINO».
 - **Beläge:** Asphalt, nasser Asphalt, griffiger Beton (im Parkhaus), Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier, in New York drei) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
@@ -2099,7 +2099,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 |---|---|---|
 | 1 | Neue Technik, Kiesgrube und Pick-up als Muster | 1.8 |
 | 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9, sparsamer in 1.9.1 |
-| 3 | Bergpass und Himalaya | offen |
+| 3 | Bergpass und Himalaya | 1.10 |
 | 4 | Ägypten | offen |
 | 5 | Paris und New York | offen |
 | 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | offen |
@@ -2121,7 +2121,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 
 **Pick-up:** ganz neu gebaut, 53'857 Dreiecke auf «Hoch» und 106'615 auf «Ultra» (früher 11'243). Gewölbtes Blech mit gleich breiten Fugen, Scheinwerfer mit Glas und Reflektor, Gitter mit echten Öffnungen, Reifen mit Profil und beschrifteter Flanke, Felgen mit Schrauben, Bremsscheiben, sichtbare Federung. Innen Armaturen, Sitze mit Gurten, Spiegel. Am Steuer sitzt eine Person mit Helm, Visier und Handschuhen, die lenkt und den Kopf in die Kurve dreht. Auf der Ladefläche liegen Werkzeug, Pylonen und Zementsäcke, auf dem Überrollbügel sitzen vier Lampen. Staub und Schlamm sammeln sich während des Rennens, Dellen haben Kratzer.
 
-**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist. Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
+**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist (Bergpass und Himalaya sind seit Fassung 1.10 umgebaut, siehe Teil 3). Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
 
 ### Teil 1: Gemessen
 
@@ -2379,6 +2379,150 @@ Auf Johanns Laptop brauchte die neue Kiesgrube auf «Hoch» doppelt so lange pro
 3. Eine Runde in der Kiesgrube fahren: Läuft es flüssiger? Sieht etwas schlechter aus als vorher?
 4. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
 
+### Teil 3: Was neu ist
+
+**Bergpass, «Klarer Morgen in den Alpen»:**
+
+- **Landschaft:** ein Alpental mit Wiesen, Weiden, Bergwald und Geröllhalden, eingeschnitten von einer tiefen Schlucht. Dahinter steht eine ganze Alpenkette mit Wald, Felsflanken, Schnee in den Rinnen und Gletschern. Kühle blaue Schatten, warme Morgensonne von Osten.
+- **Felswände:** Felsgasse, Felskehre und Schlucht sind eigene Felskörper mit Pfeilern, Absätzen, Klüften, Flechten und Schutznetzen. Keine zwei Wände sind gleich.
+- **Schluchtbrücke** aus behauenen Quadern mit Bogen, Pfeilern und Brüstung. Daneben fällt ein Wasserfall mit Gischt in die Schlucht. Der Wildbach fliesst durch das ganze Tal und unter der Startgeraden durch einen gemauerten Durchlass.
+- **Strasse:** Stützmauern und Brüstungen aus Naturstein in den Kehren, Wehrsteine, Schneestangen, Schilder «Kurve» und «Steinschlag».
+- **Bauten:** Gasthaus auf der Passhöhe mit Terrasse, vier Alphütten und zwei Ställe mit Steindächern und rauchenden Kaminen, Brunnen aus Baumstämmen, Weidezäune, Trockenmauern, Wegkreuze und ein Aussichtspunkt.
+- **Pflanzen:** Fichten, Lärchen und Arven, Alpenrosen, Gras in mehreren Höhen, Blumen in Gruppen.
+- **Leben:** Kühe und Ziegen mit Fell, die grasen, den Kopf heben und mit dem Schwanz schlagen, dazu Gäste, Wanderer, Kinder, Fotografen und Zuschauer auf der Tribüne.
+
+**Himalaya, «Dünne Luft, hartes Licht»:**
+
+- **Eisriesen:** Berge mit Graten, Rinnen, Eisabbrüchen und Schneefahnen am Gipfel, davor ein Meer aus aufgetürmten Wolken mit Licht und Schatten.
+- **Schnee:** vom Wind geformte Rippen, Kristalle, die in der Sonne glitzern, bläuliche Schatten, Fuss- und Reifenspuren, Fels und dürres Gras, die durchschauen. Entlang der Strasse stehen Schneewälle mit der Schnittkante der Fräse, Schollen und Schneestangen.
+- **Gletscherschlucht:** blaue Spalten unter der Hängebrücke. Die Brücke hat gemauerte Türme, Tragseile, Hänger, Bohlen und Gebetsfahnen.
+- **Gefrorener See:** klares Eis mit Tiefe, Rissen und Luftblasen, Schneewehen und einem natürlichen Ufer.
+- **Eisrinne und Lawinengalerie:** hohe Wände aus blauem Gletschereis mit Schmutzschichten, Eiszapfen und ein Eisbogen, unter dem man durchfährt. In der Galerie liegen Lichtstreifen auf der Strasse, am Dachrand hängen Eiszapfen.
+- **Kloster und Dorf:** gekalkte Mauern aus Bruchstein, geschnitztes Holz, farbige Fensterrahmen, goldene Dächer, in denen sich Himmel und Berge spiegeln, Rauch aus den Kaminen. Zwei bemalte Tore führen durch den Klosterhof. Auf dem Felsen steht das Kloster, darunter drehen sich die Gebetsmühlen in ihrer Mauer.
+- **Stupas:** drei fertige und die neue, die während des Rennens gebaut wird, samt Festtag am Schluss.
+- **Gebetsfahnen:** Stoff mit Falten, ausgebleicht und ausgefranst, das Licht scheint durch.
+- **Leben:** Yaks mit langem Fell, Mönche in Gewändern, Dorfleute, Träger und ein Basislager mit Zelten, Tränenkiefern, Fichten und Arven mit Schnee auf den Ästen, Dohlen, die auffliegen.
+
+**Alles aus den Fassungen 1.4 und 1.5 ist noch da** und feiner geworden: Schneegestöber, Wolkenmeer, rieselnder Schnee in der Galerie, Yaks, Glocke, Gebetsmühlen, Stupa-Fest, Baustellen und Wetter.
+
+**Für beide Strecken neu:**
+
+- **Zwei Fassungen nach Abstand:** Häuser, Tiere und Tore haben eine einfache Form für die Ferne. So bleibt die Rechenzeit im Rahmen.
+- **Bilder und Shader vor dem Start:** Auch Bilder, die nur ein einzelner Shader braucht, lädt das Spiel jetzt vor dem Countdown.
+- **Laden auf mehreren Rechenkernen:** Die neuen Landschaften haben über eine Million Höhenpunkte. Bis zu fünf Helfer (Web Worker) rechnen sie gleichzeitig, dazu die Berge am Horizont, die Wolken und die Grösse der Fotos. In der Wartezeit entstehen schon Strasse und Blätter. Der Hauptkern braucht nur noch rund ein Drittel der Zeit, kein Schritt dauert länger als eine Zehntelsekunde, und der Ladebalken läuft gleichmässig. Jeder Helfer liest denselben Programmtext wie die Seite, darum kommt auf den Punkt genau dieselbe Landschaft heraus. Kann ein Browser keine Helfer, rechnet die Seite alles selbst.
+- **Die gewählte Strecke entsteht schon im Menü:** Wer im Menü oder in der Lobby die Strecke wechselt, wartet nicht mehr. Die neue Landschaft baut sich im Hintergrund, das Menü bleibt bedienbar, und das Rennen startet danach schneller.
+- **Keine Reste der vorigen Strecke:** Wer im Menü schnell die Strecke wechselte, sah danach manchmal Bäume, Zuschauer und Fahnen von Paris, Ägypten oder New York in der neuen Landschaft. Das ist behoben.
+- **Online laden alle gemeinsam:** Host und Gäste sehen den Ladebalken, danach «Warte auf …». Der Countdown beginnt bei allen gleichzeitig, sobald das letzte Gerät bereit ist, spätestens 30 Sekunden nach dem Host. Vorher baute jedes Gerät die Strecke in einem Stück auf. Dauerte das bei den neuen Strecken über 6 Sekunden, galt der andere als verschwunden. Wer die Seite beim Laden schliesst, meldet sich sofort ab, und niemand wartet auf ihn.
+
+### Teil 3: Gemessen
+
+Alle Werte mit `tools/ziele.js`, `tools/leistung.js` und `m7/rundenlast.js` in meiner Testumgebung. Wo sich die beiden Strecken unterscheiden, steht zuerst der Bergpass, dann der Himalaya.
+
+| Was | 1.7 auf «Ultra» | Ziel «Hoch» | «Hoch» jetzt | Ziel «Ultra» | «Ultra» jetzt |
+|---|---|---|---|---|---|
+| Strasse und Boden, Bildpunkte pro Meter | 57 bis 85 | 200 | 320 (Schnee) bis 512 (Asphalt) | 340 | gleich, nah dazu die feine zweite Lage |
+| Hauswände, Bildpunkte pro Meter | 25 | 100 | 427 bis 569 | 200 | 427 bis 569 |
+| Schatten bis 25 m, cm pro Bildpunkt | 3,9 | 2,5 | 2,4 | 1,2 | 1,2 |
+| Himmel, Bildpunkte pro Grad | 5,7 | 11 | 12,8 | 15 | 17,1 |
+| Baum in der Nähe, Dreiecke | 112 bis 176 | 1'500 | 2'888 bis 5'496 | 3'000 | 4'134 bis 7'990 |
+| Landschaft am Horizont, Dreiecke | 156 | 20'000 | 58'800 | 60'000 | 145'200 |
+| Grafikspeicher für Oberflächen | 35 bis 51 MB | 300 MB | 239 und 242 MB | 600 MB | 313 und 316 MB |
+
+Auf «Mittel» belegen die Oberflächen 88 und 91 MB (erlaubt sind 120 MB). In Teil 1 zählte das Werkzeug Bilder mit, die längst wieder gelöscht waren. Das ist jetzt korrigiert.
+
+**Dreiecke / Zeichenaufrufe** mit 8 Fahrern, 5 s nach dem Start und als grösste Werte einer ganzen Runde (alle 0,8 s ein Bild):
+
+| Bergpass | 1.7 Start | 1.10 Start | 1.7 Runde | 1.10 Runde | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 71'868 / 72 | 85'747 / 61 | 75'358 / 86 | 155'260 / 92 | 160'000 / 160 |
+| «Mittel» | 347'602 / 194 | 378'212 / 198 | 344'517 / 194 | 479'752 / 249 | 500'000 / 370 |
+| «Hoch» | 395'554 / 153 | 768'587 / 300 | 442'408 / 226 | 1'129'030 / 395 | 1'200'000 / 450 |
+| «Ultra» | 551'535 / 216 | 1'458'920 / 336 | 536'571 / 200 | 2'275'929 / 408 | 2'500'000 / 600 |
+
+| Himalaya | 1.7 Start | 1.10 Start | 1.7 Runde | 1.10 Runde | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 116'184 / 92 | 121'415 / 80 | 117'312 / 107 | 135'916 / 108 | 160'000 / 160 |
+| «Mittel» | 359'892 / 222 | 351'230 / 196 | 360'360 / 229 | 401'656 / 260 | 500'000 / 370 |
+| «Hoch» | 388'910 / 207 | 772'702 / 276 | 396'885 / 238 | 1'023'783 / 356 | 1'200'000 / 450 |
+| «Ultra» | 444'199 / 223 | 1'583'224 / 315 | 449'020 / 239 | 1'921'977 / 404 | 2'500'000 / 600 |
+
+Auch die Kiesgrube habe ich noch einmal gemessen, weil sich gemeinsame Teile geändert haben. Grösste Werte einer Runde: «Niedrig» 145'114 / 77, «Mittel» 460'033 / 277, «Hoch» 986'942 / 345, «Ultra» 2'158'668 / 413.
+
+**Fahren:** `tools/gleichcheck.js` liess auf jeder der sechs Strecken sechs Rennen mit 8 Bots in Fassung 1.9.1 und 1.10 laufen: 36 von 36 enden genau gleich, mit denselben Zielzeiten. `tools/naehe.js`: Nichts ragt in die Strasse, weder auf den Hauptstrecken noch auf den Nebenwegen, geprüft auf «Hoch» und «Niedrig». Beim Himalaya fand das Werkzeug vorher 86 Stellen, zum Beispiel lag das Eis des Sees als Rechteck über der Strasse. Alle sind behoben.
+
+**Kein Stocken:** `tools/haenger.js` fand auf beiden Strecken in einem ganzen Rennen auf «Mittel», «Hoch» und «Ultra» keinen neuen Shader nach dem Start.
+
+**Laden:** Das Ziel heisst «höchstens 3 Sekunden länger als heute». Belegen kann ich es noch nicht, denn meine Testumgebung hat keine Grafikkarte. Dort rechnet ein gewöhnlicher Prozessor jeden Bildpunkt, und das erste Bild mit den neuen Oberflächen dauert darum um die 20 Sekunden. `tools/ladezeit.js`, Stufe «Hoch», zwei Fassungen gleichzeitig gemessen, vorher stand eine andere Strecke im Menü:
+
+| Vom Klick bis zum Countdown | 1.9.1 | 1.10 | davon Aufbau der Strecke | davon erstes Bild in Software |
+|---|---|---|---|---|
+| Kiesgrube | 28,9 s | 26,6 s | 8,2 s (vorher 10,7 s) | 18,4 s |
+| Bergpass | 2,0 s | 26,8 s | 6,7 s (vorher 0,5 s) | 20,1 s |
+| Himalaya | 2,7 s | 29,4 s | 5,4 s (vorher 0,8 s) | 24,0 s |
+
+Steht die gewählte Strecke schon im Menü, bleibt vom Aufbau noch rund 1 Sekunde. Auf dem Laptop brauchte Fassung 1.9.1 (Akku, «Hoch») für die neu gebaute Kiesgrube 8 bis 12 s, wenn der Browser die Grafik schon kannte, und 33 s beim allerersten Mal. Bergpass und Himalaya lagen in ihrer alten Bauart bei 4 bis 5 s. Seither ist der Aufbau auf dem Hauptkern rund dreimal kürzer. Was das auf dem Laptop bringt, messe ich nach dem Zusammenführen.
+
+### Teil 3: Herkunft der Fotos
+
+Alle Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0: frei für jeden Zweck, ohne Namensnennung. Die Fotos aus Teil 1 werden weiter verwendet, diese kommen dazu:
+
+| Im Spiel | Foto bei Poly Haven | Kachel | Grösse |
+|---|---|---|---|
+| Naturstein-Mauer | [castle_wall_slates](https://polyhaven.com/a/castle_wall_slates) | 2,4 m, 1024 Bildpunkte | 393 KB |
+| Quader der Schluchtbrücke | [japanese_stone_wall](https://polyhaven.com/a/japanese_stone_wall) | 2,4 m, 768 Bildpunkte | 196 KB |
+| Dach aus Steinplatten | [roof_slates_03](https://polyhaven.com/a/roof_slates_03) | 2,6 m, 768 Bildpunkte | 115 KB |
+| Fels mit Flechten | [mossy_rock](https://polyhaven.com/a/mossy_rock) | 2,4 m, 1024 Bildpunkte | 400 KB |
+| Felswand (beide Strecken) | [marble_cliff_03](https://polyhaven.com/a/marble_cliff_03) | 4,0 m, 1024 Bildpunkte | 289 KB |
+| Schnee | [snow_02](https://polyhaven.com/a/snow_02) | 3,2 m, 1024 Bildpunkte | 186 KB |
+| Pflaster im Dorf und im Klosterhof | [cobblestone_05](https://polyhaven.com/a/cobblestone_05) | 2,5 m, 1024 Bildpunkte | 193 KB |
+| Dürre Wiese | [withered_grass](https://polyhaven.com/a/withered_grass) | 2,0 m, 768 Bildpunkte | 201 KB |
+| Graues Geröll | [gray_rocks](https://polyhaven.com/a/gray_rocks) | 2,0 m, 1024 Bildpunkte | 485 KB |
+| Himmel des Bergpasses | [table_mountain_1_puresky](https://polyhaven.com/a/table_mountain_1_puresky) | 6144 × 978 Bildpunkte | 119 KB |
+| Himmel des Himalayas | [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 6144 × 978 Bildpunkte | 136 KB |
+
+Die `index.html` ist jetzt rund 11,5 MB gross (erlaubt sind 15 MB).
+
+### Teil 3: CONFIG-Werte
+
+| Wert | Standard | Wirkung |
+|---|---|---|
+| `grafik.helfer` | 5 | so viele Rechenkerne helfen höchstens beim Aufbau der neuen Landschaften, einer bleibt immer für das Spiel frei. 0 = die Seite rechnet alles selbst |
+| `netz.startVorlauf` | 1.2 s | haben online alle geladen, beginnt so viel später bei allen der Countdown |
+| `netz.startTimeout` | 30 s | so lange wartet der Host höchstens auf Mitspieler, die noch laden, und so lange darf es beim Start still sein |
+
+### Teil 3: Entscheidungen
+
+- **Schneewälle statt Leitplanken im Himalaya:** Ihre Schnittkante steht genau dort, wo das Spiel seine Wand hat. Im Dorf stehen Steinmauern, in der Galerie die Brüstung, wo es hart wird, rot-weisse Betonelemente.
+- **Die Klostertore stehen 11 statt 30 m auseinander:** Am alten Ort hätten die neuen, breiteren Pfeiler in der Passstrasse gestanden.
+- **Neue Dinge stehen nie in der Fahrbahn,** auch nicht auf dem Seitenstreifen eines anderen Wegs. Schneewälle und Mauern werden darum an Gabelungen schmal und flach.
+- **Beide Berge haben ihr eigenes Licht:** am Bergpass eine tiefe Morgensonne mit langen Schatten, im Himalaya eine hohe, harte Sonne und ein dunkler Himmel.
+- **Auf «Niedrig»** sind Landschaft, Häuser und Farben gleich. Es fehlen Schatten, Schneekristalle, ein Teil der Tiere und Kleinteile.
+- **Lädt ein Mitspieler online länger als 30 Sekunden,** beginnt das Rennen ohne ihn. Er steigt ein, sobald er fertig ist. Bricht seine Verbindung ab, fährt ein Bot für ihn.
+
+### Teil 3: Grenzen
+
+- **Die Bildrate dieser Fassung auf dem Laptop ist noch nicht gemessen.** Das geht erst mit der veröffentlichten Seite. Die Zahl der Dreiecke liegt im Budget, aber es sind auf «Hoch» rund 2,5-mal so viele wie in 1.7.
+- **Zum Vergleich die veröffentlichte Fassung 1.9.1 auf dem Laptop** (24.12.2026, Intel Arc, auf Akku, «Hoch», 8 Autos, mittlere Zeit pro Bild bei voller Schärfe / bei Schärfe 0,7):
+
+| Strecke | 1.9 | 1.9.1 |
+|---|---|---|
+| Kiesgrube (neu gebaut) | 63 / 44 ms | 32 / 24 ms |
+| Bergpass (alte Bauart) | 31 / 21 ms | 23 / 17 ms |
+| Himalaya (alte Bauart) | nicht gemessen | 40 / 28 ms |
+
+- **60 Bilder pro Sekunde** (17 ms) schafft der Laptop auf Akku damit nur auf dem Bergpass und nur bei verringerter Schärfe. Am Netzteil ist er schneller, dort lag Fassung 1.7 bei 21, 17 und 33 ms.
+- **Beim ersten Start einer neuen Fassung** übersetzt der Browser die neue Grafik einmal. Das dauert auf diesen zwei Strecken länger als bisher, danach merkt er sich das Ergebnis.
+- Paris, Ägypten und New York haben noch ihr bisheriges Aussehen.
+
+### Teil 3: Prüfliste
+
+1. Pull Request zusammenführen und zwei Minuten warten.
+2. Das Spiel öffnen und einmal mit <kbd>Ctrl</kbd> + <kbd>F5</kbd> neu laden. In den Einstellungen steht «Fassung 1.10».
+3. Den Bergpass fahren: Brücke mit Wasserfall, Felsgasse und Passhöhe anschauen. Läuft es ruhig?
+4. Den Himalaya fahren: einmal über die Hängebrücke, einmal durch die Eisrinne und über den See. Sieht man Schilder, Boost-Felder und Baustellen auf dem hellen Schnee sofort?
+5. Einmal online mit einem zweiten Gerät im Himalaya starten: Beide sehen den Ladebalken, dann beginnt der Countdown gemeinsam.
+6. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
@@ -2403,7 +2547,8 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `rennen.startBreite`, `startReihe`, `startSeite3`, `startVersatz` | 3, 4,6 m, 3,4 m, 0,9 m | Autos pro Startreihe, Abstand der Reihen, Abstand in der Reihe, Versatz innerhalb der Reihe |
 | `netz.nahAnzahl`, `fernTeiler`, `refTeiler` | 10, 2, 5 | die 10 nächsten Autos bekommt jeder Gast 20-mal pro Sekunde, die übrigen jedes 2. Mal, Platz, BP und Runde jedes 5. Mal |
 | `netz.handyHostMax` | 12 | leitet ein Handy oder Tablet ein Rennen mit mehr Autos, zeigt die Lobby einen Hinweis |
-| `netz.startTimeout` | 30 s | beim Rennstart darf es so lange still bleiben, bis das erste Rennbild da ist (langsame Geräte bauen dann die Strecke auf), danach gilt `netz.ausfallTimeout` (6 s) |
+| `netz.startTimeout` | 30 s | so lange wartet der Host beim Rennstart höchstens auf Mitspieler, die noch laden, und so lange darf es dabei still bleiben, danach gilt `netz.ausfallTimeout` (6 s) |
+| `netz.startVorlauf` | 1,2 s | haben online alle geladen, beginnt so viel später bei allen gleichzeitig der Countdown |
 | `windschatten.bonus` | 0,02 | 2 % mehr Höchsttempo im Windschatten |
 | `bots.stufen` | Mut 0,76 / 0,83 / 1,04 / 1,18 bis 1,30 | Fahrkönnen der Bots leicht, mittel, schwer, ultra («Ultra» je Strecke eigene Werte) |
 | `bots.stufen.schwer` | `profi`, `bremsen` 34, `driftAb` 0,5, `tempo` 1,03 | Profi ohne Fehler, spätere Bremspunkte, früher Drift, 3 % Tempo-Vorteil (höchstens erlaubt) |
@@ -2418,6 +2563,7 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `grafik.leben.passanten` | 50 / 90 / 140 | Fussgänger in Paris und New York ab «Mittel» |
 | `grafik.lod` | 30 / 45 / 70 m | ab dieser Entfernung zeigen Autos ihre einfache Fassung («Mittel», «Hoch», «Ultra») |
 | `grafik.feinMax` | 6 / 8 / 8 / 8 | so viele Autos (die nächsten) haben ein eigenes Modell («Niedrig», «Mittel», «Hoch», «Ultra»), alle übrigen sind Instanzen; eine Strecke kann mit `feinMax` weniger verlangen (New York auf «Niedrig»: 5) |
+| `grafik.helfer` | 5 | so viele Rechenkerne helfen höchstens beim Aufbau der neuen Landschaften, einer bleibt immer für das Spiel frei. 0 = die Seite rechnet alles selbst |
 | `grafik.schilder` | 10 | höchstens so viele Namensschilder pro Bild |
 | `grafik.delle` | ab 3 m/s, höchstens 0,13 m | Dellen nach Stössen |
 | `bestenliste` | `proName` 1, `zeigen` 10, `speichern` 50, `minRunde` 8 s | Zeiten pro Name und Liste, sichtbare und gespeicherte Plätze, kürzeste gültige Runde |
