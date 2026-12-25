@@ -19796,6 +19796,7 @@ const Bauwerk = {
 const Tafeln = {
   u: { value: null }, FOTO: 254,
   neu() {
+    this.fehlt = [];                                                         // Bilder, die keinen Platz mehr fanden (für die Prüfwerkzeuge)
     const q = Grafik.qualitaet, B = q === 'ultra' ? 4096 : q === 'niedrig' ? 1024 : 2048; this.B = B; this.m = B / 2048;
     if (!this.c) this.c = document.createElement('canvas');
     this.c.width = this.c.height = B; this.x = this.c.getContext('2d'); this.x.fillStyle = '#8a8a88'; this.x.fillRect(0, 0, B, B);
@@ -19807,9 +19808,9 @@ const Tafeln = {
   // Feld von w × h Punkten (bezogen auf ein Bild von 2048 Punkten Breite); male(x, w, h) zeichnet hinein. Gibt { u0, v0, u1, v1, w, h } zurück.
   bild(name, w, h, male) {
     let o = this.orte.get(name); if (o) return o;
-    const R = 6; let z = this.zeile.find((q) => q.h >= h + 2 * R && q.h <= (h + 2 * R) * 1.35 && q.x + w + 2 * R <= 2048);
-    if (!z) { if (this.unten + h + 2 * R > 2048) return { u0: 0, v0: 0, u1: 0.001, v1: 0.001, w, h }; z = { x: 0, y: this.unten, h: h + 2 * R }; this.unten += z.h; this.zeile.push(z); }
-    const X = z.x + R, Y = z.y + R, m = this.m, c = this.x; z.x += w + 2 * R;
+    const R = 6, W = w + 2 * R, H = h + 2 * R; let z = null; for (const q of this.zeile) if (q.w >= W && q.h >= H && (!z || q.h < z.h || (q.h === z.h && q.w < z.w))) z = q;      // niedrigster freier Rest, der reicht
+    if (!z) { if (this.unten + H > 2048) { this.fehlt.push(name); return { u0: 0, v0: 0, u1: 0.001, v1: 0.001, w, h }; } z = { x: 0, y: this.unten, w: 2048, h: H }; this.unten += H; this.zeile.push(z); }
+    const X = z.x + R, Y = z.y + R, m = this.m, c = this.x; if (z.h - H >= 24) { this.zeile.push({ x: z.x, y: z.y + H, w: z.w, h: z.h - H }); z.h = H; } z.x += W; z.w -= W;                        // rechts daneben und darunter bleibt je ein Rest
     c.save(); c.setTransform(m, 0, 0, m, X * m, Y * m); c.beginPath(); c.rect(-R, -R, w + 2 * R, h + 2 * R); c.clip(); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.lineJoin = 'round'; male(c, w, h); c.restore();
     o = { u0: X / 2048, u1: (X + w) / 2048, v0: 1 - (Y + h) / 2048, v1: 1 - Y / 2048, w, h }; this.orte.set(name, o); this.neuBild = true; return o;
   },

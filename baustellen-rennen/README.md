@@ -2617,6 +2617,7 @@ Hieroglyphen, Figuren und die bemalten Flächen zeichnet das Spiel selbst auf de
 - **Im Felsentempel bekommt der Boden mehr Licht als Wände und Decke.** Die Fahrbahn, Schilder und Hindernisse bleiben so auch im Halbdunkel gut lesbar.
 - **Neue Dinge stehen nie in der Fahrbahn.** Entlang der Strecke stehen niedrige Steinmauern genau dort, wo das Spiel seine Wand hat.
 - **Auf «Niedrig»** sind Landschaft, Bauten und Farben gleich. Es fehlen Schatten, ein Teil der Leute und Kleinteile.
+- **Alle Schilder liegen in einem gemeinsamen Bild.** Es füllt jetzt auch die Lücken neben grossen Schildern. Vorher fand der Wegweiser «Wadi» keinen Platz mehr und blieb leer.
 
 ### Teil 4: Grenzen
 
