@@ -2,7 +2,7 @@
 
 Ein 3D-Kartrennen für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
 
-Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.10 rund 11,5 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee und Himmel darin eingebettet sind).
+Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.11 rund 13,5 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee, Sand, Sandstein und Himmel darin eingebettet sind).
 
 ## Starten
 
@@ -64,7 +64,7 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Andere Autos** hört man aus der richtigen Richtung, leiser mit dem Abstand und mit veränderter Tonhöhe beim Vorbeifahren (wenn ein Spieler allein am Gerät fährt).
 - **Musik:** eigene, im Code erzeugte Stücke fürs Menü und fürs Rennen. In der letzten Runde wird die Musik schneller und dichter. Dazu Signale für Countdown, Überholen, Baupunkte, letzte Runde und Ziel.
 - **Regler:** In den Einstellungen gibt es getrennte Regler für Effekte und Musik und das Stummschalten (auch mit <kbd>M</kbd>). Alles entsteht mit Web Audio, es gibt keine Sound-Dateien.
-- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen, der Himalaya in dünner Luft und hartem Licht (beide seit Fassung 1.10 mit neuer Landschaft). Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
+- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen, der Himalaya in dünner Luft und hartem Licht (beide seit Fassung 1.10 mit neuer Landschaft), Ägypten im flirrenden Mittag am Nil (seit Fassung 1.11). Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
 - **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil mit Feluken und Palmen, führt durch die Basargasse unter bunten Tüchern, durch ein Tempeltor mit Reliefs und dann durch die Allee mit liegenden Löwen oder die Säulenhalle, durch einen Steinbruch, an der wachsenden Pyramide und der Sphinx vorbei hinauf aufs Plateau, über den Dünenkamm oder durch das trockene Flussbett, durch eine Steilkurve an der Grossen Düne und durch einen Felsentempel zum Obelisken. In «New York» fährt man nachts im Nieselregen die Avenue hinunter auf den Platz der Lichter mit seinen Leuchtreklamen, unter der Hochbahn hindurch, über die Hängebrücke mit Lichterketten oder durch den Tunnel mit der Glasröhre unter dem Fluss, an Lagerhäusern und Kränen im Hafen vorbei und um den Rohbau eines Wolkenkratzers herum, der mit dem Rennen wächst. Dann geht es durch die Avenue oder das Parkhaus, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Stadtpark mit Karussell und Eisbahn zurück. Am Strassenrand stehen Taxis, aus den Schächten steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen, Läden und Häuser einfache Wörter wie «KINO».
 - **Beläge:** Asphalt, nasser Asphalt, griffiger Beton (im Parkhaus), Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier, in New York drei) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
@@ -2100,7 +2100,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | 1 | Neue Technik, Kiesgrube und Pick-up als Muster | 1.8 |
 | 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9, sparsamer in 1.9.1 |
 | 3 | Bergpass und Himalaya | 1.10 |
-| 4 | Ägypten | offen |
+| 4 | Ägypten | 1.11 |
 | 5 | Paris und New York | offen |
 | 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | offen |
 
@@ -2121,7 +2121,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 
 **Pick-up:** ganz neu gebaut, 53'857 Dreiecke auf «Hoch» und 106'615 auf «Ultra» (früher 11'243). Gewölbtes Blech mit gleich breiten Fugen, Scheinwerfer mit Glas und Reflektor, Gitter mit echten Öffnungen, Reifen mit Profil und beschrifteter Flanke, Felgen mit Schrauben, Bremsscheiben, sichtbare Federung. Innen Armaturen, Sitze mit Gurten, Spiegel. Am Steuer sitzt eine Person mit Helm, Visier und Handschuhen, die lenkt und den Kopf in die Kurve dreht. Auf der Ladefläche liegen Werkzeug, Pylonen und Zementsäcke, auf dem Überrollbügel sitzen vier Lampen. Staub und Schlamm sammeln sich während des Rennens, Dellen haben Kratzer.
 
-**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist (Bergpass und Himalaya sind seit Fassung 1.10 umgebaut, siehe Teil 3). Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
+**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist (Bergpass und Himalaya sind seit Fassung 1.10 umgebaut, siehe Teil 3, Ägypten seit Fassung 1.11, siehe Teil 4). Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
 
 ### Teil 1: Gemessen
 
@@ -2522,6 +2522,117 @@ Die `index.html` ist jetzt rund 11,5 MB gross (erlaubt sind 15 MB).
 4. Den Himalaya fahren: einmal über die Hängebrücke, einmal durch die Eisrinne und über den See. Sieht man Schilder, Boost-Felder und Baustellen auf dem hellen Schnee sofort?
 5. Einmal online mit einem zweiten Gerät im Himalaya starten: Beide sehen den Ladebalken, dann beginnt der Countdown gemeinsam.
 6. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
+
+### Teil 4: Was neu ist
+
+**Ägypten, «Flirrender Mittag am Nil»:**
+
+- **Licht:** steile Mittagssonne, tiefblauer Himmel, kräftige Schatten. In der Säulenhalle und im Felsentempel ist es kühl und halbdunkel. Der Dunst liegt nur noch in der Ferne, das blasse Beige über allem ist weg.
+- **Dünen:** ein Dünenmeer mit scharfen Kämmen, Windrippen in zwei Grössen und steilen Hängen, auf denen der Sand in Bahnen rieselt. Drei Sandtöne von hell bis rötlich, Steine, dürre Büsche und Reifenspuren. An der Steilkurve steht eine grosse Sterndüne.
+- **Nilhafen:** grünblaues Wasser mit Schilf und Seerosen, eine lange Kaimauer aus Quadern, Boote mit Segeln aus gestreiftem Stoff, Säcke, Krüge, Kisten und Poller. Gegenüber liegt das grüne Fruchtland vor den geschichteten Felswänden des Wüstengebirges.
+- **Basar und Stadt:** Lehmhäuser in sechs Farben mit tiefen Fenstern, Zinnen, Kuppeln, Balkenköpfen, Wandbildern und Taubentürmen. Davor Stände mit Gewürzen, Töpfen, Teppichen, Früchten und Papyrus unter Sonnensegeln, durch die das Licht fällt.
+- **Tempel:** Pylon mit Hieroglyphen als echtem Relief, bemalte Säulen mit abblätternder Farbe, eine Säulenhalle mit Sternendecke und Lichtstrahlen, eine Allee mit Löwen, ein Platz mit sitzenden Königen und einem Obelisken aus rotem Granit, dessen Schrift man von der Strasse aus sieht.
+- **Steinbruch:** gestufte Wände mit Bohrlöchern und Meisselspuren, halb fertige Blöcke, ein liegender Obelisk, Gerüste, Hebekräne, Rampen und Holzschlitten an Seilen.
+- **Pyramiden und Sphinx:** einzelne Steinlagen mit verwitterten Kanten und Resten der glatten Verkleidung. Bei der Sphinx erkennt man Körper, Pranken, Kopftuch und Gesicht.
+- **Felsentempel:** eine Halle mit bemalten Wänden, Sternenhimmel und Königsfiguren auf einem Steinsockel. Vier Paar Feuerschalen beleuchten die Reliefs, ihre Flammen züngeln und lodern auf, wenn ein Auto vorbeifährt.
+- **Baustelle der Pyramide:** Sie wächst während des Rennens Lage um Lage. Dazu gehören Baurampe, Turmkran, Steinmetze, Schlitten und Wasserträger.
+- **Leben:** Kamele mit Decken und Sätteln, Beduinen, Händler, Steinmetze, Kinder und Gäste, Zelte am Wüstenpfad, Dattelpalmen mit einzelnen Fiedern, Akazien und Tamarisken.
+
+**Alles aus der Fassung 1.6 ist noch da** und feiner geworden: wachsende Pyramide, Sandsturm-Böen, Staubteufel, Luftflimmern, Fackeln, Baustellen und Abkürzungen.
+
+**Für alle neuen Strecken:**
+
+- **Der allererste Start soll schneller gehen:** Bisher übersetzte die Grafikkarte die Shader erst, wenn die Strecke fertig war, und das Bild stand still. Jetzt geht das schon während des Aufbaus nebenher. Was dabei herauskommt, steht unten bei «Laden».
+- **Sehr leichte Fassungen für die Ferne:** Weit entfernte Häuser, Kamele, Boote, Waren und Mauern bestehen aus wenigen Flächen. Auf dem Bild sieht man keinen Unterschied, «Mittel» zeichnet damit ein Viertel weniger.
+- **Wagnis mit sichtbarer Lücke:** Vor der Lücke liegt ein Steg aus einzelnen Bohlen auf Böcken aus Balken. Die Sprungrampe ist gelb und schwarz, eine gelbe Linie führt darauf zu, rot-weisse Kanten zeigen Anfang und Ende der Lücke. Tafeln nennen das nötige Tempo, daneben steht ein Gerüst mit Zuschauern. In Ägypten springt man über eine Sandgrube. **Behoben:** In Fassung 1.10 waren Rampe und Lücke auf dem Himalaya nicht zu sehen, weil die neue Grafik sie nicht zeichnete.
+- **Licht in gedeckten Räumen:** Das Spiel kennt jetzt Hallen mit eigenem Halbdunkel und Fackeln, deren Licht über die Wände tanzt.
+- **Wasser:** Auf Nil, Seen und Bächen liegen keine dunklen Striche mehr, die eigentlich zum Grund gehören.
+
+**Auf allen sechs Strecken:** Die Boost-Felder sind auch von nahem scharf. Ihr Bild war bisher nur 64 Bildpunkte breit, jetzt sind es je nach Stufe 256 bis 1536. Form und Farben sind gleich geblieben, damit man sie sofort erkennt.
+
+### Teil 4: Gemessen
+
+Alle Werte mit `tools/ziele.js` und `m7/rundenlast.js` in meiner Testumgebung.
+
+| Was | 1.7 auf «Ultra» | Ziel «Hoch» | «Hoch» jetzt | Ziel «Ultra» | «Ultra» jetzt |
+|---|---|---|---|---|---|
+| Strasse und Boden, Bildpunkte pro Meter | 57 bis 85 | 200 | 341 bis 569 | 340 | 341 bis 569 |
+| Wände und Säulen, Bildpunkte pro Meter | 25 | 100 | 213 bis 569 | 200 | 213 bis 569 |
+| Schatten bis 25 m, cm pro Bildpunkt | 3,9 | 2,5 | 2,44 | 1,2 | 1,18 |
+| Himmel, Bildpunkte pro Grad | 5,7 | 11 | 12,8 | 15 | 17,1 |
+| Palme und Akazie in der Nähe, Dreiecke | 112 bis 176 | 1'500 | 1644 | 3'000 | 3176 |
+| Landschaft am Horizont, Dreiecke | 156 | 20'000 | 40'960 | 60'000 | 107'520 |
+| Grafikspeicher für Oberflächen | 35 bis 51 MB | 300 MB | 293 MB | 600 MB | 381 MB |
+
+Auf «Mittel» belegen die Oberflächen 102 MB (erlaubt sind 120 MB).
+
+**Dreiecke / Zeichenaufrufe** mit 8 Fahrern, 5 s nach dem Start und als grösste Werte einer ganzen Runde (alle 0,8 s ein Bild):
+
+| Ägypten | 1.7 Start | 1.11 Start | 1.7 Runde | 1.11 Runde | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 137'181 / 103 | 136'150 / 97 | 136'774 / 105 | 144'723 / 111 | 160'000 / 160 |
+| «Mittel» | 450'154 / 216 | 355'799 / 235 | 412'914 / 183 | 451'553 / 324 | 500'000 / 370 |
+| «Hoch» | 661'832 / 226 | 949'055 / 342 | 509'172 / 226 | 996'316 / 418 | 1'200'000 / 450 |
+| «Ultra» | 820'191 / 256 | 1'852'824 / 386 | 549'425 / 231 | 1'895'978 / 450 | 2'500'000 / 600 |
+
+Auch die drei anderen neuen Strecken habe ich noch einmal gemessen, weil sich gemeinsame Teile geändert haben. Grösste Werte einer Runde auf «Mittel»: Kiesgrube 380'725 / 245, Bergpass 454'329 / 280, Himalaya 414'590 / 275.
+
+**Fahren:** `tools/gleichcheck.js` liess auf jeder der sechs Strecken sechs Rennen mit 8 Bots in Fassung 1.10 und 1.11 laufen: 36 von 36 enden genau gleich, mit denselben Zielzeiten. `tools/naehe.js`: Nichts ragt in die Strasse, weder auf der Hauptstrecke noch auf den fünf Nebenwegen, geprüft auf «Hoch» und «Niedrig».
+
+**Kein Stocken:** `tools/haenger.js` fand in einem ganzen Rennen in Ägypten auf «Mittel», «Hoch» und «Ultra» keinen neuen Shader und kein neues Bild nach dem Start.
+
+**Laden:** Das Ziel heisst «höchstens 3 Sekunden länger als heute». Auf dem Laptop (Intel Arc, Stufe «Hoch») habe ich dafür die veröffentlichte Fassung 1.10 gemessen: Der allererste Start des Himalayas dauerte 31,5 s, in Fassung 1.9.1 mit der alten Grafik waren es 5,0 s. **Beim allerersten Start ist das Ziel damit klar verfehlt.** Der Grund: Die Grafikkarte übersetzte über 100 Shader erst ganz am Schluss und einen nach dem anderen, das Bild stand dabei rund 20 s still.
+
+Fassung 1.11 übersetzt die Shader schon, während die Strecke noch entsteht, alle nebeneinander und im Hintergrund (Teil 8s2, «Vorwärmer»). Dazu teilen sich alle Steine zwei Shader statt zehn, und was zwei Strecken gemeinsam brauchen, bleibt beim Wechsel erhalten. In meiner Testumgebung wartet das Spiel beim Laden des Himalayas noch 0,01 s auf die Grafik statt 0,49 s. Wie viel das auf dem Laptop bringt, zeigt erst die veröffentlichte Seite.
+
+`tools/ladezeit.js`, Stufe «Hoch», beide Fassungen nacheinander gemessen, jede allein auf dem Rechner, vorher stand eine andere Strecke im Menü. Hier rechnet ein gewöhnlicher Prozessor jeden Bildpunkt, darum zählt nur der Vergleich:
+
+| Vom Klick bis zum Countdown | 1.10 | 1.11 | davon Aufbau der Strecke | davon erstes Bild in Software |
+|---|---|---|---|---|
+| Kiesgrube | 39,7 s | 51,6 s | 31,2 s (vorher 9,0 s) | 20,4 s |
+| Ägypten | 4,5 s | 56,0 s | 30,6 s (vorher 1,2 s) | 25,4 s |
+
+Steht die gewählte Strecke schon im Menü, bleibt vom Aufbau noch 13,5 s.
+
+### Teil 4: Herkunft der Fotos
+
+Auch diese Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0:
+
+| Im Spiel | Foto bei Poly Haven | Kachel | Grösse |
+|---|---|---|---|
+| Wüstensand | [dense_sand](https://polyhaven.com/a/dense_sand) | 1,8 m, 768 Bildpunkte | 154 KB |
+| Sandstein der Tempel, Grundlage der Reliefs | [sandstone_blocks_04](https://polyhaven.com/a/sandstone_blocks_04) | 3,0 m, 1024 Bildpunkte | 244 KB |
+| Mauern aus Quadern | [sandstone_blocks_05](https://polyhaven.com/a/sandstone_blocks_05) | 3,0 m, 768 Bildpunkte | 239 KB |
+| Lehmputz | [sandstone_cracks](https://polyhaven.com/a/sandstone_cracks) | 2,0 m, 768 Bildpunkte | 221 KB |
+| Gemeisselter Stein im Steinbruch | [quarry_wall](https://polyhaven.com/a/quarry_wall) | 1,8 m, 768 Bildpunkte | 191 KB |
+| Gewachsener Sandsteinfels | [cliff_side](https://polyhaven.com/a/cliff_side) | 3,0 m, 1024 Bildpunkte | 466 KB |
+| Himmel | [kloppenheim_05_puresky](https://polyhaven.com/a/kloppenheim_05_puresky) | 6144 × 978 Bildpunkte | 78 KB |
+
+Hieroglyphen, Figuren und die bemalten Flächen zeichnet das Spiel selbst auf den Sandstein. Die `index.html` ist jetzt rund 13,5 MB gross (erlaubt sind 15 MB).
+
+### Teil 4: Entscheidungen
+
+- **Der Himmel ist dunkler als auf dem Foto:** So heben sich Pyramiden, Segel und Palmen ab, und der Sand blendet nicht.
+- **Dünenhänge, die sich von der Sonne wegdrehen, sind tiefer im Ton.** Bei steiler Mittagssonne wären die Kämme sonst kaum zu sehen.
+- **Im Felsentempel bekommt der Boden mehr Licht als Wände und Decke.** Die Fahrbahn, Schilder und Hindernisse bleiben so auch im Halbdunkel gut lesbar.
+- **Neue Dinge stehen nie in der Fahrbahn.** Entlang der Strecke stehen niedrige Steinmauern genau dort, wo das Spiel seine Wand hat.
+- **Auf «Niedrig»** sind Landschaft, Bauten und Farben gleich. Es fehlen Schatten, ein Teil der Leute und Kleinteile.
+
+### Teil 4: Grenzen
+
+- **Der allererste Start war in Fassung 1.10 auf dem Laptop viel zu lang** (31,5 s statt höchstens 8 s). 1.11 sollte das deutlich verkürzen, gemessen ist es noch nicht.
+- **Auch die Bildrate dieser Fassung auf dem Laptop ist noch nicht gemessen.** Beides geht erst mit der veröffentlichten Seite.
+- Paris und New York haben noch ihr bisheriges Aussehen. Sie kommen als Nächstes.
+
+### Teil 4: Prüfliste
+
+1. Pull Request zusammenführen und zwei Minuten warten.
+2. Das Spiel öffnen und einmal mit <kbd>Ctrl</kbd> + <kbd>F5</kbd> neu laden. In den Einstellungen steht «Fassung 1.11».
+3. Ägypten fahren: Nilhafen, Basar, Steinbruch und die Dünen anschauen. Läuft es ruhig?
+4. Einmal durch die Säulenhalle und einmal über die Baurampe der Pyramide fahren. Erkennt man Abkürzungen, Boost-Felder und Baustellen sofort?
+5. Im Felsentempel: Sieht man die Strasse im Halbdunkel gut?
+6. Auf dem Himalaya die Abkürzung mit der Tafel «WAGNIS» nehmen. Sieht man Sprungrampe und Lücke früh genug?
+7. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
 
 ## Wichtigste CONFIG-Werte
 
