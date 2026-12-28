@@ -2,7 +2,7 @@
 
 Ein 3D-Kartrennen für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
 
-Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.11 rund 13,5 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee, Sand, Sandstein und Himmel darin eingebettet sind).
+Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.12 rund 14,6 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee, Sand, Sandstein und Himmel darin eingebettet sind).
 
 ## Starten
 
@@ -64,7 +64,7 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Andere Autos** hört man aus der richtigen Richtung, leiser mit dem Abstand und mit veränderter Tonhöhe beim Vorbeifahren (wenn ein Spieler allein am Gerät fährt).
 - **Musik:** eigene, im Code erzeugte Stücke fürs Menü und fürs Rennen. In der letzten Runde wird die Musik schneller und dichter. Dazu Signale für Countdown, Überholen, Baupunkte, letzte Runde und Ziel.
 - **Regler:** In den Einstellungen gibt es getrennte Regler für Effekte und Musik und das Stummschalten (auch mit <kbd>M</kbd>). Alles entsteht mit Web Audio, es gibt keine Sound-Dateien.
-- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen, der Himalaya in dünner Luft und hartem Licht (beide seit Fassung 1.10 mit neuer Landschaft), Ägypten im flirrenden Mittag am Nil (seit Fassung 1.11). Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
+- **Bild:** Himmel mit Haufen- und Schleierwolken und einer Sonne, die blendet, Dunst in der Ferne, weiche Schatten, Spiegelungen auf Lack und Glas. Lampen, Fenster, Rücklichter und Boost-Felder leuchten und strahlen (siehe «Grafik-Stufen»). Jede Strecke hat ihre Stimmung und Farbabstimmung: die Kiesgrube liegt im goldenen Abendlicht (seit Fassung 1.8 mit neuer Landschaft, siehe «Aussehen»), der Bergpass im klaren Morgen, der Himalaya in dünner Luft und hartem Licht (beide seit Fassung 1.10 mit neuer Landschaft), Ägypten im flirrenden Mittag am Nil (seit Fassung 1.11), Paris zur blauen Stunde nach Sonnenuntergang und New York in einer Regennacht im Neonlicht (beide seit Fassung 1.12). Am Streckenrand stehen Fichten mit gezackten Astschichten und Laubbäume mit Kronen aus Blätterbüscheln, die sich im Wind wiegen, dazu Gras, Blumen und Steine, Büsche, Felsen, Häuser, Laternen und Tafeln. Auf den Baustellen schwenken Baukräne mit Gittermast langsam ihren Ausleger mit der Last, Bagger mit Raupen graben im Takt, Bauarbeiter mit Helm und Warnweste schaufeln. Auf den Tribünen jubeln die Zuschauer. Über der Strecke kreisen Vögel, Seen haben Wellen und einen Schaumrand. Auf dem Start/Ziel-Bogen wehen Zielflaggen, hinter den Tribünen bunte Fahnen, in Paris und New York gehen Passanten auf den Gehsteigen. Nachts blenden die Scheinwerfer, der Fahrer dreht den Kopf in die Kurve. Stösse an Wänden, Bauwerken und anderen Autos hinterlassen Kratzer und Dellen in der Karosserie. In den Kurven liegen Reifenspuren.
 - **Berühmte Orte:** In «Paris» fährt man am Abend durch den Triumphbogen, an der Glaspyramide vorbei, über Pflaster am Fluss, über eine Stein- und eine Eisenbrücke und unter dem beleuchteten Eisenturm hindurch, dann hinauf zur Mühle und zur weissen Kuppelkirche. Die Fenster und Laternen leuchten, die Scheinwerfer werfen Licht auf die Strasse. Im «Himalaya» beginnt das Rennen im Bergdorf unter Gebetsfahnen, führt auf Schotter und Schnee in Kehren zum Kloster, über eine Hängebrücke und einen gefrorenen See und steil hinunter, während Schnee fällt. In «Ägypten» startet das Rennen zur Mittagszeit an der Uferstrasse am Nil mit Feluken und Palmen, führt durch die Basargasse unter bunten Tüchern, durch ein Tempeltor mit Reliefs und dann durch die Allee mit liegenden Löwen oder die Säulenhalle, durch einen Steinbruch, an der wachsenden Pyramide und der Sphinx vorbei hinauf aufs Plateau, über den Dünenkamm oder durch das trockene Flussbett, durch eine Steilkurve an der Grossen Düne und durch einen Felsentempel zum Obelisken. In «New York» fährt man nachts im Nieselregen die Avenue hinunter auf den Platz der Lichter mit seinen Leuchtreklamen, unter der Hochbahn hindurch, über die Hängebrücke mit Lichterketten oder durch den Tunnel mit der Glasröhre unter dem Fluss, an Lagerhäusern und Kränen im Hafen vorbei und um den Rohbau eines Wolkenkratzers herum, der mit dem Rennen wächst. Dann geht es durch die Avenue oder das Parkhaus, über eine Stahlbrücke mit Gitterrost an der Statue mit der Fackel vorbei und durch den Stadtpark mit Karussell und Eisbahn zurück. Am Strassenrand stehen Taxis, aus den Schächten steigt Dampf. Alle Bauwerke sind eigene, vereinfachte Nachbauten aus Grundformen, die Reklamen zeigen nur Farben und Formen, Läden und Häuser einfache Wörter wie «KINO».
 - **Beläge:** Asphalt, nasser Asphalt, griffiger Beton (im Parkhaus), Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier, in New York drei) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
@@ -2101,7 +2101,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | 2 | Die sieben anderen Autos, die Fahrer, die Garage | 1.9, sparsamer in 1.9.1 |
 | 3 | Bergpass und Himalaya | 1.10 |
 | 4 | Ägypten | 1.11 |
-| 5 | Paris und New York | offen |
+| 5 | Paris und New York | 1.12 |
 | 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | offen |
 
 ### Teil 1: Was neu ist
@@ -2121,7 +2121,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 
 **Pick-up:** ganz neu gebaut, 53'857 Dreiecke auf «Hoch» und 106'615 auf «Ultra» (früher 11'243). Gewölbtes Blech mit gleich breiten Fugen, Scheinwerfer mit Glas und Reflektor, Gitter mit echten Öffnungen, Reifen mit Profil und beschrifteter Flanke, Felgen mit Schrauben, Bremsscheiben, sichtbare Federung. Innen Armaturen, Sitze mit Gurten, Spiegel. Am Steuer sitzt eine Person mit Helm, Visier und Handschuhen, die lenkt und den Kopf in die Kurve dreht. Auf der Ladefläche liegen Werkzeug, Pylonen und Zementsäcke, auf dem Überrollbügel sitzen vier Lampen. Staub und Schlamm sammeln sich während des Rennens, Dellen haben Kratzer.
 
-**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist (Bergpass und Himalaya sind seit Fassung 1.10 umgebaut, siehe Teil 3, Ägypten seit Fassung 1.11, siehe Teil 4). Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
+**Die fünf anderen Strecken** behalten ihr bisheriges Aussehen, bis ihr Teil an der Reihe ist (Bergpass und Himalaya sind seit Fassung 1.10 umgebaut, siehe Teil 3, Ägypten seit Fassung 1.11, siehe Teil 4, Paris und New York seit Fassung 1.12, siehe Teil 5). Zwei Fehler sind dort schon behoben: Auf «Ultra» liegt kein Streifenmuster mehr auf glatten Flächen, und Menschen haben überall Licht und Schatten.
 
 ### Teil 1: Gemessen
 
@@ -2623,7 +2623,7 @@ Hieroglyphen, Figuren und die bemalten Flächen zeichnet das Spiel selbst auf de
 
 - **Der allererste Start war in Fassung 1.10 auf dem Laptop viel zu lang** (31,5 s statt höchstens 8 s). 1.11 sollte das deutlich verkürzen, gemessen ist es noch nicht.
 - **Auch die Bildrate dieser Fassung auf dem Laptop ist noch nicht gemessen.** Beides geht erst mit der veröffentlichten Seite.
-- Paris und New York haben noch ihr bisheriges Aussehen. Sie kommen als Nächstes.
+- Paris und New York haben in dieser Fassung noch ihr bisheriges Aussehen (seit Fassung 1.12 umgebaut, siehe Teil 5).
 
 ### Teil 4: Prüfliste
 
@@ -2634,6 +2634,110 @@ Hieroglyphen, Figuren und die bemalten Flächen zeichnet das Spiel selbst auf de
 5. Im Felsentempel: Sieht man die Strasse im Halbdunkel gut?
 6. Auf dem Himalaya die Abkürzung mit der Tafel «WAGNIS» nehmen. Sieht man Sprungrampe und Lücke früh genug?
 7. Laptop ans Stromkabel stecken, in den Einstellungen den Leistungstest starten und schreiben, was in der Tabelle steht.
+
+### Teil 5: Was neu ist
+
+**Paris, «Blaue Stunde»:**
+
+- **Licht:** Am Horizont glüht der letzte Streifen Abendrot, darüber ist der Himmel tiefblau. Laternen, Schaufenster und Zimmer geben warmes Licht, das auf Gehweg, Fassaden, Bäume und Autos fällt.
+- **Häuser:** acht Haustypen mit echter Tiefe: Fenster liegen in Nischen, davor geschmiedete Gitter und Läden, dazu Gesimse, Balkone, Zinkdächer mit Gauben und Reihen von Kaminen. Hinter hellen Fenstern liegen Zimmer mit Vorhängen, Lampen und Möbeln. In den Erdgeschossen sind 18 verschiedene Läden mit Auslage, Markisen und Schrift.
+- **Strasse:** gewölbte Pflastersteine, oben blank gefahren. Laternen, Boote und Schaufenster spiegeln sich darin. Am Rand stehen Platanen mit gefleckter Rinde, Kastanien, Litfasssäulen, Kioske, Bänke, Velos, parkierte Autos und Cafés mit Tischen.
+- **Wahrzeichen:** der Triumphbogen aus einzelnen Steinblöcken mit gemeisselten Reliefs und Kassettendecke, der Eisenturm mit echtem Gitterwerk und Licht von innen, die Kathedrale mit Portalen und Rosenfenster, die Glaspyramide aus einzelnen Scheiben, der Obelisk, die Kuppelkirche auf dem Hügel und die Mühle mit Weinberg und Treppen.
+- **Fluss:** Himmel, Brücken und Lampen spiegeln sich im bewegten Wasser. Dazu Kaimauern mit Treppen und Ringen, beleuchtete Boote, eine steinerne und eine eiserne Brücke mit gepflasterten Brückenköpfen und Steinkugeln, Bücherstände.
+- **Leute:** Spaziergänger, Gäste im Café, Kellner, ein Maler mit Staffelei und ein Akkordeonspieler.
+
+**New York, «Regennacht im Neonlicht»:**
+
+- **Licht:** Tiefe Wolken, von der Stadt angeleuchtet. Jede Laterne, jede Neonröhre und jedes Schaufenster beleuchtet, was daneben steht. Schwarze Löcher gibt es keine mehr.
+- **Nasse Strasse:** Häuser, Schilder, Lampen und Autos spiegeln sich in Asphalt und Pfützen. Regentropfen schlagen Ringe und Spritzer, aus Schächten steigt Dampf, der im Licht der Scheinwerfer leuchtet. Regenstriche glühen dort, wo eine Lampe steht.
+- **Häuser:** neun Haustypen aus Sandstein, Backstein, Gusseisen, Kalkstein und Glas, mit Feuertreppen, Vordächern, Wassertanks und Zimmern hinter den Fenstern. Dahinter stehen drei Reihen Türme im Dunst.
+- **Läden und Neon:** 20 verschiedene Läden mit Auslage in der Tiefe, davor Leuchtröhren an Haltern. Am Platz der Lichter hängen bewegte Leuchtwände und eine Tafel, die zeigt, wer im Rennen führt.
+- **Orte:** die Hochbahn mit Nieten, Rost und einem Zug, dessen Fensterlicht über die Strasse läuft, der Tunnel mit der Glasröhre unter dem Fluss, der Hafen mit verbeulten Containern, Kranen und Lagerhäusern mit Ladetoren, der Rohbau, das Parkhaus, die Hängebrücke aus Stein mit beleuchteten Seilen, die eiserne Brücke, die Hintergasse, der Stadtpark mit Karussell, Eisbahn und Teich und die Freiheitsstatue auf ihrer Insel.
+- **Leben:** Leute mit Mänteln, Taschen und farbigen Schirmen, wartende Fahrgäste, Taxis, Ampeln, Tauben und Möwen.
+
+**Alles aus den Fassungen 1.4 und 1.7 ist noch da** und feiner geworden: Feste, Feuerwerk (die Sterne ziehen jetzt lange Schweife), wachsender Turm, Zug, Karussell, Leuchttafeln, Baustellen, Abkürzungen und Wagnis.
+
+**Neue Technik für die Städte:**
+
+- **Lichtfeld:** Über die ganze Stadt liegt ein Raster aus kleinen Würfeln. Jeder weiss, wie viel Licht aus welcher Richtung kommt. So beleuchten mehrere hundert Lampen Häuser, Leute und Autos, ohne dass das Spiel langsamer wird.
+- **Spiegelungen:** Unter Lampen, Neonschildern und Leuchtwänden liegen auf allen Stufen Lichtspuren auf dem nassen Boden. Ab «Hoch» sucht die Strasse zusätzlich in jedem Bild, was sich in ihr spiegelt, in glatten Pfützen besonders fein.
+- **Sichtliste:** Beim Laden rechnet das Spiel für jeden Ort der Strecke aus, welche Häuser man von dort sieht. Alles andere zeichnet es nicht. Nur so passen die vielen Details in das Budget.
+- **Laden:** Die Autovorschau im Menü ruht, solange eine Strecke lädt. Vorher zeichnete sie hinter dem Ladebild weiter und nahm der neuen Strecke die Grafikkarte weg. In meiner Testumgebung (ohne Grafikkarte) war New York auf «Hoch» darum nach über drei Minuten noch nicht gebaut, wenn man sofort nach dem Öffnen startete. Jetzt dauert das Bauen dort rund 20 Sekunden.
+
+### Teil 5: Gemessen
+
+Alle Werte aus meiner Testumgebung, diese Tabelle mit `tools/ziele.js`.
+
+| Was | 1.7 auf «Ultra» | Ziel «Hoch» | «Hoch» jetzt | Ziel «Ultra» | «Ultra» jetzt |
+|---|---|---|---|---|---|
+| Strasse und Boden, Bildpunkte pro Meter | 57 bis 85 | 200 | 341 bis 512 | 340 | 341 bis 512 |
+| Fassaden, Bildpunkte pro Meter | 25 | 100 | 341 bis 569 | 200 | 341 bis 569 |
+| Schatten bis 25 m, cm pro Bildpunkt | 3,9 | 2,5 | 2,44 | 1,2 | 1,18 |
+| Himmel, Bildpunkte pro Grad | 5,7 | 11 | 12,8 | 15 | 17,1 |
+| Strassenbaum in der Nähe, Dreiecke | 112 bis 176 | 1'500 | 3'368 bis 6'368 | 3'000 | 4'934 bis 9'094 |
+| Stadt am Horizont, Dreiecke | 156 | 20'000 | 40'960 | 60'000 | 107'520 |
+| Grafikspeicher für Oberflächen | 35 bis 51 MB | 300 MB | 241 bis 286 MB | 600 MB | 367 bis 471 MB |
+
+Auf «Mittel» belegen die Oberflächen 103 bis 119 MB (erlaubt sind 120 MB).
+
+**Dreiecke / Zeichenaufrufe** mit 8 Fahrern. Die Startwerte misst `tools/leistung.js` in der Startaufstellung. Die Rundenwerte sind die grössten einer ganzen Runde, gemessen während der Fahrt (alle 0,8 s ein Bild). Darum kann ein Startwert höher sein als der höchste Wert der Runde:
+
+| Paris | 1.7 Start | 1.12 Start | 1.7 Runde | 1.12 Runde | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 116'710 / 79 | 101'542 / 100 | 121'760 / 88 | 156'800 / 109 | 160'000 / 160 |
+| «Mittel» | 390'029 / 143 | 358'438 / 195 | 413'687 / 216 | 475'879 / 259 | 500'000 / 370 |
+| «Hoch» | 680'092 / 250 | 957'802 / 231 | 468'875 / 205 | 1'039'574 / 305 | 1'200'000 / 450 |
+| «Ultra» | 838'830 / 265 | 1'957'836 / 262 | 581'831 / 253 | 2'182'337 / 312 | 2'500'000 / 600 |
+
+| New York | 1.7 Start | 1.12 Start | 1.7 Runde | 1.12 Runde | Budget |
+|---|---|---|---|---|---|
+| «Niedrig» | 128'081 / 115 | 115'222 / 81 | 142'306 / 153 | 138'087 / 129 | 160'000 / 160 |
+| «Mittel» | 345'533 / 237 | 333'050 / 181 | 339'237 / 260 | 407'662 / 256 | 500'000 / 370 |
+| «Hoch» | 477'629 / 264 | 772'874 / 189 | 389'271 / 257 | 907'195 / 260 | 1'200'000 / 450 |
+| «Ultra» | 568'095 / 215 | 1'868'753 / 196 | 435'014 / 211 | 2'074'559 / 281 | 2'500'000 / 600 |
+
+Auch die vier anderen neuen Strecken habe ich noch einmal gemessen, weil sich gemeinsame Teile geändert haben. Grösste Werte einer Runde auf «Mittel»: Kiesgrube 359'694 / 244, Bergpass 445'528 / 254, Himalaya 346'736 / 266, Ägypten 427'187 / 322.
+
+**Fahren:** `tools/gleichcheck.js` liess auf jeder der sechs Strecken sechs Rennen mit 8 Bots in Fassung 1.11 und 1.12 laufen: 36 von 36 enden genau gleich, mit denselben Zielzeiten. `tools/naehe.js`: Nichts ragt in die Strasse, weder auf den Hauptstrecken noch auf den neun Nebenwegen, geprüft auf «Hoch» und «Niedrig».
+
+**Kein Stocken:** `tools/haenger.js` fand in je einem ganzen Rennen in Paris und New York auf «Mittel», «Hoch» und «Ultra» keinen neuen Shader und kein neues Bild nach dem Start.
+
+**Laden:** `tools/ladezeit.js`, Stufe «Hoch», vom Klick bis zum Countdown in meiner Testumgebung, wo ein gewöhnlicher Prozessor jeden Bildpunkt rechnet (darum zählt nur der Vergleich): Paris 65,0 s (in 1.11 22,3 s), New York 43,0 s (in 1.11 8,4 s). Die neuen Städte laden dort also deutlich länger. Ob das Ziel (höchstens 3 s länger als vor dem Auftrag) auf einem echten Gerät hält, zeigt erst der Laptop nach dem Zusammenführen. Beim allerersten Start rechne ich nicht damit, denn dort war es schon beim Himalaya verfehlt.
+
+**Helligkeit:** Auf den 68 festen Bildern beider Städte auf «Hoch» und «Ultra» sind höchstens 6,9 % fast schwarz (erlaubt sind 10 %) und höchstens 0,3 % ganz weiss, das sind nur Lampen.
+
+### Teil 5: Herkunft der Fotos
+
+Neu sind nur die zwei Himmel. Beide kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0. Alle Oberflächen der Städte benutzen die Fotos aus den Teilen 1 bis 4.
+
+| Im Spiel | Foto bei Poly Haven | Grösse |
+|---|---|---|
+| Himmel über Paris | [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky), Farben auf «Blaue Stunde» geändert | 6144 Bildpunkte breit, 72 KB |
+| Himmel über New York | [kloppenheim_07_puresky](https://polyhaven.com/a/kloppenheim_07_puresky), Farben auf Regennacht geändert | 6144 Bildpunkte breit, 55 KB |
+
+Die `index.html` ist jetzt rund 14,6 MB gross (erlaubt sind 15 MB).
+
+### Teil 5: Entscheidungen
+
+- **Paris hat auf den breiten Strassen Asphalt und in Gassen, am Quai und am Hügel Pflaster.** So bleibt lesbar, wo die Hauptstrecke läuft.
+- **New York ist heller als in Fassung 1.7.** In der alten Fassung war bis zu ein Viertel eines Bildes fast schwarz.
+- **Von der Tafel am Platz der Lichter liest man den Führenden,** wie in Fassung 1.7.
+- **Neue Dinge stehen nie in der Fahrbahn.** Die Wände des Spiels sind gleich geblieben, die neuen Geländer und Leitwände stehen genau dort.
+- **Auf «Niedrig»** sind Häuser, Orte und Farben gleich. Es fehlen Schatten, ein Teil der Leute, Kleinteile und die Zimmer hinter weit entfernten Fenstern.
+
+### Teil 5: Grenzen
+
+- **Der allererste Start ist auf dem Laptop länger als gewünscht:** Fassung 1.11 brauchte im Akkubetrieb 20 s für den Himalaya und 10 s für die Kiesgrube (Fassung 1.10: 31,5 s). Erlaubt wären rund 8 s. Beim zweiten Start sind es 4 s.
+- **Paris und New York sind auf dem Laptop noch nicht gemessen.** Das geht erst mit der veröffentlichten Seite.
+- **Die Datei ist fast so gross wie erlaubt:** 14,6 von 15 MB. Für die kleinen Vorschaubilder im Menü (Teil 6) spare ich darum an den Fotos etwas ein.
+
+### Teil 5: Prüfliste
+
+1. Öffne das Spiel, wähle Paris und schau dich beim Start um: Bogen, Laternen, Häuser.
+2. Fahre am Quai entlang. Eisenturm und Lampen spiegeln sich im Wasser.
+3. Wähle New York und fahre über den Platz der Lichter. Die Schilder spiegeln sich in der Strasse.
+4. Fahre durch den Tunnel, über die Hängebrücke und durch das Parkhaus.
+5. Stecke den Laptop ans Netzteil und starte in den Einstellungen den Leistungstest. Schick mir, was er am Schluss anzeigt.
 
 ## Wichtigste CONFIG-Werte
 
