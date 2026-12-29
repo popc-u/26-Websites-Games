@@ -2,7 +2,7 @@
 
 Ein 3D-Kartrennen für den Browser. Die Besonderheit: Es gibt keine Zufalls-Items. Wer hinten liegt, sammelt Baupunkte (BP) und baut damit die Strecke um, mit Rampen und Abkürzungen für sich selbst oder Baustellen gegen die Fahrer davor.
 
-Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.12 rund 14,6 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee, Sand, Sandstein und Himmel darin eingebettet sind).
+Das ganze Spiel steckt in einer einzigen Datei: `index.html` (seit Fassung 1.13 rund 14,7 MB, weil freie Fotos von Kies, Asphalt, Fels, Schnee, Sand, Sandstein und Himmel darin eingebettet sind).
 
 ## Starten
 
@@ -69,11 +69,11 @@ Fett: in dieser Fähigkeit allein das beste Auto. Was ein Wert genau bewirkt, st
 - **Beläge:** Asphalt, nasser Asphalt, griffiger Beton (im Parkhaus), Kopfsteinpflaster, Steinplatten, Schotter, Sand, Schnee, Eis, Holzbohlen und Stahlgitter fahren sich verschieden. Auf Eis dreht das Auto nur zögernd ein, auf nassem Asphalt hält es in Kurven weniger, im Sand, auf Schnee und Schotter ist es etwas langsamer, auf Pflaster, Bohlen und Gitter rüttelt die Federung. Die Bots bremsen vor glatten Stellen früher. Die Werte stehen kommentiert in `CONFIG.belag`.
 - **Boost-Felder:** Auf jeder Strecke liegen fünf leuchtende Felder (in Paris vier, in New York drei) mit wandernden Pfeilen, meist am Ausgang einer Kurve. Wer darüber fährt, bekommt 1 s lang Schub. Auch die Bots steuern sie an. Anzahl, Dauer und Stärke stehen kommentiert in `CONFIG.boostfeld`; eine Strecke kann ihre Felder auch selbst festlegen (`boostfelder`).
 - **Grafik-Einstellung:** «Niedrig», «Mittel», «Hoch» oder «Ultra». Beim ersten Start wählt das Spiel selbst, siehe «Grafik-Stufen».
-- **Streckenwahl und Ergebnis:** Unter der Streckenwahl steht ein Steckbrief mit einer kleinen Karte (Höhenschatten, Abkürzungen, Boost-Felder, Sehenswürdigkeiten), Beschreibung, Länge, Belägen, Tageszeit und der Zahl der Abkürzungen und Boost-Felder; dahinter fährt die Strecke selbst in 3D vor. Nach dem Rennen stehen die drei Ersten mit ihren echten Autos und Lackfarben auf dem Siegerpodest.
+- **Streckenwahl und Ergebnis:** Sechs Kacheln zeigen die Strecken mit einem Bild aus dem Spiel, Länge, Tageszeit und Bestzeit. Darunter steht ein Steckbrief mit einer kleinen Karte (Gelände, Wasser, Abkürzungen, Boost-Felder, Sehenswürdigkeiten), Beschreibung, Belägen und der Zahl der Abkürzungen und Boost-Felder; dahinter sieht man die Strecke selbst in 3D. Nach dem Rennen stehen die drei Ersten mit ihren echten Autos und Lackfarben auf einem Podest an der gefahrenen Strecke.
 
 ## Grafik-Stufen
 
-Beim ersten Start misst das Spiel kurz, wie schnell das Gerät ein Bild zeichnet, und wählt die Stufe selbst. Ein Hinweis unten im Bild sagt, welche es geworden ist. In den Einstellungen lässt sie sich jederzeit ändern. Mit `index.html?grafik=ultra` (oder `hoch`, `mittel`, `niedrig`) lässt sich eine Stufe auch erzwingen.
+Beim ersten Start misst das Spiel kurz an drei Orten der Strecke, wie schnell das Gerät ein Bild zeichnet, und wählt die Stufe selbst. Die langsamste Messung zählt. Ein Hinweis unten im Bild sagt, welche es geworden ist. In den Einstellungen lässt sie sich jederzeit ändern. Mit `index.html?grafik=ultra` (oder `hoch`, `mittel`, `niedrig`) lässt sich eine Stufe auch erzwingen.
 
 | Stufe | gedacht für | was dazukommt |
 |---|---|---|
@@ -2102,7 +2102,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | 3 | Bergpass und Himalaya | 1.10 |
 | 4 | Ägypten | 1.11 |
 | 5 | Paris und New York | 1.12 |
-| 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | offen |
+| 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | 1.13 |
 
 ### Teil 1: Was neu ist
 
@@ -2254,7 +2254,7 @@ Alle Fotos kommen von [Poly Haven](https://polyhaven.com) und stehen unter CC0: 
 
 **Garage:** eine neue Seite, erreichbar aus dem Hauptmenü, aus «Gegen Bots», «Lokal», den Einstellungen und der Lobby. Das gewählte Auto füllt die halbe Fensterbreite, steht in einer Werkhalle mit weichem Licht und spiegelndem Boden und lässt sich mit Maus, Finger oder Pfeiltasten drehen, mit dem Mausrad oder zwei Fingern kommt man näher. Die 16 Farben sind Farbtupfer, die zeigen, ob der Lack glänzt, matt ist oder metallisch schimmert. Alle 14 Fähigkeiten stehen mit vollem Namen da. Unten stehen alle acht Autos in der gewählten Farbe zum Antippen.
 
-**Siegerpodest:** steht jetzt in derselben Halle, mit den drei besten Autos.
+**Siegerpodest:** steht jetzt in derselben Halle, mit den drei besten Autos (seit Fassung 1.13 an der gefahrenen Strecke, siehe Teil 6).
 
 ### Teil 2: Gemessen
 
@@ -2738,6 +2738,155 @@ Die `index.html` ist jetzt rund 14,6 MB gross (erlaubt sind 15 MB).
 3. Wähle New York und fahre über den Platz der Lichter. Die Schilder spiegeln sich in der Strasse.
 4. Fahre durch den Tunnel, über die Hängebrücke und durch das Parkhaus.
 5. Stecke den Laptop ans Netzteil und starte in den Einstellungen den Leistungstest. Schick mir, was er am Schluss anzeigt.
+
+### Teil 6: Was neu ist
+
+**Ein Stil für alles:** dunkler Grund, helle Schrift und ein einziges Signalgelb für das, was man anklickt oder gewählt hat. Überschriften und Zahlen stehen in «Barlow Condensed», alle übrigen Texte in «Barlow». Die Schrift ist als kleiner Ausschnitt eingebettet (48 KB), darum sieht das Spiel auf jedem Gerät gleich aus. Alle Symbole sind eigene Zeichnungen (SVG).
+
+**Menü:**
+
+- **Hauptmenü:** Hinter dem Menü liegt die zuletzt gewählte Strecke. Das eigene Auto steht vor drei ihrer schönsten Orte, die Kamera gleitet langsam an ihm vorbei und blendet zum nächsten Ort über. Wer im System «Bewegung reduzieren» eingestellt hat, sieht ein ruhiges Bild. Bis die Landschaft fertig ist, hängt ein Bild der Strecke davor.
+- **Streckenwahl:** sechs grosse Kacheln mit einem echten Bild aus dem Spiel, Name, Länge, Tageszeit und Bestzeit, dazu Karte und Steckbrief der gewählten Strecke.
+- **Lobby:** Jeder Fahrer hat ein kleines Bild seines Autos in seiner Farbe. Ab elf Leuten werden die Karten kleiner, damit auch 22 Platz haben.
+- **Ladebild:** eine grosse Aufnahme der Strecke mit Name, Länge, Tageszeit, Fortschritt und einem Tipp.
+- **Handy:** Quer und hoch sind alle Punkte des Hauptmenüs ohne Blättern zu sehen.
+
+**Im Rennen:**
+
+- **Anzeigen:** Alle Schilder haben denselben dunklen Grund und sind über Schnee und bei Nacht gleich gut lesbar. Der Tacho hat eine Skala mit Zeiger, Warnungen sehen aus wie Schilder am Strassenrand: gelb für Baustellen, blau für Gabelungen, rot für das Wagnis.
+- **Minikarte:** Gelände, Wasser und Häuser von oben, darauf eine saubere Linie und kleine Zeichen für die Wahrzeichen.
+- **Namensschilder** über den Autos sind schärfer und spiegeln sich nicht mehr in Pfützen.
+- **Freie Sicht:** Fährt ein anderes Auto zwischen die Kamera und das eigene, wird es durchscheinend. Das eigene Auto ist immer zu sehen.
+- **Zu dritt am selben Gerät:** Das vierte Viertel ist nicht mehr schwarz, dort stehen Bild und Name der Strecke und die laufende Rangliste.
+- **Ergebnis:** Das Siegertreppchen steht auf der gefahrenen Strecke, mit den drei echten Autos, jubelnden Fahrern, Leuten und Konfetti. Darunter kommt die Tabelle.
+
+**Grafik-Stufe:** Beim ersten Besuch misst das Spiel jetzt an drei Orten der Strecke mit der Kamera und der Schärfe des Rennens. Die langsamste Messung zählt. So landet niemand auf einer zu hohen Stufe.
+
+### Teil 6: Gemessen
+
+Hier stehen die Ziele aus den Abschnitten 2 und 7 des Auftrags für alle sechs Strecken zusammen, gezeigt ist immer der schlechteste Wert. Alles stammt aus meiner Testumgebung (`tools/ziele.js`, `tools/haenger.js`, `tools/naehe.js`).
+
+| Ziel | Stufe | verlangt | gemessen (schlechteste Strecke) | |
+|---|---|---|---|---|
+| Strasse und Boden, Bildpunkte pro Meter | «Hoch» | mindestens 200 | 320 | erreicht |
+| Strasse und Boden, Bildpunkte pro Meter | «Ultra» | mindestens 340 | 341, nur Schnee 320 | **nicht erreicht** |
+| Fassaden, Bildpunkte pro Meter | «Hoch» | mindestens 100 | 341 | erreicht |
+| Fassaden, Bildpunkte pro Meter | «Ultra» | mindestens 200 | 341 | erreicht |
+| Schatten bis 25 m, cm pro Bildpunkt | «Hoch» | höchstens 2,5 | 2,44 | erreicht |
+| Schatten bis 25 m, cm pro Bildpunkt | «Ultra» | höchstens 1,2 | 1,18 | erreicht |
+| Himmel, Bildpunkte pro Grad | «Hoch» | mindestens 11 | 12,8 | erreicht |
+| Himmel, Bildpunkte pro Grad | «Ultra» | mindestens 15 | 17,1 | erreicht |
+| Strassenbaum in der Nähe, Dreiecke | «Hoch» | mindestens 1'500 | 1'644 | erreicht |
+| Strassenbaum in der Nähe, Dreiecke | «Ultra» | mindestens 3'000 | 3'176 | erreicht |
+| Eigenes Auto, Dreiecke | «Hoch» | mindestens 25'000 | 27'749 | erreicht |
+| Eigenes Auto, Dreiecke | «Ultra» | mindestens 40'000 | 49'983 | erreicht |
+| Landschaft am Horizont, Dreiecke | «Hoch» | mindestens 20'000 | 40'960 | erreicht |
+| Landschaft am Horizont, Dreiecke | «Ultra» | mindestens 60'000 | 107'520 | erreicht |
+| Grafikspeicher für Oberflächen | «Mittel» | höchstens 120 MB | 119 MB (New York) | erreicht |
+| Grafikspeicher für Oberflächen | «Hoch» | höchstens 300 MB | 293 MB (Ägypten) | erreicht |
+| Grafikspeicher für Oberflächen | «Ultra» | höchstens 600 MB | 471 MB (New York) | erreicht |
+| Dreiecke / Zeichenaufrufe einer ganzen Runde | «Niedrig» | 160'000 / 160 | 149'766 / 132 | erreicht |
+| Dreiecke / Zeichenaufrufe einer ganzen Runde | «Mittel» | 500'000 / 370 | 477'959 / 343 | erreicht |
+| Dreiecke / Zeichenaufrufe einer ganzen Runde | «Hoch» | 1'200'000 / 450 | 1'059'287 / 418 | erreicht |
+| Dreiecke / Zeichenaufrufe einer ganzen Runde | «Ultra» | 2'500'000 / 600 | 2'315'447 / 461 | erreicht |
+| Kein neuer Shader und kein neues Bild nach dem Countdown | alle drei | 0 | 0 | erreicht |
+| Nichts ragt in die Strasse | «Hoch», «Niedrig» | 0 Funde | 0 Funde | erreicht |
+
+**Dreiecke / Zeichenaufrufe**, grösste Werte einer ganzen Runde mit 8 Fahrern und Festen:
+
+| Strecke | «Niedrig» | «Mittel» | «Hoch» | «Ultra» |
+|---|---|---|---|---|
+| Kiesgrube | 146'743 / 93 | 401'895 / 251 | 958'298 / 360 | 2'056'132 / 387 |
+| Bergpass | 140'752 / 93 | 456'764 / 292 | 1'052'989 / 362 | 2'173'915 / 389 |
+| Himalaya | 133'425 / 107 | 361'664 / 268 | 896'505 / 361 | 1'817'908 / 407 |
+| Ägypten | 138'322 / 121 | 373'351 / 343 | 1'051'754 / 418 | 2'233'291 / 461 |
+| Paris | 149'766 / 109 | 477'959 / 278 | 1'059'287 / 266 | 2'315'447 / 308 |
+| New York | 147'003 / 132 | 444'744 / 280 | 932'953 / 246 | 2'108'469 / 305 |
+| **Erlaubt** | 160'000 / 160 | 500'000 / 370 | 1'200'000 / 450 | 2'500'000 / 600 |
+
+Dasselbe in der Startaufstellung (`tools/leistung.js`), vor dem Auftrag und jetzt:
+
+| Strecke | «Niedrig» 1.7 | 1.13 | «Mittel» 1.7 | 1.13 | «Hoch» 1.7 | 1.13 | «Ultra» 1.7 | 1.13 |
+|---|---|---|---|---|---|---|---|---|
+| Kiesgrube | 92'806 / 83 | 94'595 / 60 | 404'151 / 219 | 368'132 / 193 | 381'536 / 162 | 671'678 / 240 | 491'035 / 143 | 1'349'369 / 292 |
+| Bergpass | 71'868 / 72 | 72'928 / 52 | 347'602 / 194 | 328'068 / 202 | 395'554 / 153 | 874'080 / 309 | 551'535 / 216 | 1'504'880 / 341 |
+| Himalaya | 116'184 / 92 | 123'091 / 82 | 359'892 / 222 | 308'894 / 190 | 388'910 / 207 | 625'300 / 258 | 444'199 / 223 | 1'346'771 / 296 |
+| Ägypten | 137'181 / 103 | 120'282 / 92 | 450'154 / 216 | 376'569 / 253 | 661'832 / 226 | 931'505 / 340 | 820'191 / 256 | 1'916'230 / 388 |
+| Paris | 116'710 / 79 | 96'816 / 94 | 390'029 / 143 | 394'072 / 205 | 680'092 / 250 | 848'387 / 204 | 838'830 / 265 | 2'021'268 / 265 |
+| New York | 128'081 / 115 | 114'474 / 80 | 345'533 / 237 | 338'589 / 181 | 477'629 / 264 | 749'181 / 181 | 568'095 / 215 | 1'810'917 / 191 |
+
+**Fahren:** `tools/gleichcheck.js` liess auf jeder der sechs Strecken sechs Rennen mit 8 Bots in Fassung 1.12 und 1.13 laufen: 36 von 36 enden genau gleich, mit denselben Zielzeiten.
+
+**Laden:** `tools/ladezeit.js`, Stufe «Hoch», vom Klick bis zum Countdown. In meiner Testumgebung rechnet ein gewöhnlicher Prozessor jeden Bildpunkt, darum zählt nur der Vergleich:
+
+| Strecke | 1.7 | 1.12 | 1.13 |
+|---|---|---|---|
+| Kiesgrube | 1,1 s | 29,4 s | 32,6 s |
+| Bergpass | 1,0 s | 36,1 s | 41,0 s |
+| Himalaya | 1,7 s | 56,3 s | 52,3 s |
+| Ägypten | 1,8 s | 36,3 s | 42,6 s |
+| Paris | 1,7 s | 42,2 s | 40,3 s |
+| New York | 2,1 s | 42,0 s | 39,0 s |
+
+Fassung 1.13 lädt also ungefähr gleich lang wie 1.12, je nach Strecke zwischen 4 Sekunden kürzer und 6 Sekunden länger. Das Ziel «höchstens 3 Sekunden länger als vor dem Auftrag» ist beim allerersten Start **nicht erreicht**, weder hier noch auf dem Laptop (dort gemessen mit Fassung 1.12). Zeit kosten vor allem die vielen neuen Shader, die der Browser einmal übersetzen muss. Beim zweiten Start hat er sie gespeichert.
+
+**Menüseiten:** `tools/seitentest.js`, alle 21 Seiten in 1280 × 720, 1920 × 1080, 4K und fünf kleineren Grössen bis zum Handy: nichts abgeschnitten, nichts übereinander, Kontrast mindestens 4,5 zu 1.
+
+**Browser-Tests:** alle 21 mit genau dieser Datei bestanden, darunter Rennen mit 11 Bots bis zum Ergebnis auf allen sechs Strecken, Split-Screen, Handy, Online mit Host und Gast, Lobby, Bestenliste und Anmeldung.
+
+**Dateigrösse:** 14,7 MB (erlaubt sind 15 MB).
+
+### Teil 6: Entscheidungen
+
+- **Eine Schrift:** «Barlow» und «Barlow Condensed» (freie Lizenz OFL), nur die nötigen Zeichen, 48 KB. Der Hinweis auf die Lizenz steht im Kopf der Datei.
+- **Hinter jeder Menüseite läuft die gewählte Strecke.** Wer sie wechselt, sieht sofort ein Bild der neuen Strecke, die Landschaft entsteht dahinter.
+- **Das eigene Auto geht vor:** Ein anderes Auto vor der Kamera wird gerastert durchscheinend statt ausgeblendet. So sieht man weiter, dass dort jemand fährt. Am Fahren und an den Zusammenstössen ändert sich nichts.
+- **Steine im Bild:** An den 18 Orten des Hauptmenüs stehen keine grossen Steine vor dem Auto. Sonst ist die Landschaft gleich.
+- **Minikarte:** Das Bild von oben ist absichtlich dunkler und ruhiger als die Landschaft, damit Linie, Zeichen und Fahrer deutlich sind.
+
+### Teil 6: Grenzen
+
+- **Der allererste Start ist auf dem Laptop weiter länger als gewünscht** (siehe Teil 4 und 5). Beim zweiten Start hilft der Zwischenspeicher des Browsers.
+- **Paris und New York auf dem Laptop** (Fassung 1.12, auf Akku, «Hoch»): Beim allerersten Start lädt Paris 29 s und New York 33 bis 55 s, beim zweiten Start New York 10 s. Danach dauert ein Bild 27 bis 31 ms, das sind 32 bis 37 Bilder pro Sekunde. In 1.7 waren es am Netzteil 23,5 ms (Paris) und 19,8 ms (New York). Ein Vergleich am Netzteil fehlt noch.
+- **Die Datei ist fast so gross wie erlaubt:** 14,7 von 15 MB.
+- **Auf «Niedrig»** steht das Auto im Hauptmenü ohne weichen Schatten und ohne Leuchten, die Orte sind gleich.
+- **Durchscheinende Autos** sind aus feinen Punkten gerastert. Auf einem Standbild sieht man das Raster, in der Bewegung kaum.
+- **Schnee am Himalaya auf «Ultra»:** Das Foto hat 320 statt der verlangten 340 Bildpunkte pro Meter. Nahe an der Kamera liegt eine feinere zweite Lage darüber, darum sieht man es nicht.
+
+### Alle 18 Punkte der Mängelliste
+
+Jeder Punkt ist mit einem Bild aus Fassung 1.7 und einem Bild aus Fassung 1.13 belegt, gleicher Ort, gleicher Blick, Stufe «Hoch» (Punkt 9 auf «Ultra»): `aussehen/nachher/e6-blatt-18-punkte.jpg`. Alle Menüseiten vorher und nachher stehen auf `aussehen/nachher/e6-blatt-menue.jpg`.
+
+| Nr. | Vorher (1.7) | Jetzt | Seit | Behoben |
+|---|---|---|---|---|
+| 1 Horizont | glatte Pyramiden und einfarbige Dreiecke statt Berge | bewaldete Hügel im Dunst, eine Alpenkette mit Gletschern, Eisriesen mit Graten und Schneefahnen | 1.8, 1.10 | ja |
+| 2 Boden | verschmiertes Rauschen, Übergänge wie mit dem Lineal | Kies, Erde und Gras aus Fotos in zwei Lagen, Übergänge nach Hang, Höhe und Abstand zur Strasse | 1.8 bis 1.12 | ja |
+| 3 Asphalt | dieselben Rechtecke und Risse alle 6 m | versetzte und gedrehte Kacheln ohne sichtbare Wiederholung, Flicken, Reifenspuren und Risse an einzelnen Stellen | 1.8 bis 1.12 | ja |
+| 4 Felsen und Häuser | gekippte Quader, Kisten mit schwarzen Löchern | eigene Felskörper mit Pfeilern und Klüften, Häuser mit Fenstern, Dächern und Kaminen | 1.8, 1.10 | ja |
+| 5 Bäume | glatte Kegel und Kugeln am Stiel | Bäume mit Ästen, Nadeln und Blättern, durch die Licht fällt | 1.8 bis 1.12 | ja |
+| 6 Menschen | Quader ohne Licht und Schatten | Leute mit Kleidern, Haltung und Bewegung, mit Licht und Schatten auf allen Strecken | 1.8 bis 1.12 | ja |
+| 7 Wolken, Rauch, Staub | weiche Flecken und runde Scheiben | Himmel aus Fotos, aufgetürmte Wolken, Teilchen mit Struktur und Licht | 1.8, 1.10 | ja |
+| 8 Spiegelungen | nur ein Himmelsbild | Rundumbilder von 10 bis 16 Stellen der Strecke, auf nasser Strasse zusätzlich das, was gerade daneben steht | 1.8, 1.12 | ja |
+| 9 Streifen auf «Ultra» | feines Streifenmuster auf glatten Flächen | glatte Flächen ohne Muster | 1.8 | ja |
+| 10 Paris | aufgemalte Fenster, Triumphbogen ohne Fuge | acht Haustypen mit echter Tiefe, Triumphbogen aus einzelnen Blöcken mit Reliefs | 1.12 | ja |
+| 11 Himalaya | Schnee ohne Struktur, See mit geraden Kanten, Yaks als Klumpen | vom Wind geformter Schnee, klares Eis mit natürlichem Ufer, Yaks mit langem Fell | 1.10 | ja |
+| 12 Ägypten | glatte gelbe Kisten, alles im gleichen Beige | gestufte Wände mit Bohrlöchern, drei Sandtöne, tiefblauer Himmel, Pyramiden aus einzelnen Lagen | 1.11 | ja |
+| 13 New York | schwarze Fassaden, verwischte Farbstreifen, gleiche Läden nebeneinander | neun Haustypen mit Zimmern hinter den Fenstern, echte Spiegelungen auf der Strasse, 20 verschiedene Läden | 1.12 | ja |
+| 14 Autos | kantige Flächen, Scheinwerfer als Klumpen, Kugelkopf als Fahrer | acht neue Autos mit gewölbtem Blech, Lampen mit Glas, Fahrer mit Helm, Anzug und Handschuhen | 1.8, 1.9 | ja |
+| 15 Menü | kein Bild einer Strecke, kleines Auto, abgeschnittene Namen | Strecke und eigenes Auto gross im Bild, sechs Kacheln mit Bildern aus dem Spiel, alle Namen ganz | 1.9, 1.13 | ja |
+| 16 Ladebild | ein Balken über dem dunklen Menü | grosse Aufnahme der Strecke mit Name, Fortschritt und Tipp | 1.13 | ja |
+| 17 Schriftfehler | Ladetext und Fusszeile in einer Zeitungsschrift | eine Schrift für alles, eingebettet | 1.13 | ja |
+| 18 Handy | «Einstellungen» quer abgeschnitten | alle Punkte des Hauptmenüs quer und hoch ohne Blättern zu sehen | 1.13 | ja |
+
+### Teil 6: Prüfliste
+
+1. Leistungstest auf dem Laptop am Netzteil: Adresse des Spiels mit `?leistungstest=1` öffnen, zwei Minuten warten, Ergebnis kopieren und mir schicken.
+2. Hauptmenü eine Minute stehen lassen: Die Kamera fährt langsam, alle 14 Sekunden wechselt der Ort, das Auto ist immer frei zu sehen.
+3. In der Garage alle acht Autos und ein paar Lacke anklicken.
+4. Je ein Rennen in Paris und New York starten: Ladebild mit Balken, danach kein Stocken nach dem Countdown.
+5. Ein Rennen zu Ende fahren: Treppchen mit Autos, Fahrern und Konfetti, darunter die Tabelle.
+6. Zu zweit oder zu dritt am selben Gerät fahren.
+7. Am Handy quer und hoch öffnen: Alle Punkte des Hauptmenüs sind ohne Blättern zu sehen.
 
 ## Wichtigste CONFIG-Werte
 
