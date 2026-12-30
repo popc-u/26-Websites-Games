@@ -498,7 +498,7 @@ paris|0000WW@^RQVRmU_00000VRmU_ZE0pPZE0a/O,hh20002%ZDn+{000000000XXk:]1000000000
    Längen in Metern, Zeiten in Sekunden, Tempo in m/s (30 m/s = 108 km/h).
    ══════════════════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  version: '1.13',
+  version: '1.13.1',
 
   // ── Fahrphysik ──────────────────────────────────────────────────────────
   fahren: {
@@ -14988,7 +14988,10 @@ const Stoffe = {
         #endif
         vW = (modelMatrix * bW).xyz; vNo = mat3(modelMatrix) * bN;`,
       uniforms: { tTafel: Tafeln.u, uZeit: Licht.u.uZeit, uZimmer: Stadtbild.uZimmer, uSchemen: Stadtbild.uSchemen }, fs: `uniform sampler2D tTafel; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;
-        #ifdef STADT
+        // Mauern und Fenster der Stadt gibt es nur an einzelnen Netzen von vorn: Aufkleber, zweiseitige Teile und Instanzen (USE_COLOR) lassen diesen grossen Teil weg.
+        // Er kostet sonst in jeder dieser Spielarten nochmals 2 Sekunden beim ersten Start. «Niedrig» hat ein einziges Material für alles und behält ihn
+        #if defined(STADT) && (!defined(STANDARD) || !defined(DEKAL) && !defined(ZWEISEITIG) && !defined(USE_COLOR))
+        #define WAENDE
         // ── Stadt (Fassung 1.12) ── Mauern aus einzelnen Steinen, Fenster mit Zimmern dahinter, Leuchtkörper
         const int N_STEIN = ${this.nr('tempel')}; uniform vec4 uZimmer, uSchemen;      // N_STEIN: glatter Kalkstein
         ${Stadthaus.GLSL()}
@@ -15036,6 +15039,7 @@ const Stoffe = {
           if (nr >= 247 && nr < 254) {
             vec3 T = normalize((p0 * dy.y - p1 * dx.y) * 1e8 + 1e-6), B = normalize((p1 * dx.x - p0 * dy.x) * 1e8 + 1e-6); if (dx.x * dy.y - dx.y * dy.x < 0.0) { T = -T; B = -B; }
             int art = int(vLa.z * 255.0 + 0.5); me = 0.0;
+            #ifdef WAENDE
             if (nr == 250) {                                                    // Hausfront von weitem: ein Stockwerk als eine einzige Fläche. vM: Fensterachse und Stockwerk, Metall: Art des Stockwerks, Rauheit: Höhe, Abnutzung: Breite einer Achse
               float AB = 1.5 + 3.5 * vLa.w, HS = 2.2 + 3.0 * vLa.y; vec2 ci = floor(vM), q = vM - ci, mass = vec2(AB, HS), m = vec2((q.x - 0.5) * AB, q.y * HS), fu = max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))) * mass, vec2(1e-3));
               bool balk = art >= 32; if (balk) art -= 32; vec4 W = FENSTER[art]; int fl = int(W.w + 0.5); if (art == 1) W.x = AB * 0.5 - 0.26; uint h = wurfel2(ivec2(ci)), hh = wurfel2(ivec2(floor(ci / vec2(32.0, 16.0))) + 77);
@@ -15091,7 +15095,9 @@ const Stoffe = {
               vec3 stoff = z.z < 0.55 ? vec3(0.95, 0.84, 0.64) : z.z < 0.75 ? vec3(0.85, 0.42, 0.26) : z.z < 0.88 ? vec3(0.50, 0.62, 0.45) : vec3(0.62, 0.62, 0.78);
               if (zu > 0.01) { float vh = smoothstep(1.0 - zu - 0.03, 1.0 - zu + 0.03, x + 0.03 * sin(p.y * 5.0 + z.y * 20.0)); c = mix(c, vec3(0.92, 0.86, 0.74) * 0.50 * (0.8 + 0.2 * falt), 0.55 * step(0.62, z.w)); c = mix(c, stoff * 0.62 * falt * (0.7 + 0.3 * p.y), vh); }
               oLicht += c * vF.rgb * 1.6 * an * glas * (1.0 - hz); f = mix(vec3(0.05, 0.05, 0.055), vec3(0.016, 0.018, 0.021) * (0.4 + 0.6 * c), glas); ra = mix(0.5, 0.07, glas); oN = normalize(N + T * (z.x - 0.5) * 0.035 + B * (z.y - 0.5) * 0.035); f = mix(f, RAHMEN[rk & 3] * (0.85 + 0.3 * r3.g), hz); ra = mix(ra, 0.55, hz); oN = normalize(mix(oN, N, hz));
-            } else {
+            } else
+            #endif
+            {
               float gl = float(art) * 0.12;
               #ifndef STANDARD
               float gM = max(vF.r, max(vF.g, vF.b)); gl = mix(gl, min(gl, 0.70), smoothstep(0.75, 0.93, 1.0 - min(vF.r, min(vF.g, vF.b)) / max(gM, 0.001)));      // «Niedrig» hat keinen Lichtschein: kräftige Farben nicht zu Weiss ausbrennen lassen
@@ -16302,7 +16308,7 @@ const Sicht = {
     // Blöcke von 32 m: Wie hoch ragt darin und in den Nachbarblöcken höchstens etwas auf, ein Ding oder ein Verdecker? Liegt das unter dem Blick, springt der Strahl darüber hinweg
     const BL = 32 / V, NB = Math.ceil(NV / BL), h0 = new Float32Array(NB * NB).fill(-1e9), HB = new Float32Array(NB * NB).fill(-1e9); for (let v = 0; v < NV; v++) for (let u = 0; u < NV; u++) { const i = ((v / BL) | 0) * NB + ((u / BL) | 0), h = H[v * NV + u]; if (h > h0[i]) h0[i] = h; } for (let k = 0; k < N * N; k++) if (A[k + 1] > A[k]) { const i = ((((k / N) | 0) * FV / BL) | 0) * NB + (((k % N) * FV / BL) | 0); if (T[A[k]] > h0[i]) h0[i] = T[A[k]]; }
     for (let v = 0; v < NB; v++) for (let u = 0; u < NB; u++) for (let c = -1; c <= 1; c++) for (let a = -1; a <= 1; a++) { const x = u + a, y = v + c; if (x >= 0 && y >= 0 && x < NB && y < NB && h0[y * NB + x] > HB[v * NB + u]) HB[v * NB + u] = h0[y * NB + x]; }
-    const J = 32 / s1 - 2;
+    const J = 32 / s1 - 2, zuletzt = new Int32Array(turm.length), wo = turm.map((q) => new Uint16Array(q.L.length / 3));
     for (let z = 0; z < n; z++) {
       const k = K[z], u0 = (k % N) * FV, v0 = ((k / N) | 0) * FV, e = E[z], w0 = z * W; if (H[((v0 + FV / 2) | 0) * NV + ((u0 + FV / 2) | 0)] > e - AUGE + 2.5) continue;
       gut[z] = 1; for (let i = A[k]; i < A[k + 1]; i++) aus[w0 + (O[i] >> 5)] |= 1 << (O[i] & 31);
@@ -16318,12 +16324,18 @@ const Sicht = {
           if (ds === s1 && d > 64) { ds *= 2; dx *= 2; dz *= 2; }
         }
       }
-      // Türme: ein Strahl zu jeder ihrer Zellen von 8 m, die höchsten zuerst, bis einer durchkommt
-      const us = ((k % N) + 0.5) * M, vs = (((k / N) | 0) + 0.5) * M;
-      for (const { i, L } of turm) for (let q = 0; q < L.length; q += 3) {
-        const dx = L[q] - us, dz = L[q + 1] - vs, l = Math.sqrt(dx * dx + dz * dz), t = L[q + 2] - e; let zu = false;
-        for (let s = 3; s < l - 7; s += 3) { const w = H[(((vs + dz * (s / l)) / V) | 0) * NV + (((us + dx * (s / l)) / V) | 0)] - e; if (w > t * ((s + 1.5) / (l - 6)) && w > t * ((s - 1.5) / (l + 6))) { zu = true; break; } }
-        if (!zu) { aus[w0 + (i >> 5)] |= 1 << (i & 31); break; }
+      // Türme: ein Strahl zu jeder ihrer Zellen von 8 m, bis einer durchkommt. Zuerst dorthin, wo ihn die Zelle davor gesehen hat, dann die höchsten zuerst.
+      // Versperrt ist ein Strahl, wenn irgendwo auf dem Weg etwas höher steht. Meist steht dasselbe Haus im Weg wie bei der Zelle davor: Dort schaut er zuerst nach
+      const us = ((k % N) + 0.5) * FV, vs = (((k / N) | 0) + 0.5) * FV;
+      for (let a = 0; a < turm.length; a++) {
+        const { i, L } = turm[a], n3 = L.length, erst = zuletzt[a], w = wo[a];
+        for (let p = -3; p < n3; p += 3) {
+          const q = p < 0 ? erst : p; if (p === erst) continue;
+          const dx = L[q] / V - us, dz = L[q + 1] / V - vs, l = Math.sqrt(dx * dx + dz * dz) * V, f = 3 / l, du = dx * f, dv = dz * f, t = L[q + 2] - e, dg = (t * 3) / (t > 0 ? l - 6 : l + 6), g0 = e + dg * (t > 0 ? 0.5 : -0.5), ende = Math.ceil((l - 7) / 3), c = w[q / 3]; let zu = false;      // g0 + dg * s: So hoch steht der Strahl nach s Schritten von 3 m; ein halber Schritt und die Grösse der Zelle zählen zugunsten der Sicht
+          for (let s = c > 3 ? c - 2 : 1, m = Math.min(ende, s + 5); s < m; s++) if (H[((vs + dv * s) | 0) * NV + ((us + du * s) | 0)] > g0 + dg * s) { zu = true; w[q / 3] = s; break; }
+          if (!zu) for (let s = 1, u = us + du, v = vs + dv, g = g0 + dg; s < ende; s++, u += du, v += dv, g += dg) if (H[(v | 0) * NV + (u | 0)] > g) { zu = true; w[q / 3] = s; break; }
+          if (!zu) { aus[w0 + (i >> 5)] |= 1 << (i & 31); zuletzt[a] = q; break; }
+        }
       }
       if (z % 8 === 7 && Scheibe.um()) yield;
     }
@@ -16394,7 +16406,7 @@ const Vorwaermer = {
   // Was jede neue Strecke sicher braucht. Diese Materialien dienen nur dem Übersetzen, ihre Werte sind noch nicht alle da
   frueh(L) {
     if (!(Scheibe.lang < Infinity) || !this.bereit()) return;
-    const echt = Stoffe.S, liste = [() => Stoffe.boden(), () => Stoffe.strasse(), () => Stoffe.bau(), () => Stoffe.strasse('weg'), () => L.ferne && Ferne.stoff(L.ferne), () => Stoffe.fels('fels', 'fels', {}, Fotos.rauschen()), () => Stoffe.baum(true), () => Leute.stoff(), () => Fernbild.stoff(), () => Stoffe.bau('dekal'), () => Stoffe.bau(true), ...(L.frueh || []),
+    const echt = Stoffe.S, liste = [() => Stoffe.boden(), () => Stoffe.strasse(), () => Stoffe.bau(), () => Stoffe.strasse('weg'), () => L.ferne && Ferne.stoff(L.ferne), () => !L.stadt && Stoffe.fels('fels', 'fels', {}, Fotos.rauschen()), () => Stoffe.baum(true), () => Leute.stoff(), () => Fernbild.stoff(), () => Stoffe.bau('dekal'), () => Stoffe.bau(true), ...(L.frueh || []),
       () => { const { mat, blit } = Fernbild.pinsel(); this.allein(mat); this.allein(blit); },
       () => { WagenBild.baue(); for (const m of [Wagen.stoffLack({}), Wagen.stoffTeile({}), Wagen.stoffGlas({})]) { this.halt.push(m); this.dazu(m, 'N', false); } }];
     Stoffe.S = {};
@@ -16438,7 +16450,9 @@ const Vorwaermer = {
     this.uhr = 0; const Re = this.bereit(); if (!Re) { this.leere(); this.zaeune = []; return; }
     const gl = Re.getContext(), t0 = performance.now(), zu = document.hidden, knapp = () => performance.now() - t0 > (zu ? 300 : 12), viele = zu ? 1e9 : 3;      // im verdeckten Fenster kommt der nächste Schritt erst nach einer Sekunde
     while (this.zaeune.length && (this.zaeune[0].gl !== gl || gl.getSyncParameter(this.zaeune[0].z, gl.SYNC_STATUS) === gl.SIGNALED)) { const q = this.zaeune.shift(); if (q.gl === gl) gl.deleteSync(q.z); }
-    while (this.neu.length && !knapp()) {
+    // Hinter dem Menü höchstens vier auf einmal: Beginnt gleich ein Rennen auf einer anderen Strecke, fällt der Rest weg, statt ihm die Rechenkerne zu nehmen
+    const voll = () => Spiel.sanft && !Spiel.laedt && this.offen() > 3;
+    while (this.neu.length && !knapp() && !voll()) {
       const [m, arten, rund] = this.neu.shift();
       for (const a of arten) { const o = a === 'N' ? new THREE.Mesh(this.dreieck, m) : new THREE.InstancedMesh(this.dreieck, m, 1); if (a === 'F') o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); o.frustumCulled = false; this.trage(o, m, rund); }
     }
@@ -16452,7 +16466,7 @@ const Vorwaermer = {
         this.zaeune.push({ gl, z: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) }); gl.flush();
       }
     }
-    if (this.neu.length || this.L.length || this.zaeune.length || Re.info.programs.some((p) => !this.bekannt.has(p))) this.uhr = setTimeout(() => this.schritt(), this.neu.length ? 0 : 8);
+    if (this.neu.length || this.L.length || this.zaeune.length || Re.info.programs.some((p) => !this.bekannt.has(p))) this.uhr = setTimeout(() => this.schritt(), this.neu.length && !voll() ? 0 : 8);
   },
   offen() { let n = 0; for (const p of Grafik.renderer.info.programs) if (!p.isReady()) n++; return n; },
   // [noch zu tun, alles zusammen] für den Ladebalken
@@ -18037,7 +18051,7 @@ LANDSCHAFT.bergpass = {
   natur: { steine: { foto: 'flechte', ton: null, staub: 0.16, staubFarbe: [0.30, 0.28, 0.24], moos: 0.35 } },
   // Ferne: Alpenkette in drei Lagen. Vorberge mit Wald, Felsflanken über der Baumgrenze, dahinter Gipfel mit Schnee und Gletscher. Das Tal öffnet sich nach Osten und Westen.
   // Für den Vorwärmer (Teil 8s2): Materialien, die es auch als Instanzen gibt, und was hier zusätzlich schon zu Beginn übersetzt wird
-  frueh: [() => Klippe.stoff()],
+  instanzen: { bau: 'NF' }, frueh: [() => Klippe.stoff()],
   sicht: 5200,
   ferne: {
     weit: 4600, waldWeit: 1100, alpen: true, arten: [['fichte', 0.62], ['laerche', 0.85], ['arve', 1]],
@@ -19336,7 +19350,7 @@ LANDSCHAFT.kiesgrube = {
   rampe: 15,
   fotos: { grob: 'kiesel' },
   toene: null,
-  instanzen: { bauZ: 'NF' },                                                         // für den Vorwärmer (Teil 8s2): Material, das es auch als Instanzen gibt
+  instanzen: { bauZ: 'NF', bau: 'NF' },                                                         // für den Vorwärmer (Teil 8s2): Material, das es auch als Instanzen gibt
   // Kieshalden: [x, z, Radius am Fuss, Höhe]
   HALDEN: [
     [52, 77, 9.5, 6.2], [66, 79, 8.5, 5.4], [80.5, 84, 8, 5.2], [94, 84, 8.5, 5.6], [107, 82, 9.5, 6.4], [121, 84, 8, 5.0],                       // Südseite der Gasse
@@ -19715,7 +19729,7 @@ Object.assign(STIMMUNG, {
 });
 
 LANDSCHAFT.newyork = {
-  stadt: true, rampe: 6, sicht: 3800, instanzen: { bau: 'NF' }, frueh: [() => Stoffe.glas(), () => Stoffe.gitter()],
+  stadt: true, rampe: 6, sicht: 3800, instanzen: { bau: 'NF', bauZ: 'NF' }, frueh: [() => Stoffe.glas(), () => Stoffe.gitter()],
   kachel: { mittel: 44, hoch: 60, ultra: 60 }, feinBis: { mittel: 0.35, hoch: 0.65, ultra: 0.8 }, fernSpar: 0.5, leuteFein: 0.42, tafeln: { niedrig: 2, mittel: 1.84, hoch: 2, ultra: 2 },
   leuchtturm: [-232, -258],
   linie(P, d) { return LANDSCHAFT.bergpass.linie(P, d); },
@@ -25685,10 +25699,12 @@ class Umriss {
 
 // Seitenwand rundum. f.profil(x, z, nx, nz, v) = Abstand vom Umriss auf Höhe v · f.ys(x, z) = Höhe der Schulter · f.radius(x) = Rundung · f.oben(x, z) = Höhe der Haube
 class Mantel {
-  constructor(U, f) { this.U = U; this.f = f; this.a = [0, 0, 0, 0]; }
+  constructor(U, f) { this.U = U; this.f = f; this.a = [0, 0, 0, 0]; this.p = NaN; }
+  // Umriss, Schulterhöhe und Rundung an der Stelle p. blech() fragt dieselbe Stelle mehrmals nacheinander, darum bleibt die letzte stehen
+  stelle(p) { if (p !== this.p) { const u = this.U.bei(p, this.a); this.p = p; this.ys = this.f.ys(u[0], u[1]); this.r = this.f.radius(u[0]); } return this.a; }
   // v: Höhe über Boden bis zur Schulter, danach Weg über die Rundung und auf der Oberseite nach innen (Meter)
   punkt(p, v, A) {
-    const u = this.U.bei(p, this.a), f = this.f, x = u[0], z = u[1], nx = u[2], nz = u[3], ys = f.ys(x, z), r = f.radius(x), k = ys - r; let e, y, innen = 0;
+    const u = this.stelle(p), f = this.f, x = u[0], z = u[1], nx = u[2], nz = u[3], ys = this.ys, r = this.r, k = ys - r; let e, y, innen = 0;
     if (v <= k) { e = f.profil(x, z, nx, nz, v); y = v; } else {
       const e0 = f.profil(x, z, nx, nz, k), w = (v - k) / r;
       if (w < Math.PI / 2) { e = e0 - r * (1 - Math.cos(w)); y = k + r * Math.sin(w); } else { innen = v - k - r * Math.PI / 2; e = e0 - r - innen; y = ys; }
@@ -25696,18 +25712,23 @@ class Mantel {
     A[0] = x + nx * e; A[2] = z + nz * e; A[1] = innen > 0 && f.oben ? y + (f.oben(A[0], A[2]) - y) * weich(0, 0.05, innen) : y; return A;
   }
   // Weg v, der auf der Oberseite um «d» innerhalb der Rundung liegt
-  vOben(p, d) { const u = this.U.bei(p, this.a), r = this.f.radius(u[0]); return this.f.ys(u[0], u[1]) - r + r * Math.PI / 2 + d; }
+  vOben(p, d) { this.stelle(p); const r = this.r; return this.ys - r + r * Math.PI / 2 + d; }
 }
 
 // Dachaufbau: unten: Umriss der Gürtellinie auf Höhe y0, oben: Umriss der Dachkante auf Höhe y1. q läuft von Marke zu Marke (0 Mitte vorn, 1 vordere Säule, 2 hintere Säule, 3 Mitte hinten)
 class Haus {
-  constructor(U0, U1, o) { this.U0 = U0; this.U1 = U1; this.o = Object.assign({ y0: 1, y1: 1.4, r: 0.05, bauch: 0.012, dach: null }, o); this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; }
+  constructor(U0, U1, o) { this.U0 = U0; this.U1 = U1; this.o = Object.assign({ y0: 1, y1: 1.4, r: 0.05, bauch: 0.012, dach: null }, o); this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.q = NaN; }
+  // Gürtellinie, Dachkante und Wandlänge an der Stelle q (die letzte bleibt stehen, wie beim Mantel)
+  stelle(q) {
+    if (q === this.q) return; const o = this.o, a = this.U0.bei(this.weg(this.U0, q), this.a), b = this.U1.bei(this.weg(this.U1, q), this.b); this.q = q;
+    this.ya = this.y0(a[0], a[1]); this.yb = typeof o.y1 === 'function' ? o.y1(b[0], b[1]) : o.y1; this.lang = Math.hypot(b[0] - a[0], this.yb - this.ya, b[1] - a[1]);
+  }
   weg(U, q) { const M = U.marken, i = clamp(Math.floor(q), 0, M.length - 2); return M[i] + (M[i + 1] - M[i]) * (q - i); }
   y0(x, z) { return typeof this.o.y0 === 'function' ? this.o.y0(x, z) : this.o.y0; }
   // v: Meter entlang der schrägen Wand von der Gürtellinie, danach über die Rundung aufs Dach
   punkt(q, v, A) {
-    const o = this.o, a = this.U0.bei(this.weg(this.U0, q), this.a), b = this.U1.bei(this.weg(this.U1, q), this.b), ya = this.y0(a[0], a[1]), yb = typeof o.y1 === 'function' ? o.y1(b[0], b[1]) : o.y1;
-    const dx = b[0] - a[0], dy = yb - ya, dz = b[1] - a[1], L = Math.hypot(dx, dy, dz), ux = dx / L, uy = dy / L, uz = dz / L; let nx = a[2] + b[2], nz = a[3] + b[3]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+    this.stelle(q); const o = this.o, a = this.a, b = this.b, ya = this.ya, yb = this.yb;
+    const dx = b[0] - a[0], dy = yb - ya, dz = b[1] - a[1], L = this.lang, ux = dx / L, uy = dy / L, uz = dz / L; let nx = a[2] + b[2], nz = a[3] + b[3]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     const co = -(ux * nx + uz * nz), phi = Math.acos(clamp(co, -1, 1)), r = o.r, ab = r * Math.tan(phi / 2);                  // Winkel zwischen Wand und Dach (nach innen)
     if (v <= L - ab) {
       const h = clamp(v / L, 0, 1), be = o.bauch * 4 * h * (1 - h), px = nx * uy, py = -(nx * ux + nz * uz), pz = nz * uy; A[0] = a[0] + ux * v + px * be; A[1] = ya + uy * v + py * be; A[2] = a[1] + uz * v + pz * be; return A;
@@ -25719,7 +25740,7 @@ class Haus {
     if (o.dach) A[1] += (o.dach(A[0], A[2]) - A[1]) * weich(0, 0.045, i); return A;
   }
   // Länge der Wand und Weg bis zum Ende der Rundung
-  hoch(q) { const o = this.o, a = this.U0.bei(this.weg(this.U0, q), this.a), b = this.U1.bei(this.weg(this.U1, q), this.b); return Math.hypot(b[0] - a[0], (typeof o.y1 === 'function' ? o.y1(b[0], b[1]) : o.y1) - this.y0(a[0], a[1]), b[1] - a[1]); }
+  hoch(q) { this.stelle(q); return this.lang; }
   ende(q) { const L = this.hoch(q); return L - this.o.r * 0.5 + this.o.r * 1.15; }
   // Stelle q, die auf Höhe v um w Meter neben q0 liegt
   neben(q0, v, w) { const A = Haus.A, B = Haus.B; let q = q0; for (let k = 0; k < 4; k++) { this.punkt(q - 0.004, v, A); this.punkt(q + 0.004, v, B); const l = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 0.008; q = q0 + (q - q0) * 0 + w / l; } return clamp(q, 0, this.U0.marken.length - 1); }
@@ -25743,8 +25764,10 @@ function blech(Z, F, R, nu, nv, o = {}) {
   const c00 = R.u(0), c10 = R.u(1), c01 = R.o(0), c11 = R.o(1), ei = o.eck;
   let T = Array.from({ length: nv + 1 }, (_, j) => j / nv);
   if (ei) { const m = G > 1 ? 5 : G ? 3 : 2, a = []; for (let k = 0; k < m; k++) a.push(ei[1] * (1 - Math.cos((k / m) * Math.PI / 2))); const in_ = Math.max(1, Math.round(nv * (1 - 2 * ei[1]))), mitte = Array.from({ length: in_ + 1 }, (_, j) => ei[1] + (1 - 2 * ei[1]) * j / in_); T = [...a, ...mitte, ...a.map((v) => 1 - v).reverse()]; nv = T.length - 1; }
+  // Die Randkurven sind teuer und fast jede Stelle kommt in jeder Reihe wieder vor: einmal rechnen, dann nachschlagen
+  const merk = (f) => { const M = new Map(); return (x) => { let v = M.get(x); if (!v) M.set(x, v = f(x)); return v; }; }, Ru = merk(R.u), Ro = merk(R.o), Rl = merk(R.l), Rr = merk(R.r);
   // zwei Felder übereinander: unten bis zur Linie E, darüber die Schulter mit gleich hohen Reihen
-  const flick = (Q) => { const a0 = Q.u(0), a1 = Q.u(1), b0 = Q.o(0), b1 = Q.o(1); return (s, t) => { const u = Q.u(s), ob = Q.o(s), l = Q.l(t), re = Q.r(t), a = (1 - s) * (1 - t), b = s * (1 - t), c = (1 - s) * t, d = s * t; return [(1 - t) * u[0] + t * ob[0] + (1 - s) * l[0] + s * re[0] - a * a0[0] - b * a1[0] - c * b0[0] - d * b1[0], (1 - t) * u[1] + t * ob[1] + (1 - s) * l[1] + s * re[1] - a * a0[1] - b * a1[1] - c * b0[1] - d * b1[1]]; }; };
+  const flick = (Q) => { const a0 = Q.u(0), a1 = Q.u(1), b0 = Q.o(0), b1 = Q.o(1), Qu = merk(Q.u), Qo = merk(Q.o), Ql = merk(Q.l), Qr = merk(Q.r); return (s, t) => { const u = Qu(s), ob = Qo(s), l = Ql(t), re = Qr(t), a = (1 - s) * (1 - t), b = s * (1 - t), c = (1 - s) * t, d = s * t; return [(1 - t) * u[0] + t * ob[0] + (1 - s) * l[0] + s * re[0] - a * a0[0] - b * a1[0] - c * b0[0] - d * b1[0], (1 - t) * u[1] + t * ob[1] + (1 - s) * l[1] + s * re[1] - a * a0[1] - b * a1[1] - c * b0[1] - d * b1[1]]; }; };
   let zwei = null; if (o.schulter && G > 0) {
     const E = (s) => { const a = R.u(s), c = R.o(s); return [c[0], c[1] - Math.min(o.schulter, (c[1] - a[1]) * 0.88)]; }, wo = (f, v) => { let a = 0, c = 1; for (let k = 0; k < 26; k++) { const m = (a + c) / 2; if (f(m)[1] < v) a = m; else c = m; } return (a + c) / 2; }, e0 = E(0)[1], e1 = E(1)[1], tl = wo(R.l, e0), tr = wo(R.r, e1), l0 = R.l(tl), r0 = R.r(tr), M = (s) => { const q = E(s); return [q[0] + (l0[0] - R.o(0)[0]) * (1 - s) ** 6 + (r0[0] - R.o(1)[0]) * s ** 6, q[1]]; };
     const P1 = flick({ u: R.u, o: M, l: (t) => R.l(t * tl), r: (t) => R.r(t * tr) }), P2 = flick({ u: M, o: R.o, l: (t) => R.l(tl + (1 - tl) * t), r: (t) => R.r(tr + (1 - tr) * t) }), n2 = Math.max(1, Math.round(nv * (o.anteil || 0.5))), tm = Math.max(1, nv - n2) / nv; zwei = (s, t) => (t <= tm ? P1(s, t / tm) : P2(s, (t - tm) / (1 - tm)));
@@ -25752,7 +25775,7 @@ function blech(Z, F, R, nu, nv, o = {}) {
   const dom = (s, t) => {
     if (zwei) return zwei(s, t);
     if (ei) { const e = t < ei[1] ? (ei[1] - t) / ei[1] : t > 1 - ei[1] ? (t - 1 + ei[1]) / ei[1] : 0, m = ei[0] * (1 - Math.sqrt(Math.max(0, 1 - e * e))); s = m + (1 - 2 * m) * s; }
-    const u = R.u(s), ob = R.o(s), l = R.l(t), re = R.r(t), a = (1 - s) * (1 - t), b = s * (1 - t), c = (1 - s) * t, d = s * t;
+    const u = Ru(s), ob = Ro(s), l = Rl(t), re = Rr(t), a = (1 - s) * (1 - t), b = s * (1 - t), c = (1 - s) * t, d = s * t;
     return [(1 - t) * u[0] + t * ob[0] + (1 - s) * l[0] + s * re[0] - a * c00[0] - b * c10[0] - c * c01[0] - d * c11[0], (1 - t) * u[1] + t * ob[1] + (1 - s) * l[1] + s * re[1] - a * c00[1] - b * c10[1] - c * c01[1] - d * c11[1]];
   };
   const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0], D = [0, 0, 0], E = [0, 0, 0], W = nu + 1, V = [], su = (i) => i / nu; let hand = 0;

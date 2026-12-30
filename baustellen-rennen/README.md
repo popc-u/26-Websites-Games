@@ -2102,7 +2102,7 @@ Auftrag vom 22.12.2026: Das ganze Spiel soll deutlich besser aussehen, schärfer
 | 3 | Bergpass und Himalaya | 1.10 |
 | 4 | Ägypten | 1.11 |
 | 5 | Paris und New York | 1.12 |
-| 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | 1.13 |
+| 6 | Menü, Lobby, Ladebild, Anzeigen, Minikarte, Ergebnis, Handy, Schlussprüfung | 1.13, schnellerer erster Start in 1.13.1 |
 
 ### Teil 1: Was neu ist
 
@@ -2887,6 +2887,33 @@ Jeder Punkt ist mit einem Bild aus Fassung 1.7 und einem Bild aus Fassung 1.13 b
 5. Ein Rennen zu Ende fahren: Treppchen mit Autos, Fahrern und Konfetti, darunter die Tabelle.
 6. Zu zweit oder zu dritt am selben Gerät fahren.
 7. Am Handy quer und hoch öffnen: Alle Punkte des Hauptmenüs sind ohne Blättern zu sehen.
+
+## Fassung 1.13.1: Schnellerer erster Start
+
+Am 29.12.2026 auf dem Laptop gemessen (Fassung 1.13, New York, «Hoch»): Der allererste Start dauerte 104 Sekunden. Der Grund: Chrome bekam dort nur ein bis zwei der 22 Rechenkerne, vermutlich wegen des Energiesparens von Windows. Alles, was das Spiel sonst gleichzeitig vorbereitet, lief darum nacheinander. Diese Fassung spart Arbeit. Am Aussehen und am Fahren ändert sich nichts.
+
+- **Häuser:** Der grösste Shader des Spiels zeichnet Mauern, Fenster und Zimmer. Bisher entstand er in jeder Stadt fünfmal ganz, für fünf Arten von Teilen. Nur eine davon hat Mauern und Fenster. Die anderen vier bekommen jetzt eine kurze Fassung. Auf dem Laptop kostete die lange 2,9 s, die kurze 1,1 s.
+- **Sichtrechnung:** Welche Häuser sieht man von wo? Diese Rechnung der Helfer dauert für New York in meiner Testumgebung noch 5 statt 12 bis 16 Sekunden und liefert genau dieselbe Antwort (geprüft: New York und Paris, kein einziger Eintrag anders).
+- **Autos:** Die Karosserien entstehen ein Drittel schneller. Alle 93 Formen (acht Autos, alle Feinheiten) sind auf die letzte Zahl gleich.
+- **Reihenfolge:** Die grossen Häuser-Shader von Kiesgrube, Bergpass und New York entstehen jetzt gleich zu Beginn statt erst am Schluss. In den Städten entsteht kein Fels-Shader mehr, den dort nichts braucht.
+- **Menü:** Hinter dem Menü entstehen höchstens vier Shader auf einmal. Wer gleich nach dem Öffnen eine andere Strecke startet, wartet kaum noch auf die Reste der Menü-Strecke.
+
+**Geprüft:** 25 Bilder aus denselben Blickwinkeln auf allen sechs Strecken, 1.13 gegen 1.13.1: kein sichtbarer Unterschied an Strecke, Häusern und Autos. 19 sind auf den Bildpunkt gleich. In Ägypten ziehen zwei Staubwolken anders, das tun sie auch zwischen zwei Starts derselben Fassung. In den übrigen vier Bildern weichen höchstens 163 von 518'400 Bildpunkten ein wenig ab, von Auge sieht man es nicht. `tools/gleichcheck.js` liess 36 Rennen mit 8 Bots in 1.13 und 1.13.1 laufen: Alle enden genau gleich. `tools/haenger.js` auf allen sechs Strecken («Hoch», dazu New York auf «Ultra» und Paris auf «Mittel»): Nach dem Countdown entsteht kein neuer Shader und kein neues Bild. Alle 21 Browser-Tests mit genau dieser Datei bestanden, darunter Rennen mit 11 Bots, Split-Screen, Handy, Online, Lobby, Bestenliste und Anmeldung.
+
+**Ladezeit** in meiner Testumgebung, «Hoch», vom Klick bis zum Countdown. Beide Fassungen liefen gleichzeitig und bekamen je zwei Rechenkerne, ähnlich wie auf dem Laptop im Sparmodus. Mittel aus zwei Runden mit vertauschten Kernen (`tools/ladezeit.js`). Hier zeichnet ein gewöhnlicher Prozessor, darum zählt nur der Vergleich. Unterschiede unter 2 Sekunden sind Zufall:
+
+| Strecke | 1.13 | 1.13.1 | Unterschied |
+|---|---|---|---|
+| Kiesgrube | 43,0 s | 43,4 s | 0,3 s länger |
+| Bergpass | 49,8 s | 50,7 s | 0,9 s länger |
+| Himalaya | 67,3 s | 66,8 s | 0,5 s kürzer |
+| Ägypten | 48,5 s | 47,3 s | 1,2 s kürzer |
+| Paris | 57,7 s | 50,6 s | 7,1 s kürzer |
+| New York | 60,6 s | 51,1 s | 9,5 s kürzer |
+
+Kürzer werden also vor allem die beiden Städte. Auf dem Laptop sollte der Gewinn grösser sein, weil dort das Übersetzen der Shader mehr Zeit kostet. Gemessen ist das noch nicht.
+
+**Grenze:** Das Ziel «höchstens 3 Sekunden länger als vor dem Auftrag» ist beim allerersten Start weiterhin nicht erreicht. Auf dem Laptop hilft es vermutlich am meisten, den Energiesparmodus auszuschalten.
 
 ## Wichtigste CONFIG-Werte
 
