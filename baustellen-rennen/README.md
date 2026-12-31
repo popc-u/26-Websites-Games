@@ -638,7 +638,9 @@ Was online geändert ist: Die Verzögerung der fremden Autos passt sich pro Auto
 | Wert | Bedeutung |
 |---|---|
 | `leistung.strecke`, `autos`, `dauer`, `aufwaermen` | Leistungstest: New York, 12 Autos, 20 s pro Stufe, die ersten 3 s zählen nicht |
-| `grafik.speicher.stufen` | 1200, 700, 500, 350 MB: So viel Grafikspeicher darf eine Strecke auf den Sparstufen 0 bis 3 brauchen (Fassung 1.14) |
+| `grafik.speicher.stufen` | So viel Grafikspeicher (MB) darf eine Strecke je Grafikstufe auf den Sparstufen 0 bis 3 brauchen, zum Beispiel «Ultra» 800, 420, 360 und 240 (seit Fassung 1.15) |
+| `grafik.pressen`, `grafik.kurz` | Bilder auf der Grafikkarte zusammenpressen, Formen mit kurzen Zahlen speichern (Fassung 1.15) |
+| `grafik.helfer`, `grafik.helferHandy` | So viele Rechenkerne helfen beim Bauen, auf dem Computer und auf dem Handy |
 | `leistung.haenger` | 50: ein Bild über 50 ms zählt als Hänger |
 | `leistung.skalaMin`, `skalaSchritt`, `skalaRuhe` | Bildschärfe «Automatisch»: bis 0,5 (bis Fassung 1.7: 0,7; auf «Niedrig» 0,85), Schritte von 0,1, danach 1,5 s Ruhe |
 | `leistung.zuLangsam`, `reicht` | 1,12 und 1,05 (bis Fassung 1.7: 1,25 und 1,08): ab wann die Auflösung sinkt und wieder steigt (Bildabstand mal Ziel) |
@@ -2977,9 +2979,75 @@ Links steht 1.13.1, rechts 1.14. Steht nur eine Zahl da, habe ich die alte Fassu
 
 **Das kannst du prüfen:**
 
-1. Handy: Spiel öffnen, «Einstellungen», unten muss «Fassung 1.14» stehen. Grafik auf «Ultra» stellen.
+1. Handy: Spiel öffnen, «Einstellungen», unten muss «Fassung 1.14» oder eine neuere stehen. Grafik auf «Ultra» stellen.
 2. Den «Leistungstest» starten und das Handy etwa zwei Minuten liegen lassen. Stürzt es ab, das Spiel einfach nochmals öffnen.
 3. Vom Ergebnis ein Bildschirmfoto machen und mir schicken. Auf dem Laptop am Netzteil dasselbe.
+
+## Fassung 1.15: Kleiner Speicher
+
+Zweiter Teil des Auftrags «gestochen scharf und flüssig» vom 30.12.2026. Dieselben Bilder und Formen brauchen auf der Grafikkarte viel weniger Platz. Am Fahren und am Aussehen ändert sich nichts.
+
+- **Bilder gepresst auf der Grafikkarte:** Schilder, Werbungen, Fotos, Himmel, ferne Bäume, Boostfelder und Autoschriften liegen in einem Format, das die Grafikkarte direkt lesen kann (BC7 auf Computern, ASTC auf Handys). Es braucht ein Viertel des Platzes. Das Spiel rechnet die Bilder beim Laden selbst um, `index.html` wird dadurch nicht grösser. Kann ein Gerät das nicht, bleibt alles wie in 1.14 (`CONFIG.grafik.pressen`, `?pressen=0`).
+- **Spiegelungen gepresst:** Die Rundumbilder, aus denen Pfützen, Fenster und Lack ihre Spiegelung nehmen, brauchen nun 0,75 statt 3 MB pro Bild. Handys behalten darum alle 16 (auf «Hoch» 10), und die Spiegelungen sehen aus wie in 1.13.1.
+- **Reste weggeräumt:** Zwischenbilder, die nur zum Rechnen dieser Spiegelungen nötig sind, blieben bisher das ganze Rennen über liegen (15 MB). Sie werden nach dem Laden freigegeben.
+- **Reliefs bleiben ungepresst:** In der Prüfung waren sie gepresst zu grob.
+- **Formen kürzer gespeichert:** Orte und Bildkoordinaten mit 16 statt 32 Bit (auf 1 bis 8 mm genau), Nummernlisten mit 16 Bit. Farbe und Stoff der sieben Millionen Ecken von New York stehen in einer kleinen Tabelle, denn es gibt nur 34 000 verschiedene. Aus 32 werden 16 Bytes pro Ecke (`CONFIG.grafik.kurz`, `?kurz=0`). Gemeinsame Ecken zweier Kacheln treffen sich weiterhin genau, darum entstehen keine Ritzen.
+- **Kleinere Spitze beim Laden:** Jedes Haus geht sofort auf die Grafikkarte, sobald es gebaut ist, und macht im Arbeitsspeicher Platz. Handys rechnen mit drei statt fünf Helfern (`CONFIG.grafik.helferHandy`) und geben sie zurück, sobald die Landschaft steht: Jeder Helfer belegte rund 40 MB. Auch der Text der eingebetteten Fotos bleibt nicht mehr doppelt liegen.
+- **Neue Grenzen der Sparstufen:** Ein Handy startet auf «Ultra» mit höchstens 420 MB statt 700 MB und auf «Hoch» mit 272 MB. Ein Computer darf weiterhin 800 MB brauchen. Weil alles kleiner ist, muss das Handy dafür fast nichts mehr weglassen (`CONFIG.grafik.speicher.stufen`).
+
+**Speicher auf dem nachgestellten Handy** (915 × 412 Punkte, Dichte 2,6, Rennen mit 8 Autos, MB):
+
+| Grafikspeicher | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 92 → **60** | 219 → 195 → **184** | 590 → 504 → **316** | 1166 → 676 → **396** |
+| Paris | 84 → **54** | 192 → **175** | 475 → **305** | 1098 → 643 → **393** |
+| Bergpass | 69 → **41** | 164 → **109** | 349 → **232** | 838 → 544 → **375** |
+| Himalaya | 71 → **43** | 167 → **110** | 335 → **216** | 812 → 518 → **347** |
+| Kiesgrube | 67 → **42** | 154 → **101** | 329 → **213** | 810 → 515 → **346** |
+| Ägypten | 68 → **40** | 168 → **120** | 339 → **223** | 809 → 514 → **343** |
+
+| Browser-Seite, Spitze beim Laden | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 587 → **501** | 1295 → 687 → **570** | 1605 → 861 → **727** | 1766 → 1006 → **781** |
+| Paris | 581 → **451** | 707 → **577** | 943 → **723** | 2208 → 1044 → **757** |
+| Bergpass | 496 → **415** | 556 → **411** | 718 → **712** | 1121 → 1006 → **714** |
+| Himalaya | 500 → **405** | 508 → **442** | 663 → **606** | 1098 → 919 → **683** |
+| Kiesgrube | 494 → **403** | 566 → **453** | 760 → **603** | 1155 → 789 → **698** |
+| Ägypten | 530 → **438** | 551 → **472** | 730 → **583** | 1235 → 773 → **655** |
+
+| Browser-Seite im Rennen | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 425 → **421** | 501 → 477 → **333** | 688 → 636 → **405** | 956 → 758 → **448** |
+| Paris | 411 → **355** | 458 → **321** | 600 → **396** | 861 → 730 → **422** |
+| Bergpass | 451 → **298** | 323 → **287** | 446 → **395** | 600 → 531 → **466** |
+| Himalaya | 283 → **297** | 313 → **285** | 421 → **369** | 564 → 503 → **422** |
+| Kiesgrube | 296 → **313** | 306 → **280** | 422 → **374** | 556 → 488 → **425** |
+| Ägypten | 508 → **336** | 329 → **290** | 436 → **376** | 570 → 509 → **409** |
+
+Von links nach rechts: 1.13.1, 1.14 und fett 1.15. Stehen nur zwei Zahlen da, habe ich 1.13.1 dort nicht gemessen.
+
+**Ziele aus dem Auftrag:** Erreicht sind auf «Ultra» höchstens 400 MB auf der Grafikkarte (396), beim Laden höchstens 800 MB (781) und im Rennen höchstens 500 MB (466). Auf «Hoch» (Ziel 250) und «Mittel» (Ziel 150) erreichen es die vier Strecken in der Natur. New York (316 und 184) und Paris (305 und 175) bleiben darüber: Die Städte haben zwei- bis dreimal so viele Formen, und sie liegen von Anfang an auf der Grafikkarte, damit es beim Fahren nicht ruckelt. Fassung 1.16 braucht auf «Hoch» und «Ultra» nochmals weniger, weil sie kleinere Bilder rechnet.
+
+**Geprüft:** 86 Bilder aus denselben Blickwinkeln auf allen sechs Strecken und vier Stufen, 1.13.1 gegen 1.15, teils in echter Handy- und Laptopgrösse: höchstens 0,5 % der Bildpunkte weichen sichtbar ab (einzelne Punkte an feinen Kanten und Regentropfen), von Auge ist kein Unterschied zu finden. Die Spiegelungen auf dem Handy sind wieder so vollständig wie in 1.13.1. Auch der alte Weg ohne gepresste Bilder (`?pressen=0&kurz=0`) zeigt dasselbe Bild. `tools/gleichcheck.js` liess 36 Rennen mit 8 Bots in 1.13.1 und 1.15 laufen: Alle enden genau gleich. Nach dem Countdown entstehen keine neuen Shader und keine neuen Bilder: `tools/haenger.js` auf allen sechs Strecken auf «Hoch», dazu New York auf «Ultra» und Paris auf «Mittel». Kein Shader liest mehr als 15 Bilder (unter Windows sind 16 erlaubt). Alle Schilder stehen am selben Platz wie in 1.13.1. Alle 21 Browser-Tests bestanden: Menü, Rennen gegen Bots auf allen sechs Strecken, geteilter Bildschirm, Handy, Online-Rennen samt schlechtem Netz und abbrechender Verbindung, Wagnis, Bestenliste, Konto, Bildschärfe und Leistungstest.
+
+**Ladezeit** in meiner Testumgebung, «Hoch», vom Klick bis zum Countdown, beide Fassungen gleichzeitig mit je zwei Rechenkernen:
+
+| Strecke | 1.13.1 | 1.15 | Unterschied |
+|---|---|---|---|
+| Kiesgrube | 56,8 s | 60,5 s | 3,6 s länger |
+| Bergpass | 70,9 s | 77,6 s | 6,6 s länger |
+| Himalaya | 92,3 s | 97,4 s | 5,1 s länger |
+| Ägypten | 72,2 s | 80,7 s | 8,5 s länger |
+| Paris | 72,4 s | 79,9 s | 7,5 s länger |
+| New York | 63,5 s | 70,3 s | 6,8 s länger |
+
+Das Ziel «nicht länger als 1.13.1» ist in dieser Messung verfehlt. Der Unterschied kommt vom Pressen der Bilder. In meiner Testumgebung gibt es keine Grafikkarte, der Prozessor muss sie ersetzen: In New York brauchte er dafür 6,8 Sekunden, in Ägypten 3,9. Das Spiel selbst ist in dieser Zeit nur 0,3 Sekunden beschäftigt, den Rest macht auf einem richtigen Gerät die Grafikkarte, die so etwas in Sekundenbruchteilen schafft. Ohne Pressen (`?pressen=0`) lädt Ägypten rund 5 Sekunden schneller. Auf dem Laptop messe ich es nach, sobald diese Fassung veröffentlicht ist.
+
+**Das kannst du prüfen:**
+
+1. Handy: Spiel öffnen, «Einstellungen», unten muss «Fassung 1.15» stehen. Grafik auf «Ultra» stellen.
+2. «Leistungstest» starten und das Handy etwa zwei Minuten liegen lassen. Danach ein Rennen in New York fahren.
+3. Vom Ergebnis des Leistungstests ein Bildschirmfoto schicken. Auf dem Laptop am Netzteil dasselbe.
 
 ## Wichtigste CONFIG-Werte
 
