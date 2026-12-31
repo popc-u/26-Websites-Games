@@ -498,7 +498,7 @@ paris|0000WW@^RQVRmU_00000VRmU_ZE0pPZE0a/O,hh20002%ZDn+{000000000XXk:]1000000000
    Längen in Metern, Zeiten in Sekunden, Tempo in m/s (30 m/s = 108 km/h).
    ══════════════════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  version: '1.13.1',
+  version: '1.15',
 
   // ── Fahrphysik ──────────────────────────────────────────────────────────
   fahren: {
@@ -832,10 +832,17 @@ const CONFIG = {
     // Bildschärfe «Automatisch»: beginnt mit so vielen Millionen gerechneten Bildpunkten und wird schärfer, solange es flüssig bleibt;
     // auf «Ultra» bis zu ultraPunkte (Full HD wird damit 1,5-fach feiner gerechnet als der Bildschirm)
     schaerfe: { start: 2.4, ultraPunkte: 4.7, min: 1.0, hoechstens: 8.4 },      // min: so viele Millionen Bildpunkte rechnet «Automatisch» immer; hoechstens: auch «150 %» nie mehr als 4K
+    // Fassung 1.14: Sparstufen (Teil 8c). So viele MB Grafikspeicher darf eine Strecke höchstens brauchen: 0 = Computer, 1 = Handy mit viel Speicher, 2 = Handy mit wenig oder
+    // unbekanntem Speicher, 3 = altes Handy. Nach einem Absturz geht das Spiel eine Sparstufe höher und erst nach der letzten eine Grafikstufe tiefer
+    speicher: { stufen: { niedrig: [800, 420, 360, 240], mittel: [800, 420, 360, 240], hoch: [800, 272, 270, 240], ultra: [800, 420, 360, 240] } },
+    // Bilder auf der Grafikkarte zusammenpressen (Fassung 1.15): ein Viertel des Speichers. false oder ?pressen=0 = wie bis 1.14
+    pressen: true,
+    // Orte der Ecken mit 16 statt 32 Bit (Fassung 1.15, auf 1 bis 8 mm genau). false oder ?kurz=0 = wie bis 1.14
+    kurz: true,
     // Rundumbilder für Spiegelungen entlang der Strecke (nur ab «Hoch»)
     sonden: { niedrig: 0, mittel: 0, hoch: 10, ultra: 16 },
     // So viele Rechenkerne helfen höchstens beim Bauen des Geländes (Teil 8m2); 0 = die Seite rechnet alles selbst
-    helfer: 5,
+    helfer: 5, helferHandy: 3,
     // Richtwerte pro Stufe mit 8 Fahrern: höchstens so viele Dreiecke und Zeichenaufrufe pro Bild (anzeigen mit ?debug=1).
     // «Niedrig» hat keine Schatten und weniger Dekoration; ab «Mittel» kommen Schatten und die Nachbearbeitung dazu.
     budget: { niedrig: [160000, 160], mittel: [500000, 370], hoch: [1200000, 450], ultra: [2500000, 600] },   // seit Fassung 1.8 (Messwerte in der README)
@@ -4132,7 +4139,11 @@ const Grafik = {
     Licht.init(); Fotos.init();
     // 3D-Grafik anlegen. Klappt es mit den besten Einstellungen nicht (z. B. Laptop mit zwei Grafikkarten, eine davon gesperrt), einfachere versuchen.
     let R = null, fehler = null;
-    for (const opt of [{ antialias: true, powerPreference: 'high-performance' }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }]) {
+    // Fassung 1.14: ohne eigene Kantenglättung des Bildschirms. Ab «Mittel» glättet die Nachbearbeitung, auf «Niedrig» das kleine Zwischenbild in glattNiedrig().
+    // Doppelt kostete es auf einem Handy mit feinem Bildschirm rund 70 MB Speicher, ohne dass man etwas davon sah
+    // Auch ein eigenes Tiefenbild braucht der Bildschirm nicht: Er bekommt nur fertige Bilder und darüber die Namensschilder, die keine Tiefe prüfen
+    const spar = { antialias: false, depth: false, stencil: false };
+    for (const opt of [Object.assign({ powerPreference: 'high-performance' }, spar), spar, Object.assign({ powerPreference: 'low-power' }, spar), { antialias: false }]) {
       try { R = new THREE.WebGLRenderer(Object.assign({ canvas }, opt)); break; } catch (e) { fehler = e; }
     }
     if (!R) throw fehler || new Error('WebGL');
@@ -4176,6 +4187,7 @@ const Grafik = {
     R.setPixelRatio(this.basisPR);
     Nach.setze(q);
     this.matLicht().color.setScalar(Nach.an ? 1.35 : 1);      // Lampen und Leuchtflächen etwas über Weiss: Dann strahlen sie im Leuchten
+    if (Nach.an) this.glattFrei();
     if (this.blendung) this.blendung.visible = false;
     R.toneMapping = THREE.CustomToneMapping;                  // welche Kurve gilt, sagt Licht.u.uTon (je Strecke, siehe baueHimmel)
     Licht.setzeStufe(q); Licht.karten(q);
@@ -4222,21 +4234,33 @@ const Grafik = {
   schirmPunkte() { return window.innerWidth * window.innerHeight * (this.basisPR || 1) ** 2 / 1e6; },      // Millionen Bildpunkte des Bildschirms auf dieser Stufe
   schaerfeFest() { const v = parseInt(Speicher.daten.schaerfe, 10); return v >= 50 && v <= 200 ? (Nach.an ? Math.min(v / 100, Math.sqrt(CONFIG.grafik.schaerfe.hoechstens / this.schirmPunkte())) : Math.min(1, v / 100)) : 0; },
   schaerfeMin() { return Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.min / this.schirmPunkte()), CONFIG.leistung.skalaMin, 1) : 0.85; },
-  schaerfeMax() { return this.qualitaet === 'ultra' && Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.ultraPunkte / this.schirmPunkte()), 1, 1.5) : 1; },
+  schaerfeMax() { const s = this.schirmPunkte(), f = this.qualitaet === 'ultra' && Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.ultraPunkte / s), 1, 1.5) : 1; return Nach.an ? Math.min(f, Math.sqrt(Sparen.wert('punkte') / s)) : f; },
   // Womit ein Rennen beginnt: fest eingestellt, sonst so scharf, wie es auf diesem Gerät zuletzt flüssig war (Takt.nachBild merkt es sich), beim ersten Mal CONFIG.grafik.schaerfe.start
   schaerfeStart() {
     const f = this.schaerfeFest(); if (f) return f; if (!Nach.an) return 1;
-    const g = (Speicher.daten.schaerfePunkte || {})[this.qualitaet]; return clamp(Math.sqrt((g > 0 ? g : CONFIG.grafik.schaerfe.start) / this.schirmPunkte()), this.schaerfeMin(), g > 0 ? this.schaerfeMax() : 1);
+    const g = (Speicher.daten.schaerfePunkte || {})[this.qualitaet]; return clamp(Math.sqrt((g > 0 ? g : CONFIG.grafik.schaerfe.start) / this.schirmPunkte()), this.schaerfeMin(), g > 0 ? this.schaerfeMax() : Math.min(1, this.schaerfeMax()));
   },
 
   // ── Welt aus den Streckendaten erzeugen ─────────────────────────────────
   // Welt der Strecke auf einmal bauen (Menü-Hintergrund, Messwerkzeuge). Vor einem Rennen baut Spiel.ladeUndStarte sie in Schritten.
   baueWelt(S) { Scheibe.lang = Infinity; for (const _ of this.weltSchritte(S)) { /* weiter */ } },
+  // Die alte Landschaft ganz abbauen, bevor die neue entsteht: Formen, Instanzen, gemalte Bilder, Schilder, Werbung, Pflanzenbilder und Rundumbilder.
+  // Bis Fassung 1.13 blieben ein Teil der Bilder und alle Instanzen liegen, bei jedem Wechsel der Strecke kamen welche dazu
+  weltWeg() {
+    const w = this.welt, T = new Set(); if (!w) return; this.szene.remove(w);
+    w.traverse((o) => {
+      if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose();
+      for (const m of [].concat(o.material || [])) { for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) if (m[k]) T.add(m[k]); for (const U of [m.uniforms, m._eigen]) for (const n in U || {}) if (U[n] && U[n].value) T.add(U[n].value); }
+    });
+    for (const t of T) if (t.isCanvasTexture) t.dispose();                         // wird eines doch wieder gebraucht, lädt three.js es von selbst nochmals hoch
+    this.welt = null; Umgebung.leere(); this.szene.environment = null; Tafeln.weg(); if (Leuchtwand.werb) Leuchtwand.werb(); Fernbild.leere();
+  },
   // Die Welt in Schritten: Nach jedem Schritt (yield) kann der Browser die Ladeanzeige zeichnen. Liefert den Anteil, der fertig ist.
   *weltSchritte(S) {
-    Ehrung.leer(); if (this.welt) { this.szene.remove(this.welt); this.welt.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    Ehrung.leer(); this.weltWeg();
     for (const id in this.bauObjekte) this.entferneBauwerk(+id);
     this.strecke = S; this.weltQ = LANDSCHAFT[S.id] ? this.qualitaet : null;        // neue Landschaften sehen je Grafikstufe anders aus: Ein Wechsel der Stufe baut sie neu
+    Sparen.plane(S.id);                                                            // passt die Strecke in den Speicher dieses Geräts? (Teil 8c)
     Fotos.lade(S.id);                                                              // Fotos dieser Strecke im Hintergrund entpacken (Teil 8k)
     Abenteuer.leeren(); Leben.vergiss(); Helfer.vergiss(); Vorwaermer.leere(); Orte.dampf = [];                          // Baustelle, Regungen, Wetter der neuen Strecke (Teil 8i), Reste eines unterbrochenen Baus
     const W = (this.welt = Stadt.W = new THREE.Group());
@@ -4567,6 +4591,280 @@ const Deko = {
       const a = -hb + (q + 0.5) * (hb / 5);
       g.box(x - s * a, y + 7.4, z - c * a, 0.9, 1.5, hb / 5, f(q % 2 ? 0x17181a : 0xffc61a), dreh);
     }
+  },
+};
+/* ══════════════════════════════════════════════════════════════════════════
+   TEIL 8c2: Presse (Fassung 1.15)
+   Presst fertige Bilder auf der Grafikkarte zusammen: 8 statt 32 Bit pro Bildpunkt, ohne Umweg über den Hauptspeicher.
+   · Farbe und Schrift: BC7 (Art 6) auf Computern, ASTC 4×4 auf Handys. Zwei Werte für sich: BC5 oder EAC RG11.
+   · Jeder Block von 4 × 4 Punkten wird ein Punkt eines kleinen Zwischenbilds mit 128 Bit. Das wandert als Puffer in das gepresste Bild.
+   · Kann die Grafikkarte das nicht oder geht etwas schief, bleibt das Bild, wie es ist (CONFIG.grafik.pressen, ?pressen=0).
+   ══════════════════════════════════════════════════════════════════════════ */
+const Presse = {
+  STREIFEN: 512, prog: {}, art: undefined, gespart: 0, ms: 0,
+  // Was kann diese Grafikkarte? { farbe: [Name, Format, Format sRGB], zwei: [Name, Format] } oder null
+  kann() {
+    if (this.art !== undefined) return this.art; const gl = Grafik.renderer.getContext(), hat = (n) => !!gl.getExtension(n);
+    const farbe = hat('EXT_texture_compression_bptc') ? ['BC7', 0x8e8c, 0x8e8d] : hat('WEBGL_compressed_texture_astc') ? ['ASTC', 0x93b0, 0x93d0] : null, zwei = hat('EXT_texture_compression_rgtc') ? ['BC5', 0x8dbd] : hat('WEBGL_compressed_texture_etc') ? ['EAC', 0x9272] : null;
+    return (this.art = CONFIG.grafik.pressen && !/[?&]pressen=0/.test(location.search) && farbe ? { farbe, zwei } : null);
+  },
+  KOPF: `#version 300 es
+  precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+  #ifdef STAPEL
+  uniform sampler2DArray t; uniform int lage;
+  #define PUNKT(p, s) texelFetch(t, ivec3(p, lage), s)
+  #else
+  uniform sampler2D t;
+  #define PUNKT(p, s) texelFetch(t, p, s)
+  #endif
+  uniform int stufe; uniform int srgb; uniform ivec2 rand; out uvec4 o; vec3 P[16];
+  vec3 farbe(ivec2 p) { vec3 c = PUNKT(min(p, rand), stufe).rgb; return (srgb == 1 ? mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)) : c) * 255.0; }
+  // Gerade durch die 16 Farben: Hauptrichtung, dann die beiden Enden
+  void enden(out vec3 a, out vec3 b) {
+    vec3 m = vec3(0), lo = vec3(255), hi = vec3(0); for (int i = 0; i < 16; i++) { m += P[i]; lo = min(lo, P[i]); hi = max(hi, P[i]); } m /= 16.0;
+    vec3 k1 = vec3(0), k2 = vec3(0); for (int i = 0; i < 16; i++) { vec3 d = P[i] - m; k1 += d * d; k2 += vec3(d.x * d.y, d.y * d.z, d.z * d.x); }
+    mat3 K = mat3(k1.x, k2.x, k2.z, k2.x, k1.y, k2.y, k2.z, k2.y, k1.z); vec3 r = hi - lo; if (k2.x < 0.0 && k1.x >= k1.y) r.y = -r.y; else if (k2.x < 0.0) r.x = -r.x; if (abs(k2.y) > abs(k2.z) ? k2.y * r.y * r.z < 0.0 : k2.z * r.x * r.z < 0.0) r.z = -r.z;
+    for (int i = 0; i < 6; i++) { r = K * r; float g = max(max(abs(r.x), abs(r.y)), abs(r.z)); if (g < 1e-6) { r = vec3(1); break; } r /= g; } r = normalize(r);
+    float x = 1e9, y = -1e9; for (int i = 0; i < 16; i++) { float s = dot(P[i] - m, r); x = min(x, s); y = max(y, s); } a = clamp(m + r * x, 0.0, 255.0); b = clamp(m + r * y, 0.0, 255.0);
+  }
+  // Enden nachbessern: kleinste Quadrate mit den gewählten Anteilen w (0 … 1)
+  void besser(float w[16], inout vec3 a, inout vec3 b) { float A = 0.0, B = 0.0, C = 0.0; vec3 X = vec3(0), Y = vec3(0); for (int i = 0; i < 16; i++) { float v = w[i], u = 1.0 - v; A += u * u; B += u * v; C += v * v; X += u * P[i]; Y += v * P[i]; } float d = A * C - B * B; if (abs(d) < 1e-3) return; a = clamp((X * C - Y * B) / d, 0.0, 255.0); b = clamp((Y * A - X * B) / d, 0.0, 255.0); }`,
+  ASTC: `
+  float W(int i) { int w = (i << 3) | i; return float(w > 32 ? w + 1 : w) / 64.0; }
+  int waehle(vec3 p, vec3 a, vec3 d, float n) { float s = n < 1e-6 ? 0.0 : clamp(dot(p - a, d) / n, 0.0, 1.0); int j = int(s * 7.0 + 0.5), z = j; float f = 9.0; for (int k = max(j - 1, 0); k <= min(j + 1, 7); k++) { float g = abs(W(k) - s); if (g < f) { f = g; z = k; } } return z; }
+  void main() {
+    ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); vec3 a, b; enden(a, b); float w[16]; int g[16];
+    for (int r = 0; r < 2; r++) { vec3 d = b - a; float n = dot(d, d); for (int i = 0; i < 16; i++) w[i] = W(waehle(P[i], a, d, n)); besser(w, a, b); }
+    a = round(a); b = round(b); if (a.x + a.y + a.z > b.x + b.y + b.z) { vec3 q = a; a = b; b = q; }
+    vec3 d = b - a; float n = dot(d, d); uvec3 A = uvec3(a), B = uvec3(b); uvec4 z = uvec4(0x53u | (8u << 13) | (A.r << 17) | (B.r << 25), (B.r >> 7) | (A.g << 1) | (B.g << 9) | (A.b << 17) | (B.b << 25), B.b >> 7, 0u);
+    for (int i = 0; i < 16; i++) { uint q = uint(waehle(P[i], a, d, n)); for (int k = 0; k < 3; k++) { int s = 127 - 3 * i - k; uint v = (q >> k) & 1u; if (s >= 96) z.w |= v << (s - 96); else z.z |= v << (s - 64); } }
+    o = z;
+  }`,
+  BC7: `
+  const int G[16] = int[16](0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64); uvec4 z = uvec4(0); int ort = 0;
+  void schreib(uint v, int n) { int k = ort >> 5, s = ort & 31; z[k] |= v << s; if (s + n > 32) z[k + 1] |= v >> (32 - s); ort += n; }
+  int waehle(vec3 p, vec3 a, vec3 d, float n) { float s = n < 1e-6 ? 0.0 : clamp(dot(p - a, d) / n, 0.0, 1.0) * 64.0; int j = int(s * 15.0 / 64.0 + 0.5), q = j; float f = 99.0; for (int k = max(j - 1, 0); k <= min(j + 1, 15); k++) { float g = abs(float(G[k]) - s); if (g < f) { f = g; q = k; } } return q; }
+  void main() {
+    ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); vec3 a, b; enden(a, b); float w[16];
+    for (int r = 0; r < 2; r++) { vec3 d = b - a; float n = dot(d, d); for (int i = 0; i < 16; i++) w[i] = float(G[waehle(P[i], a, d, n)]) / 64.0; besser(w, a, b); }
+    // sieben Bit je Farbe, das achte ist immer 1 (sonst wäre das Bild nicht ganz deckend)
+    uvec3 A = uvec3(clamp(round((a - 1.0) / 2.0), 0.0, 127.0)), B = uvec3(clamp(round((b - 1.0) / 2.0), 0.0, 127.0)); a = vec3(A * 2u + 1u); b = vec3(B * 2u + 1u);
+    vec3 d = b - a; float n = dot(d, d); int g[16]; for (int i = 0; i < 16; i++) g[i] = waehle(P[i], a, d, n); if (g[0] > 7) { uvec3 q = A; A = B; B = q; for (int i = 0; i < 16; i++) g[i] = 15 - g[i]; }
+    schreib(64u, 7); schreib(A.r, 7); schreib(B.r, 7); schreib(A.g, 7); schreib(B.g, 7); schreib(A.b, 7); schreib(B.b, 7); schreib(127u, 7); schreib(127u, 7); schreib(1u, 1); schreib(1u, 1); for (int i = 0; i < 16; i++) schreib(uint(g[i]), i == 0 ? 3 : 4); o = z;
+  }`,
+  // Zwei Farben für sich (Neigung der Oberfläche): BC5 auf Computern, EAC RG11 auf Handys. Je Farbe ein halber Block mit acht Stufen
+  BC5: `
+  uvec2 halb(int c) {
+    float lo = 255.0, hi = 0.0; for (int i = 0; i < 16; i++) { lo = min(lo, P[i][c]); hi = max(hi, P[i][c]); } uint a = uint(hi + 0.5), b = uint(lo + 0.5); if (a == b) return uvec2(a | (b << 8), 0u);
+    uvec2 z = uvec2(a | (b << 8), 0u); for (int i = 0; i < 16; i++) { int k = int((float(a) - P[i][c]) / float(a - b) * 7.0 + 0.5); uint q = uint(k == 0 ? 0 : k == 7 ? 1 : k + 1); int s = 16 + 3 * i; if (s < 32) { z.x |= q << s; if (s > 29) z.y |= q >> (32 - s); } else z.y |= q << (s - 32); } return z;
+  }
+  void main() { ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); o = uvec4(halb(0), halb(1)); }`,
+  EAC: `
+  const int M[64] = int[64](-3,-6,-9,-15,2,5,8,14, -3,-7,-10,-13,2,6,9,12, -2,-5,-8,-13,1,4,7,12, -2,-4,-6,-13,1,3,5,12, -3,-5,-8,-11,2,4,7,10, -2,-5,-7,-10,1,4,6,9, -4,-7,-8,-11,3,6,7,10, -3,-5,-7,-9,2,4,6,8); const uint N[8] = uint[8](0u, 1u, 2u, 3u, 7u, 11u, 6u, 15u);
+  uint dreh(uint v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }
+  uvec2 halb(int c) {
+    float lo = 255.0, hi = 0.0; for (int i = 0; i < 16; i++) { lo = min(lo, P[i][c]); hi = max(hi, P[i][c]); } float best = 1e9; int bt = 0, bm = 1, bb = 0;
+    for (int t = 0; t < 8; t++) { float a = float(M[t * 8 + 3]), b = float(M[t * 8 + 7]); int m = clamp(int(ceil((hi - lo) / (b - a) - 0.15)), 1, 15); for (int v = 0; v < 2; v++) { int B = clamp(int((v == 0 ? hi - b * float(m) : lo - a * float(m)) + 0.5), 0, 255); float f = 0.0;
+        for (int i = 0; i < 16; i++) { float g = 1e9; for (int k = 0; k < 8; k++) { float e = clamp(float(B * 8 + 4 + M[t * 8 + k] * m * 8), 0.0, 2047.0) / 2047.0 * 255.0 - P[i][c]; g = min(g, e * e); } f += g; } if (f < best) { best = f; bt = t; bm = m; bb = B; } } }
+    uvec2 z = uvec2((uint(bb) << 24) | (uint(bm) << 20) | (N[bt] << 16), 0u);
+    for (int i = 0; i < 16; i++) { float p = P[(i & 3) * 4 + (i >> 2)][c], g = 1e9; uint q = 0u; for (int k = 0; k < 8; k++) { float e = abs(clamp(float(bb * 8 + 4 + M[bt * 8 + k] * bm * 8), 0.0, 2047.0) / 2047.0 * 255.0 - p); if (e < g) { g = e; q = uint(k); } } int s = 45 - 3 * i; if (s >= 32) z.x |= q << (s - 32); else { z.y |= q << s; if (s > 29) z.x |= q >> (32 - s); } }
+    return uvec2(dreh(z.x), dreh(z.y));
+  }
+  void main() { ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); o = uvec4(halb(0), halb(1)); }`,
+  // Mit Deckkraft (ALPHA): dieselbe Gerade, aber durch vier Werte. ASTC hat dann sechs statt acht Zwischenstufen (Dreier-Ziffern), BC7 weiterhin sechzehn
+  ASTCA: `
+  float W(int i) { return float(i < 3 ? (i * 25 + 0) / 2 : 64 - ((5 - i) * 25) / 2) / 64.0; }
+  int waehle(vec4 p, vec4 a, vec4 d, float n) { float s = n < 1e-6 ? 0.0 : clamp(dot(p - a, d) / n, 0.0, 1.0); int j = int(s * 5.0 + 0.5), z = j; float f = 9.0; for (int k = max(j - 1, 0); k <= min(j + 1, 5); k++) { float g = abs(W(k) - s); if (g < f) { f = g; z = k; } } return z; }
+  uint drei(int t[5]) { uint C; if (t[2] == 2) C = t[1] == 2 ? (12u | uint(t[0])) : (3u | (uint(t[0]) << 2) | (uint(t[1]) << 4)); else C = uint(t[0]) | (uint(t[1]) << 2) | (uint(t[2]) << 4);
+    if (t[4] == 2) return t[3] == 2 ? ((C & 3u) | 28u | ((C >> 2) << 5)) : (C | 96u | (uint(t[3]) << 7)); return C | (uint(t[3]) << 5) | (uint(t[4]) << 7); }
+  uvec4 z; int ort; void bit(uint v) { int s = 127 - ort; ort++; if (s >= 96) z.w |= v << (s - 96); else z.z |= v << (s - 64); }
+  void main() {
+    lade(); vec4 a, b; enden(a, b); float w[16];
+    for (int r = 0; r < 2; r++) { vec4 d = b - a; float n = dot(d, d); for (int i = 0; i < 16; i++) w[i] = W(waehle(P[i], a, d, n)); besser(w, a, b); }
+    a = round(a); b = round(b); if (a.x + a.y + a.z > b.x + b.y + b.z) { vec4 q = a; a = b; b = q; }
+    vec4 d = b - a; float n = dot(d, d); uvec4 A = uvec4(a), B = uvec4(b); z = uvec4(0x43u | (12u << 13) | (A.r << 17) | (B.r << 25), (B.r >> 7) | (A.g << 1) | (B.g << 9) | (A.b << 17) | (B.b << 25), (B.b >> 7) | (A.a << 1) | (B.a << 9), 0u); ort = 0;
+    // Stufe 0 … 5 → Ziffer 0, 1, 2 und ein Bit: 0 12 25 | 39 52 64 stehen als (0,0) (1,0) (2,0) (2,1) (1,1) (0,1)
+    for (int g = 0; g < 4; g++) { int t[5]; uint m[5]; for (int k = 0; k < 5; k++) { int i = g * 5 + k; t[k] = 0; m[k] = 0u; if (i < 16) { int q = waehle(P[i], a, d, n); t[k] = q < 3 ? q : 5 - q; m[k] = q < 3 ? 0u : 1u; } }
+      uint T = drei(t); bit(m[0]); bit(T & 1u); bit((T >> 1) & 1u); if (g == 3) break; bit(m[1]); bit((T >> 2) & 1u); bit((T >> 3) & 1u); bit(m[2]); bit((T >> 4) & 1u); bit(m[3]); bit((T >> 5) & 1u); bit((T >> 6) & 1u); bit(m[4]); bit((T >> 7) & 1u); }
+    o = z;
+  }`,
+  BC7A: `
+  const int G[16] = int[16](0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64); uvec4 z = uvec4(0); int ort = 0;
+  void schreib(uint v, int n) { int k = ort >> 5, s = ort & 31; z[k] |= v << s; if (s + n > 32) z[k + 1] |= v >> (32 - s); ort += n; }
+  int waehle(vec4 p, vec4 a, vec4 d, float n) { float s = n < 1e-6 ? 0.0 : clamp(dot(p - a, d) / n, 0.0, 1.0) * 64.0; int j = int(s * 15.0 / 64.0 + 0.5), q = j; float f = 99.0; for (int k = max(j - 1, 0); k <= min(j + 1, 15); k++) { float g = abs(float(G[k]) - s); if (g < f) { f = g; q = k; } } return q; }
+  void main() {
+    lade(); vec4 a, b; enden(a, b); float w[16];
+    for (int r = 0; r < 2; r++) { vec4 d = b - a; float n = dot(d, d); for (int i = 0; i < 16; i++) w[i] = float(G[waehle(P[i], a, d, n)]) / 64.0; besser(w, a, b); }
+    // Das achte Bit ist für alle vier Werte dasselbe: ganz durchsichtig verlangt 0, ganz deckend 1
+    uint pa = a.w > 127.0 ? 1u : 0u, pb = b.w > 127.0 ? 1u : 0u; uvec4 A = uvec4(clamp(round((a - float(pa)) / 2.0), 0.0, 127.0)), B = uvec4(clamp(round((b - float(pb)) / 2.0), 0.0, 127.0)); a = vec4(A * 2u + pa); b = vec4(B * 2u + pb);
+    vec4 d = b - a; float n = dot(d, d); int g[16]; for (int i = 0; i < 16; i++) g[i] = waehle(P[i], a, d, n); if (g[0] > 7) { uvec4 q = A; A = B; B = q; uint h = pa; pa = pb; pb = h; for (int i = 0; i < 16; i++) g[i] = 15 - g[i]; }
+    schreib(64u, 7); for (int c = 0; c < 4; c++) { schreib(A[c], 7); schreib(B[c], 7); } schreib(pa, 1); schreib(pb, 1); for (int i = 0; i < 16; i++) schreib(uint(g[i]), i == 0 ? 3 : 4); o = z;
+  }`,
+  // Vorspann für vier Werte
+  KOPFA: `#version 300 es
+  precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+  #ifdef STAPEL
+  uniform sampler2DArray t; uniform int lage;
+  #define PUNKT(p, s) texelFetch(t, ivec3(p, lage), s)
+  #else
+  uniform sampler2D t;
+  #define PUNKT(p, s) texelFetch(t, p, s)
+  #endif
+  uniform int stufe; uniform int srgb; uniform ivec2 rand; out uvec4 o; vec4 P[16];
+  vec4 farbe(ivec2 p) { vec4 c = PUNKT(min(p, rand), stufe); return vec4(srgb == 1 ? mix(c.rgb * 12.92, 1.055 * pow(max(c.rgb, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c.rgb)) : c.rgb, c.a) * 255.0; }
+  void lade() { ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); }
+  void enden(out vec4 a, out vec4 b) {
+    vec4 m = vec4(0), lo = vec4(255), hi = vec4(0); for (int i = 0; i < 16; i++) { m += P[i]; lo = min(lo, P[i]); hi = max(hi, P[i]); } m /= 16.0; mat4 K = mat4(0); for (int i = 0; i < 16; i++) { vec4 d = P[i] - m; K += outerProduct(d, d); }
+    vec4 r = K[0]; for (int c = 1; c < 4; c++) if (K[c][c] > dot(r, r) / max(length(r), 1e-6)) r = K[c]; if (dot(r, r) < 1e-6) r = vec4(1); for (int i = 0; i < 6; i++) { r = K * r; vec4 q = abs(r); float g = max(max(q.x, q.y), max(q.z, q.w)); if (g < 1e-6) { r = vec4(1); break; } r /= g; } r = normalize(r);
+    float x = 1e9, y = -1e9; for (int i = 0; i < 16; i++) { float s = dot(P[i] - m, r); x = min(x, s); y = max(y, s); } a = clamp(m + r * x, 0.0, 255.0); b = clamp(m + r * y, 0.0, 255.0);
+  }
+  void besser(float w[16], inout vec4 a, inout vec4 b) { float A = 0.0, B = 0.0, C = 0.0; vec4 X = vec4(0), Y = vec4(0); for (int i = 0; i < 16; i++) { float v = w[i], u = 1.0 - v; A += u * u; B += u * v; C += v * v; X += u * P[i]; Y += v * P[i]; } float d = A * C - B * B; if (abs(d) < 1e-3) return; a = clamp((X * C - Y * B) / d, 0.0, 255.0); b = clamp((Y * A - X * B) / d, 0.0, 255.0); }`,
+  programm(name, stapel) {
+    const k = name + (stapel ? 's' : ''); if (this.prog[k]) return this.prog[k]; const gl = Grafik.renderer.getContext(), P = gl.createProgram();
+    const kopf = /A$/.test(name) ? this.KOPFA : this.KOPF, teil = (a, s) => { const h = gl.createShader(a); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(P, h); gl.deleteShader(h); };
+    teil(gl.VERTEX_SHADER, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1); gl_Position = vec4(p, 0, 1); }');
+    teil(gl.FRAGMENT_SHADER, ((stapel ? kopf.replace('#version 300 es', '#version 300 es\n#define STAPEL') : kopf).replace('uniform ivec2 rand;', 'uniform ivec2 rand; uniform int zeile;') + this[name]).split('ivec2(gl_FragCoord.xy) * 4').join('(ivec2(gl_FragCoord.xy) + ivec2(0, zeile)) * 4'));
+    gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { console.warn('Presse', name, gl.getProgramInfoLog(P)); return null; }
+    const ort = (n) => gl.getUniformLocation(P, n); return (this.prog[k] = { P, stufe: ort('stufe'), srgb: ort('srgb'), rand: ort('rand'), zeile: ort('zeile'), lage: ort('lage') });
+  },
+  // Bild t (roh, mit allen kleinen Fassungen) von b × h Punkten pressen. srgb: Farbe, sonst Zahlen; lagen: Bildstapel; zwei: nur Rot und Grün, alpha: mit Deckkraft.
+  // Liefert das neue Bild (Einstellungen übernommen) und löscht das alte, oder null, wenn es nicht geht
+  presse(t, b, h, { srgb = true, stufen = 0, lagen = 0, zwei = false, alpha = false } = {}) {
+    const K = this.kann(), A = K && (zwei ? K.zwei : K.farbe); if (!A || b % 4 || h % 4) return null; const V = this.programm(A[0] + (alpha ? 'A' : ''), !!lagen); if (!V) { this.art = null; return null; }
+    const t0 = performance.now(), R = Grafik.renderer, gl = R.getContext(), Z = lagen ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, F = srgb ? A[2] : A[1], n = stufen || Math.floor(Math.log2(Math.max(b, h))) + 1, S = this.STREIFEN;
+    while (gl.getError()) ;                                                       // alte Meldungen zählen nicht
+    R.state.unbindTexture(); gl.activeTexture(gl.TEXTURE0); const neu = gl.createTexture(), zw = gl.createTexture(), fb = gl.createFramebuffer(), pu = gl.createBuffer(), va = gl.createVertexArray(), bB = Math.ceil(b / 4), bH = Math.min(S, Math.ceil(h / 4));
+    gl.bindTexture(Z, neu); if (lagen) gl.texStorage3D(Z, n, F, b, h, lagen); else gl.texStorage2D(Z, n, F, b, h);
+    gl.bindTexture(gl.TEXTURE_2D, zw); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, bB, bH); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pu); gl.bufferData(gl.PIXEL_PACK_BUFFER, bB * bH * 16, gl.STREAM_COPY); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, zw, 0);
+    gl.useProgram(V.P); gl.bindVertexArray(va); for (const q of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.RASTERIZER_DISCARD]) gl.disable(q); gl.colorMask(true, true, true, true); gl.uniform1i(V.srgb, srgb ? 1 : 0); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    let summe = 0, voll = 0;
+    for (let s = 0; s < n; s++) {
+      const x = Math.max(1, b >> s), y = Math.max(1, h >> s), X = Math.ceil(x / 4), Y = Math.ceil(y / 4); gl.uniform1i(V.stufe, s); gl.uniform2i(V.rand, x - 1, y - 1); summe += X * Y * 16 * (lagen || 1); voll += x * y * 4 * (lagen || 1);
+      for (let l = 0; l < (lagen || 1); l++) { if (lagen) gl.uniform1i(V.lage, l);
+        for (let z = 0; z < Y; z += S) {
+          const H = Math.min(S, Y - z), by = X * H * 16; gl.uniform1i(V.zeile, z); gl.viewport(0, 0, X, H); gl.bindTexture(Z, t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pu); gl.readPixels(0, 0, X, H, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindTexture(Z, neu); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pu);
+          const yy = Math.min(H * 4, y - z * 4); if (lagen) gl.compressedTexSubImage3D(Z, s, 0, z * 4, l, x, yy, 1, F, by, 0); else gl.compressedTexSubImage2D(Z, s, 0, z * 4, x, yy, F, by, 0); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        } }
+    }
+    // Einstellungen übernehmen (Wiederholen, Filter, Schärfe in der Schräge)
+    const E = gl.getExtension('EXT_texture_filter_anisotropic'), W = [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]; gl.bindTexture(Z, t); const w = W.map((q) => gl.getTexParameter(Z, q)), an = E ? gl.getTexParameter(Z, E.TEXTURE_MAX_ANISOTROPY_EXT) : 1; gl.bindTexture(Z, neu); W.forEach((q, i) => gl.texParameteri(Z, q, w[i])); if (E) gl.texParameterf(Z, E.TEXTURE_MAX_ANISOTROPY_EXT, an);
+    const fehler = gl.getError(); gl.bindTexture(Z, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(zw); gl.deleteBuffer(pu); gl.bindVertexArray(null); gl.deleteVertexArray(va); R.resetState();
+    if (fehler) { console.warn('Presse: Fehler', fehler); gl.deleteTexture(neu); this.art = null; return null; }
+    gl.deleteTexture(t); this.gespart += (voll - summe) / 1048576; this.ms += performance.now() - t0; return neu;
+  },
+  // Rohes Bild der Grafikkarte als three-Bild. dispose() löscht es
+  huelle(t) { const R = Grafik.renderer, T = new THREE.Texture(), p = R.properties.get(T); p.__webglTexture = t; p.__webglInit = true; T.addEventListener('dispose', () => { R.getContext().deleteTexture(t); R.properties.remove(T); }); return T; },
+  // Gemalte Leinwand, die sich nie mehr ändert: hochladen, pressen, Leinwand freigeben. Geht es nicht, bleibt alles, wie es ist
+  leinwand(T, alpha = false) {
+    const c = T.image, R = Grafik.renderer; if (!R || !this.kann() || c.width % 4 || c.height % 4) return T;
+    R.initTexture(T); const p = R.properties.get(T), g = this.presse(p.__webglTexture, c.width, c.height, { alpha }); if (!g) return T;
+    p.__webglTexture = g; const k = document.createElement('canvas'); k.width = k.height = 1; T.image = k; c.width = c.height = 1; return T;
+  },
+};
+/* ══════════════════════════════════════════════════════════════════════════
+   TEIL 8c: Speicher sparen und aus Abstürzen lernen (Fassung 1.14)
+   · Die Grafikstufe sagt, was man sieht. Die Sparstufe sagt, wie viel Grafikspeicher das kosten darf (CONFIG.grafik.speicher).
+   · Vor dem Laden einer Strecke rechnet Sparen.plane() aus, was sie braucht. Passt es nicht, wird der Reihe nach kleiner, was man am wenigsten sieht.
+   · Merker: Vor dem Laden steht im Browser, was gerade läuft. Steht es beim nächsten Start noch da, ist das Spiel abgestürzt:
+     Es bleibt auf der gewählten Grafikstufe und geht eine Sparstufe höher.
+   ══════════════════════════════════════════════════════════════════════════ */
+const Sparen = {
+  plan: null, geplant: null,
+  // Was jede Grafikstufe ohne Sparen bekommt. tafeln und werbung: Feinheit der Schilder- und Werbebilder (1 = 2048 Punkte breit), nah und fern: Schattenkarten,
+  // sonden: Rundumbilder für Spiegelungen, himmel: Breite des Himmelsbilds, fernbild: Bilder ferner Pflanzen, glaetten: Punkte pro Bildpunkt, punkte: höchstens so viele Millionen gerechnete Bildpunkte
+  STUFEN: {
+    niedrig: { tafeln: 0.5, werbung: 0.34, nah: 0, fern: 0, sonden: 0, himmel: 2048, fernbild: 1, glaetten: 4, boost: 256, fotos: 256, punkte: 99 },
+    mittel: { tafeln: 1, werbung: 0.375, nah: 2048, fern: 0, sonden: 0, himmel: 3072, fernbild: 1, glaetten: 4, boost: 512, fotos: 512, punkte: 99 },
+    hoch: { tafeln: 1, werbung: 1, nah: 2048, fern: 2048, sonden: 10, himmel: 4608, fernbild: 1, glaetten: 4, boost: 1024, fotos: 1024, punkte: 99 },
+    ultra: { tafeln: 2, werbung: 1.5, nah: 4224, fern: 3072, sonden: 16, himmel: 6144, fernbild: 1, glaetten: 4, boost: 1536, fotos: 1024, punkte: 99 },
+  },
+  // Reihenfolge beim Sparen: zuerst, was man am wenigsten sieht. 'schirm' = so viele Bildpunkte, wie der Bildschirm hat. SCHRITTE: so weit darf jede Sparstufe gehen. Die ersten
+  // 19 Schritte sieht man auf einem Handy auch im Vergleich kaum. Weiter geht es erst ab Sparstufe 2 (wenig Speicher oder nach einem Absturz), alles erst in der letzten
+  REIHE: [['punkte', 'schirm'], ['nah', 3072], ['boost', 1024], ['sonden', 10], ['fern', 2048], ['werbung', 1], ['fernbild', 0.75], ['himmel', 4608], ['glaetten', 2], ['sonden', 7], ['tafeln', 1.25], ['werbung', 0.75], ['nah', 2560], ['tafeln', 1], ['nah', 2048], ['boost', 512], ['himmel', 3072], ['fern', 1536], ['sonden', 5],
+    ['punkte', 1.9], ['tafeln', 0.75], ['werbung', 0.5], ['fernbild', 0.5], ['fotos', 512], ['punkte', 1.4], ['himmel', 2048], ['tafeln', 0.5], ['punkte', 1.0], ['nah', 1536], ['fern', 1024], ['sonden', 3], ['fotos', 256]], SCHRITTE: [19, 19, 24, 99],
+  // Formen der Landschaft und Autos auf der Grafikkarte in MB, gemessen (Teil 8c rechnet damit, es zeichnet nichts danach)
+  FORMEN: { kiesgrube: [9, 14, 41, 69], bergpass: [8, 18, 56, 95], himalaya: [8, 17, 37, 66], aegypten: [8, 25, 43, 66], paris: [10, 72, 119, 188], newyork: [12, 77, 124, 192] },
+
+  // ── Gerät ──
+  handy() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && Math.min(window.screen.width, window.screen.height) < 900; },
+  // Sparstufe nach Gerät: 0 = Computer, 1 = Handy mit viel Speicher, 2 = Handy mit wenig oder unbekanntem Speicher, 3 = altes Handy
+  nachGeraet() {
+    const gb = navigator.deviceMemory || 0, R = Grafik.renderer, klein = R && R.capabilities.maxTextureSize < 8192 ? 1 : 0;
+    return Math.min(3, (this.handy() ? (gb >= 8 ? 1 : gb >= 4 || !gb ? 2 : 3) : gb && gb <= 4 ? 1 : 0) + klein);
+  },
+  hoechste() { return CONFIG.grafik.speicher.stufen.ultra.length - 1; },
+  stufe() { const D = Speicher.daten.sparstufe, a = this.nachGeraet(); return Math.min(this.hoechste(), D == null ? a : Math.max(a, D)); },
+  grenze() { return CONFIG.grafik.speicher.stufen[Grafik.qualitaet][this.stufe()]; },
+
+  // ── Plan ──
+  // Zeilen, die der Bildschirm höchstens zeigt: Feiner als das braucht kein Schild zu sein
+  zeilen() { const G = Grafik, d = window.devicePixelRatio || 1; return Math.min(window.innerWidth, window.innerHeight) * (G.basisPR || 1) * (d < 2 && G.qualitaet === 'ultra' ? 1.5 : 1); },
+  grund(q) {
+    const w = Object.assign({}, this.STUFEN[q]), f = clamp(Math.ceil(this.zeilen() / 180 - 0.2) / 8, 0.5, 1); if (q === 'ultra') { w.tafeln = Math.max(1, 2 * f); w.werbung = Math.max(1, 1.5 * f); }
+    if (Math.min(window.innerWidth, window.innerHeight) < 500) w.fotos = Math.min(w.fotos, 512); return w;
+  },
+  wert(name) { const q = Grafik.qualitaet; if (!this.plan || this.plan.q !== q) this.plan = { q, w: this.grund(q), mb: 0, id: null }; return this.plan.w[name]; },
+  schirmPunkte() { return window.innerWidth * window.innerHeight * (Grafik.basisPR || 1) ** 2 / 1e6; },
+  // So viele Millionen Bildpunkte rechnet das Zwischenbild höchstens
+  punkteMax(q) { const S = this.schirmPunkte(), C = CONFIG.grafik.schaerfe, v = parseInt(Speicher.daten.schaerfe, 10) || 0; return v ? Math.min(C.hoechstens, S * v * v / 1e4) : q === 'ultra' ? clamp(C.ultraPunkte, S, S * 2.25) : S; },
+  // Grafikspeicher in MB für eine Strecke mit den Werten w
+  schaetze(id, q, w) {
+    const i = Object.keys(this.STUFEN).indexOf(q), M = 1048576, L = LANDSCHAFT[id] || {}, stadt = !!L.stadt, S = this.schirmPunkte() * 1e6, P = Math.min(this.punkteMax(q), w.punkte) * 1e6, hoch = (L.tafeln && L.tafeln[q]) || (typeof L.tafeln === 'number' ? L.tafeln : 1), n = (FOTO_LISTE[id] || []).length, B = 2048 * w.tafeln, g = Presse.kann() ? 0.25 : 1;      // g: gepresste Bilder brauchen ein Viertel (Teil 8c2)
+    const t = {
+      schirm: S * 8 / M, zwischenbilder: i ? P * (8 * w.glaetten + (i > 1 ? 20 : 11)) / M : S * 44 / M, schatten: (w.nah ** 2 + w.fern ** 2) * 2 / M, spiegelungen: w.sonden ? 3 + w.sonden * 3 * g : 9, schilder: g * B * B * hoch * 5.333 / M,
+      werbung: id === 'newyork' ? g * 2048 * 2560 * w.werbung ** 2 * 5.333 / M : 0, himmel: g * w.himmel ** 2 * 0.637 / M, fotos: (i ? 1 + g : g) * w.fotos ** 2 * 5.333 * n / M, pflanzen: [4, 14, 32, 50][i] * (g < 1 ? 0.375 : 1) * w.fernbild ** 2 + (i > 1 ? 11 : 3), boost: g * w.boost ** 2 * 5.333 / M, formen: (this.FORMEN[id] || this.FORMEN.kiesgrube)[i], rest: (i > 1 ? 24 : 12) + (stadt ? 12 : 0),
+    };
+    t.summe = Object.values(t).reduce((a, b) => a + b, 0); return t;
+  },
+  // Vor dem Laden: Passt die Strecke in die Grenze der Sparstufe? Sonst der Reihe nach verkleinern, bis es reicht
+  plane(id) {
+    const q = Grafik.qualitaet, w = this.grund(q), G = this.grenze(), S = this.schirmPunkte(), weg = []; let mb = this.schaetze(id, q, w).summe;
+    for (const [n, v0] of this.REIHE.slice(0, this.SCHRITTE[this.stufe()])) { if (mb <= G) break; if (n === 'sonden' && Presse.kann()) continue; const v = v0 === 'schirm' ? Math.max(S, 1) : v0; if (!(v < (n === 'punkte' ? Math.min(w[n], this.punkteMax(q)) : w[n]))) continue; w[n] = v; if (!weg.includes(n)) weg.push(n); mb = this.schaetze(id, q, w).summe; }
+    const alt = this.plan && this.plan.q === q ? this.plan.w : {}; this.plan = { q, w, mb: Math.round(mb), id, weg, passt: mb <= G, stufe: this.stufe(), grenze: G };
+    if (Grafik.renderer && (alt.nah !== w.nah || alt.fern !== w.fern)) Licht.karten(q);
+    if (Nach.an && (alt.glaetten !== w.glaetten || alt.punkte !== w.punkte)) { Nach.breite = 0; const m = Grafik.schaerfeMax(); if (Grafik.skala > m) Grafik.setzeSkala(m); }
+    return this.plan;
+  },
+  stand() { const p = this.plan; return p ? { stufe: this.stufe(), grenze: this.grenze(), geschaetzt: p.mb, passt: p.passt, kleiner: p.weg, werte: p.w } : null; },
+
+  // ── Nach einem Absturz ──
+  // Eine Sparstufe höher; sind alle verbraucht, eine Grafikstufe tiefer. Liefert den Satz für die Anzeige. c: { grafik, spar, wo }
+  hoeher(c, was) {
+    const D = Speicher.daten, name = GRAFIK_NAMEN[c.grafik] || c.grafik, i = Object.keys(GRAFIK_NAMEN).indexOf(c.grafik); let t;
+    if (c.spar < this.hoechste()) { D.sparstufe = c.spar + 1; t = was + ' Die Grafik bleibt auf «' + name + '», braucht ab jetzt aber weniger Speicher.'; }
+    else if (i > 0 && c.wo !== 'test') { const tiefer = Object.keys(GRAFIK_NAMEN)[i - 1]; D.grafik = tiefer; D.grafikGemessen = true; t = was + ' Mehr Speicher lässt sich auf «' + name + '» nicht sparen. Darum läuft das Spiel jetzt mit «' + GRAFIK_NAMEN[tiefer] + '».'; }
+    else t = was;
+    D.abstuerze = (D.abstuerze || []).concat([{ am: Date.now(), strecke: c.strecke, grafik: c.grafik, spar: c.spar, wo: c.wo, art: c.art || 'seite' }]).slice(-5);
+    Speicher.sichern(); return t;
+  },
+};
+
+// Merker: was gerade läuft. Er steht nur im Speicher des Browsers, solange eine Strecke geladen oder gefahren wird und die Seite zu sehen ist
+const Merker = {
+  NAME: 'baustellenrennen-lauf', jetzt: null, takt: 0,
+  fenster() {
+    if (this._id) return this._id;
+    try { this._id = sessionStorage.getItem('baustellenrennen-fenster'); if (!this._id) sessionStorage.setItem('baustellenrennen-fenster', (this._id = Math.random().toString(36).slice(2, 10))); } catch (e) { this._id = 'ohne'; }
+    return this._id;
+  },
+  lies() { try { return JSON.parse(localStorage.getItem(this.NAME) || 'null'); } catch (e) { return null; } },
+  schreibe() { if (!this.jetzt || document.hidden) return; try { localStorage.setItem(this.NAME, JSON.stringify(Object.assign(this.jetzt, { fenster: this.fenster(), t: Date.now() }))); } catch (e) { /* kein Speicher */ } },
+  loesche() { const m = this.lies(); if (m && m.fenster === this.fenster()) try { localStorage.removeItem(this.NAME); } catch (e) { /* egal */ } },
+  // wo: 'menue' (Landschaft hinter dem Menü entsteht), 'laden', 'rennen' oder 'test' (Leistungstest)
+  setze(wo, strecke) { this.jetzt = { wo, strecke, grafik: Grafik.qualitaet, spar: Sparen.stufe() }; this.schreibe(); if (!this.takt) this.takt = setInterval(() => this.schreibe(), 4000); },
+  nachher(ms) { clearTimeout(this.spaeter); this.spaeter = setTimeout(() => { if (this.jetzt && this.jetzt.wo === 'menue') this.weg(); }, ms); },
+  weg() { this.jetzt = null; clearInterval(this.takt); this.takt = 0; this.loesche(); },
+  // Beim Start: Steht noch ein Eintrag da? Aus demselben Fenster war es ein Absturz. Ein fremder Eintrag zählt erst, wenn er sich 10 s lang nicht gerührt hat (sonst spielt nebenan noch jemand)
+  pruefe() {
+    const m = this.lies(); if (!m || !m.grafik || !GRAFIK_NAMEN[m.grafik]) return null;
+    if (m.fenster !== this.fenster() && Date.now() - m.t < 10000) return null;
+    try { localStorage.removeItem(this.NAME); } catch (e) { /* egal */ } return m;
+  },
+  init() {
+    window.addEventListener('pagehide', () => this.loesche()); window.addEventListener('pageshow', () => this.schreibe());
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.loesche() : this.schreibe()));      // eine andere App: Beendet das Handy die Seite dort, ist es kein Absturz
   },
 };
 /* ══════════════════════════════════════════════════════════════════════════
@@ -5391,16 +5689,33 @@ Object.assign(Grafik, {
       const L = a.schilder || (a.schilder = []); L.length = 0; if (R) for (const o of this.kartObjekte) if (o && o.schild.visible) L.push(o.schild);
     };
     if (Nach.an) { Nach.zeichne(this.szene, this.ansichten, vor); this.zeichneSchilder(Wd, Hh); return; }      // mit Nachbearbeitung (ab «Mittel»)
-    Re.setRenderTarget(null);
-    Re.setScissorTest(true);
+    const Z = this.glattNiedrig(), pr = Re.getPixelRatio();
     for (const a of this.ansichten) {
-      const w = a.w * Wd, h = a.h * Hh, x = a.x * Wd, y = Hh - a.y * Hh - h;
-      Re.setViewport(x, y, w, h); Re.setScissor(x, y, w, h);
-      vor(a, w * Re.getPixelRatio(), h * Re.getPixelRatio());
-      Re.render(this.szene, a.kamera);
+      const w = a.w * Wd * pr, h = a.h * Hh * pr, x = a.x * Wd * pr, y = (Hh - a.y * Hh) * pr - h;
+      Z.viewport.set(x, y, w, h).floor(); Z.scissor.copy(Z.viewport); Z.scissorTest = true;
+      vor(a, w, h);
+      Re.setRenderTarget(Z); Re.render(this.szene, a.kamera);
     }
-    this.zeichneSchilder(Wd, Hh);
+    this.glattZeigen(Z); this.zeichneSchilder(Wd, Hh);
   },
+  // «Niedrig» (und Geräte ohne Nachbearbeitung): Bild mit vier Glättungspunkten, das danach Punkt für Punkt auf den Bildschirm kommt. Für three.js gibt es
+  // sich als Bildschirm aus (wie bei Brillen), so bleiben Tonkurve und Farben genau gleich
+  glattNiedrig() {
+    const g = this.renderer.getDrawingBufferSize(this._glattGr || (this._glattGr = new THREE.Vector2())); let Z = this._glatt;
+    if (Z && (Z.width !== g.x || Z.height !== g.y)) { Z.dispose(); Z = null; }
+    if (!Z) { Z = this._glatt = new THREE.WebGLRenderTarget(g.x, g.y, { samples: 4, depthBuffer: true, stencilBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); Z.isXRRenderTarget = true; Z.texture.colorSpace = this.renderer.outputColorSpace; Z.texture.internalFormat = 'RGBA8'; }
+    return Z;
+  },
+  glattZeigen(Z) {
+    const Re = this.renderer, auto = Re.autoClear, N = this._glattNetz || (this._glattNetz = this.glattStoff()); N.children[0].material.uniforms.t.value = Z.texture;
+    Re.autoClear = false; Re.setRenderTarget(null); Re.setScissorTest(false); Re.setViewport(0, 0, window.innerWidth, window.innerHeight); Re.render(N, Nach.kam || (Nach.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1))); Re.autoClear = auto;
+  },
+  glattStoff() {
+    const g = new THREE.BufferGeometry(), s = new THREE.Scene(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; void main() { gl_FragColor = vec4(texelFetch(t, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }', depthTest: false, depthWrite: false, toneMapped: false, fog: false, blending: THREE.NoBlending }));
+    m.frustumCulled = false; s.add(m); return s;
+  },
+  glattFrei() { if (this._glatt) { this._glatt.dispose(); this._glatt = null; } },
   // Namensschilder ganz zum Schluss, direkt auf den Bildschirm: immer gleich scharf, nicht im nassen Boden gespiegelt und unabhängig von der Bildstimmung
   zeichneSchilder(Wd, Hh) {
     const Re = this.renderer, S = this.schildSzene; if (!S || !this.ansichten.some((a) => a.schilder && a.schilder.length)) return;
@@ -6742,8 +7057,7 @@ const Ton = {
    (Lage und Wirkung: Strecke.baueBoostfelder, Rennen.orte, CONFIG.boostfeld)
    ══════════════════════════════════════════════════════════════════════════ */
 const Boostfelder = {
-  // Bildgrösse je Stufe: So bleibt der Pfeil auch dicht vor der Kamera scharf (auf «Hoch» rund 280 Bildpunkte pro Meter)
-  GROSS: { niedrig: 256, mittel: 512, hoch: 1024, ultra: 1536 },
+  // Bildgrösse je Stufe (Teil 8c): So bleibt der Pfeil auch dicht vor der Kamera scharf (auf «Hoch» rund 280 Bildpunkte pro Meter)
   // ein Pfeil pro Kachel auf dunkler, halb durchsichtiger Leuchtplatte mit hellblauem Rand (oben im Bild = vorn). Gezeichnet in 64 Einheiten
   bild(N) {
     const c = document.createElement('canvas'); c.width = c.height = N;
@@ -6764,9 +7078,9 @@ const Boostfelder = {
   baue(G, S, W) {
     this.tex = null;
     if (!S.boostfelder || !S.boostfelder.length) return;
-    const t = new THREE.CanvasTexture(this.bild(this.GROSS[G.qualitaet] || 512));
+    const t = new THREE.CanvasTexture(this.bild(Sparen.wert('boost')));
     t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = { niedrig: 1, mittel: 4 }[G.qualitaet] || 8;
-    this.tex = t;
+    this.tex = Presse.leinwand(t, true);
     const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide });
     const H = S.haupt, L = S.laenge, f = new Form(), o = {}, W3 = [1, 1, 1];
     for (const b of S.boostfelder) {
@@ -7283,7 +7597,7 @@ Object.assign(Grafik, {
     x.fillStyle = '#e0281e'; for (const x0 of [0, 844]) { x.save(); x.beginPath(); x.rect(x0, 0, 180, 256); x.clip(); for (let q = -3; q < 5; q++) { x.beginPath(); x.moveTo(x0 + q * 90, 256); x.lineTo(x0 + q * 90 + 45, 256); x.lineTo(x0 + q * 90 + 173, 0); x.lineTo(x0 + q * 90 + 128, 0); x.fill(); } x.restore(); }
     x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(8, 8, 1008, 240);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 150px system-ui, sans-serif'; x.fillText('WAGNIS', 512, 136, 620);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const roh = new THREE.CanvasTexture(c); roh.colorSpace = THREE.SRGBColorSpace; roh.anisotropy = 4; const tex = Presse.leinwand(roh);
     H.ort((w.von - 30 + S.laenge) % S.laenge, 0, o);                                                     // Blick zur Strasse 30 m vor der Abzweigung
     const X = P.x[j], Y = P.y[j], Z = -P.z[j], w0 = Math.atan2(o.x - X, -o.z - Z), cx = Math.cos(w0), sz = -Math.sin(w0);
     const t = new THREE.Mesh(new THREE.PlaneGeometry(B, HT), S.def.schilderHell ? new THREE.MeshBasicMaterial({ map: tex }) : new THREE.MeshLambertMaterial({ map: tex }));
@@ -9546,24 +9860,25 @@ const Nach = {
     this.kette = [];
     this.spiegel = null; for (const n of ['weite', 'aoZiel', 'aoZiel2', 'misch', 'rauch', 'strahl1', 'strahl2', 'spiegelBild']) if (this[n]) { this[n].dispose(); this[n] = null; }
   },
+  // Kompaktes Zahlenformat für Bilder ohne Deckkraft: halb so viele Daten wie 16 Bit pro Kanal. Auf Handys und Laptops ohne eigene Grafikkarte zählt jedes Byte.
+  // Bis Fassung 1.13 nur für das Hauptbild von «Mittel» und «Hoch», jetzt auf allen Stufen und auch für das Leuchten und die Rundumbilder
+  kompakt(z) { if (Grafik.renderer.extensions.has('EXT_color_buffer_float')) { z.texture.internalFormat = 'R11F_G11F_B10F'; z.texture.format = 'RGB'; } return z; },
   // Zwischenbilder anlegen (w, h: Grösse des Zwischenbilds in Bildpunkten)
   baue(w, h) {
     this.raeume();
     this.breite = w; this.hoehe = h;
-    const E = Grafik.renderer.extensions, art = THREE.HalfFloatType, ZB = (b, t, o) => { const z = new THREE.WebGLRenderTarget(Math.max(2, Math.round(b)), Math.max(2, Math.round(t)), Object.assign({ depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o || {})); return z; };
+    const E = Grafik.renderer.extensions, art = THREE.HalfFloatType, ZB = (b, t, o) => { const z = new THREE.WebGLRenderTarget(Math.max(2, Math.round(b)), Math.max(2, Math.round(t)), Object.assign({ depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o || {})); return z; }, klein = (z) => this.kompakt(z);
     // Kantenglättung: vier Punkte pro Bildpunkt. Ist das Bild ohnehin deutlich feiner als die Seite (Bildschirm mit doppelter Dichte), genügen zwei: Das kostet halb so
     // viel Speicherverkehr und ist auf Laptops ohne eigene Grafikkarte der grösste einzelne Posten. «Ultra» behält immer vier.
-    this.glaetten = !this.fein && w >= 1.35 * window.innerWidth ? 2 : 4;
-    this.ziel = new THREE.WebGLRenderTarget(w, h, { type: art, samples: this.glaetten, depthBuffer: true, stencilBuffer: false });
-    // kompaktes Format (halb so viele Daten wie 16 Bit pro Kanal): Auf Laptops ohne eigene Grafikkarte zählt jedes Byte
-    if (!this.fein && E.has('EXT_color_buffer_float')) { this.ziel.texture.internalFormat = 'R11F_G11F_B10F'; this.ziel.texture.format = 'RGB'; }
+    this.glaetten = Math.min(Sparen.wert('glaetten'), !this.fein && w >= 1.35 * window.innerWidth ? 2 : 4);
+    this.ziel = klein(new THREE.WebGLRenderTarget(w, h, { type: art, samples: this.glaetten, depthBuffer: true, stencilBuffer: false }));
     if (this.ao || this.weich || this.strahlen) { this.ziel.depthTexture = new THREE.DepthTexture(w, h); this.ziel.depthTexture.type = THREE.UnsignedIntType; }
     this.misch = ZB(w, h);
     let bw = w, bh = h;
-    for (let i = 0; i < this.stufen; i++) { bw /= 2; bh /= 2; this.kette.push(ZB(bw, bh, { type: art })); }
+    for (let i = 0; i < this.stufen; i++) { bw /= 2; bh /= 2; this.kette.push(klein(ZB(bw, bh, { type: art }))); }
     if (this.ao) { this.weite = ZB(w / 2, h / 2, { type: E.has('EXT_color_buffer_float') ? THREE.FloatType : art, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoZiel = ZB(w / 2, h / 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoZiel2 = ZB(w / 2, h / 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
     if (this.weich) this.rauch = ZB(w / 2, h / 2, { type: art });
-    if (this.strahlen) { this.strahl1 = ZB(w / 4, h / 4, { type: art }); this.strahl2 = ZB(w / 4, h / 4, { type: art }); }
+    if (this.strahlen) { this.strahl1 = klein(ZB(w / 4, h / 4, { type: art })); this.strahl2 = klein(ZB(w / 4, h / 4, { type: art })); }
     // auf der Grafikkarte gleich anlegen, nicht erst mitten im Rennen, wenn zum ersten Mal Rauch oder Lichtstrahlen im Bild sind
     const R = Grafik.renderer, vorher = R.getRenderTarget(); for (const z of [this.rauch, this.strahl1, this.strahl2]) if (z) R.setRenderTarget(z); R.setRenderTarget(vorher);
   },
@@ -13089,7 +13404,7 @@ const Fotos = {
       const t = l.split('|');
       if (t.length === 6) z[t[0]] = { kachel: +t[1], farbe: t[2].split(',').map(Number), rau: +t[3], art: t[4], daten: t[5] };
     }
-    return (this.zeilen = z);
+    el.remove(); return (this.zeilen = z);      // der Text steht jetzt in den Zeilen, in der Seite braucht ihn niemand mehr
   },
   // Text → Bytes. Am Ende fehlen ein bis drei Bytes, wenn die Länge nicht durch vier teilbar ist: Dann ist die letzte Gruppe kürzer als fünf Zeichen
   wert: null,
@@ -13109,14 +13424,15 @@ const Fotos = {
     return aus;
   },
   // Kantenlänge der Oberflächen pro Stufe; kleine Handys sparen Speicher
-  px() { const q = Grafik.qualitaet, klein = Math.min(window.innerWidth, window.innerHeight) < 500; return q === 'niedrig' ? 256 : q === 'mittel' || klein ? 512 : 1024; },
-  async entpacke(name, breite) {
+  px() { return Sparen.wert('fotos'); },
+  // viertel: Höhe auf ein Vielfaches von vier bringen (die Presse arbeitet in Blöcken von 4 × 4 Punkten)
+  async entpacke(name, breite, viertel) {
     const z = this.lies()[name];
     if (!z) return null;
     const klumpen = new Blob([this.bytes(z.daten)], { type: z.art }), wahl = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
     const lies = () => createImageBitmap(klumpen, wahl).catch(() => createImageBitmap(klumpen)); let bild = await lies();
-    if (!breite || breite === bild.width) return bild;
-    Object.assign(wahl, { resizeWidth: breite, resizeHeight: Math.round(bild.height * breite / bild.width), resizeQuality: 'high' });
+    const hoch = breite && (viertel ? Math.ceil(bild.height * breite / bild.width / 4) * 4 : Math.round(bild.height * breite / bild.width)); if (!breite || (breite === bild.width && hoch === bild.height)) return bild;
+    Object.assign(wahl, { resizeWidth: breite, resizeHeight: hoch, resizeQuality: 'high' });
     // Das Umrechnen auf eine andere Grösse hält den Hauptkern auf. Ein Helfer nimmt es ihm ab: Das Bild wandert ohne Kopie hin und her
     if (Helfer.da()) { const j = await Helfer.versprich('bild', { bild, wahl }, [bild]); if (!j.fehler) return j.antwort; bild = await lies(); }
     const neu = await createImageBitmap(bild, wahl).catch(() => null);
@@ -13128,7 +13444,7 @@ const Fotos = {
   lade(strecke) {
     const liste = FOTO_LISTE[strecke];
     if (!liste) { this.leere(); return (this.laedt = Promise.resolve(false)); }
-    const kenn = strecke + this.px() + Grafik.qualitaet;
+    const kenn = strecke + this.px() + Grafik.qualitaet + Sparen.wert('himmel');
     if (this.stapel && this.stapel.kenn === kenn) return this.laedt;
     this.leere();
     const S = (this.stapel = { kenn, liste, tex: [] });
@@ -13141,16 +13457,17 @@ const Fotos = {
     const t0 = performance.now(), Z = this.lies(), px = this.px(), n = S.liste.length, relief = Grafik.qualitaet !== 'niedrig';
     S.liste.forEach((name, i) => { const g = Schnitzwerk.NAMEN[name], d = Z[(g ? g.basis : name) + '-f']; if (d) this.u.fArt.value[i].set(1 / (g ? g.kachel : d.kachel), d.rau, (FOTO_FARBEN[name] || [1, 1, 1, 0.2])[3], g ? 1 : 0); });
     try {
-      const himmelB = Math.min({ niedrig: 2048, mittel: 3072, hoch: 4608, ultra: 6144 }[Grafik.qualitaet], Grafik.renderer.capabilities.maxTextureSize);
+      const himmelB = Math.min(Sparen.wert('himmel'), Grafik.renderer.capabilities.maxTextureSize);
       const gemalt = new Map(S.liste.filter((q) => Schnitzwerk.NAMEN[q]).map((q) => [q, Schnitzwerk.mache(q, px, relief)])), hol = (q, nr) => gemalt.has(q) ? gemalt.get(q).then((b) => b[nr]) : this.entpacke(q + (nr ? '-r' : '-f'), px);
-      const bilder = await Promise.all([...S.liste.map((q) => hol(q, 0)), ...(relief ? S.liste.map((q) => hol(q, 1)) : []), this.entpacke('himmel-' + strecke, himmelB)]);
-      if (this.stapel !== S) { for (const b of bilder) if (b && b.close) b.close(); return false; }
-      const himmel = bilder.pop();
-      S.tex = [this.baueStapel(bilder.slice(0, n), px, true), relief ? this.baueStapel(bilder.slice(n), px, false) : null];
-      for (const b of bilder) if (b && b.close) b.close();
-      this.u.fFarbe.value = S.tex[0]; this.u.fRelief.value = S.tex[1]; this.u.fDa.value = 1;
+      // Fassung 1.14: höchstens drei Bilder auf einmal entpacken, jedes gleich auf die Grafikkarte legen und wieder freigeben. Vorher lagen alle 25 gleichzeitig im Arbeitsspeicher (rund 100 MB)
+      const tex = [this.stapelNeu(px, n, true), relief ? this.stapelNeu(px, n, false) : null], L = []; for (let nr = 0; nr < (relief ? 2 : 1); nr++) S.liste.forEach((q, i) => L.push([q, nr, i])); let k = 0;
+      const arbeite = async () => { while (k < L.length && this.stapel === S) { const [q, nr, i] = L[k++], b = await hol(q, nr); if (this.stapel === S) this.schicht(tex[nr], i, b, !nr); if (b && b.close) b.close(); } };
+      await Promise.all([arbeite(), arbeite(), arbeite()]); const himmel = this.stapel === S ? await this.entpacke('himmel-' + strecke, himmelB, !!Presse.kann()) : null;
+      if (this.stapel !== S) { if (himmel && himmel.close) himmel.close(); for (const T of tex) if (T) { Grafik.renderer.getContext().deleteTexture(T._gl); Grafik.renderer.properties.remove(T); } return false; }
+      tex.forEach((T, i) => { if (T) this.stapelFertig(T, !i); });
+      S.tex = tex; this.u.fFarbe.value = tex[0]; this.u.fRelief.value = tex[1]; this.u.fDa.value = 1;
       if (himmel) {
-        const t = new THREE.Texture(himmel); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+        const t = this.himmelNeu(himmel);
         this.himmel[strecke] = t;
       }
       this.ms = performance.now() - t0;
@@ -13159,34 +13476,44 @@ const Fotos = {
     } catch (e) { this.fehler = String(e && e.stack || e); return false; }              // Bildart unbekannt: Es bleibt bei den Grundfarben
   },
   // Bildstapel auf der Grafikkarte: three.js kann einzelne Bilder nicht in einen Stapel laden, darum direkt über WebGL
-  baueStapel(bilder, px, farbe) {
+  stapelNeu(px, n, farbe) {
     const R = Grafik.renderer, gl = R.getContext(), A = gl.TEXTURE_2D_ARRAY, t = gl.createTexture(), stufen = Math.round(Math.log2(px)) + 1;
-    R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(A, t);
-    gl.texStorage3D(A, stufen, farbe ? gl.SRGB8_ALPHA8 : gl.RGBA8, px, px, bilder.length);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    const c = document.createElement('canvas'); c.width = c.height = px;
-    bilder.forEach((b, i) => {
-      if (!b) { const x = c.getContext('2d'); x.fillStyle = farbe ? 'rgb(124,124,124)' : 'rgb(128,128,214)'; x.fillRect(0, 0, px, px); b = c; }
-      else if (b.width !== px || b.height !== px) { c.getContext('2d').drawImage(b, 0, 0, px, px); b = c; }
-      gl.texSubImage3D(A, 0, 0, 0, i, px, px, 1, gl.RGBA, gl.UNSIGNED_BYTE, b);
-    });
-    gl.generateMipmap(A);
+    R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(A, t); gl.texStorage3D(A, stufen, farbe ? gl.SRGB8_ALPHA8 : gl.RGBA8, px, px, n);
     gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT);
     gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const e = gl.getExtension('EXT_texture_filter_anisotropic');
     if (e) gl.texParameterf(A, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min({ niedrig: 2, mittel: 4, hoch: 8, ultra: 16 }[Grafik.qualitaet], R.capabilities.getMaxAnisotropy()));
     R.state.unbindTexture();
-    const T = new THREE.DataArrayTexture(null, px, px, bilder.length), p = R.properties.get(T);
+    const T = new THREE.DataArrayTexture(null, px, px, n), p = R.properties.get(T);
     p.__webglTexture = t; p.__webglInit = true;
-    T._gl = t; T.mb = px * px * 4 * bilder.length * 1.333 / 1048576;
+    T._gl = t; T.mb = px * px * 4 * n * 1.333 / 1048576;
     return T;
+  },
+  // Himmel gleich auf die Grafikkarte legen, pressen und das entpackte Bild loslassen (18 MB auf «Ultra»). Übrig bleibt eine kleine Fassung, aus der Himmel.lies() Licht und Horizontfarbe rechnet
+  himmelNeu(b) {
+    const R = Grafik.renderer, gl = R.getContext(), k = document.createElement('canvas'), B = b.width, H = b.height, t = gl.createTexture(); k.width = 128; k.height = 32; const x = k.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, B, H, 0, 0, 128, 32);
+    R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.SRGB8_ALPHA8, B, H); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); R.state.unbindTexture(); if (b.close) b.close();
+    const T = new THREE.Texture(k), p = R.properties.get(T), g = Presse.presse(t, B, H, { stufen: 1 }); T._gl = p.__webglTexture = g || t; p.__webglInit = true; T.mb = B * H * (g ? 1 : 4) / 1048576; return T;
+  },
+  // Ein Bild auf seinen Platz im Stapel legen (b = null: Grundfarbe)
+  schicht(T, i, b, farbe) {
+    const R = Grafik.renderer, gl = R.getContext(), A = gl.TEXTURE_2D_ARRAY, px = T.image.width; let c = null;
+    if (!b || b.width !== px || b.height !== px) { c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); if (b) x.drawImage(b, 0, 0, px, px); else { x.fillStyle = farbe ? 'rgb(124,124,124)' : 'rgb(128,128,214)'; x.fillRect(0, 0, px, px); } }
+    R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(A, T._gl);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texSubImage3D(A, 0, 0, 0, i, px, px, 1, gl.RGBA, gl.UNSIGNED_BYTE, c || b); R.state.unbindTexture(); if (c) c.width = c.height = 1;
+  },
+  stapelFertig(T, farbe) { const R = Grafik.renderer, gl = R.getContext(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D_ARRAY, T._gl); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); R.state.unbindTexture();
+    // Die Farben gepresst (Teil 8c2). Das Relief nicht: Drei Werte, die nichts miteinander zu tun haben, würden dabei grob
+    const px = T.image.width, g = farbe && Presse.presse(T._gl, px, px, { lagen: T.image.depth }); if (g) { T._gl = R.properties.get(T).__webglTexture = g; T.mb /= 4; }
   },
   leere() {
     const S = this.stapel;
     if (S) for (const T of S.tex) if (T) { Grafik.renderer.getContext().deleteTexture(T._gl); Grafik.renderer.properties.remove(T); }
     this.stapel = null; this.u.fFarbe.value = this.u.fRelief.value = null; this.u.fDa.value = 0; this.nr = {};
     // Die Himmelskuppel hält das Bild sonst weiter fest: Auf den Strecken ohne Foto würde es beim Vorladen leer auf die Grafikkarte geschickt
-    for (const n in this.himmel) { const t = this.himmel[n], u = Himmel.mat && Himmel.mat.uniforms.tHimmel; if (u && u.value === t) u.value = null; t.dispose(); if (t.image.close) t.image.close(); }
+    for (const n in this.himmel) { const t = this.himmel[n], u = Himmel.mat && Himmel.mat.uniforms.tHimmel; if (u && u.value === t) u.value = null; Grafik.renderer.getContext().deleteTexture(t._gl); Grafik.renderer.properties.remove(t); }
     this.himmel = {};
   },
   fertig() { return this.laedt; },
@@ -13287,7 +13614,7 @@ Licht.init = function () {
     uTon: { value: 0 }, uIbl: { value: 1 },
     uHalle: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHalleBoden: { value: 0 }, uFackeln: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },      // gedeckte Räume und Fackeln darin (Licht.hallen)
   };
-  const C = THREE.ShaderChunk, ersetze = (name, alt, neu) => { if (!C[name].includes(alt)) throw new Error('Shader-Baustein ' + name + ' passt nicht: ' + alt.slice(0, 40)); C[name] = C[name].replace(alt, neu); };
+  Bau.shader(); const C = THREE.ShaderChunk, ersetze = (name, alt, neu) => { if (!C[name].includes(alt)) throw new Error('Shader-Baustein ' + name + ' passt nicht: ' + alt.slice(0, 40)); C[name] = C[name].replace(alt, neu); };
 
   // ── Gemeinsame Werte in jedes Material bringen: onBeforeCompile fügt sie hinzu, auch wenn ein Material selbst eines hat ──
   const gemeinsam = (sh) => { Object.assign(sh.uniforms, Licht.u); const k = Lichtfeld.kopf(); if (k) { sh.vertexShader = k + sh.vertexShader; sh.fragmentShader = k + sh.fragmentShader; } };      // in einer Stadt bei Nacht rechnet jedes Material mit den Laternen (Teil 8l2)
@@ -13355,7 +13682,7 @@ Licht.init = function () {
   // sonst genügt ein einziger Zugriff. Alle Zugriffe rechnen ohne Ableitungen (textureLod), nur so überspringt die Grafikkarte wirklich, was nicht nötig ist.
   C.shadowmap_pars_fragment += `
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-    uniform highp sampler2DShadow tSchattenNah; uniform sampler2D tSchattenBild, tSchattenKante; uniform vec4 uSchatten; uniform float uSchattenK;
+    uniform highp sampler2DShadow tSchattenNah; uniform highp sampler2D tSchattenBild; uniform sampler2D tSchattenKante; uniform vec4 uSchatten; uniform float uSchattenK;
     #if NUM_DIR_LIGHT_SHADOWS > 1
     uniform highp sampler2DShadow tSchattenFern; uniform vec4 uSchattenF;
     #endif
@@ -13404,7 +13731,7 @@ Licht.init = function () {
         s = textureLod(tSchattenNah, vec3(p.xy, z), 0.0);
         #if SCHATTEN_TAPS > 5
         // Die Suche fand nichts, der Punkt selbst liegt aber hinter etwas Dünnem weit oben (Nadel, Draht): blasser Schatten statt eines schwarzen Punktes
-        if (rs > 0.0 && s < 1.0) s = mix(s, 1.0, 0.92 * smoothstep(0.12, 0.6, (z - unpackRGBAToDepth(textureLod(tSchattenBild, p.xy, 0.0))) * uSchatten.z));
+        if (rs > 0.0 && s < 1.0) s = mix(s, 1.0, 0.92 * smoothstep(0.12, 0.6, (z - textureLod(tSchattenBild, p.xy, 0.0).r) * uSchatten.z));
         #endif
       }
       return s;
@@ -13449,7 +13776,7 @@ Licht.init = function () {
   // Tastpunkte je Stufe, als einzelne Zeilen eingesetzt statt als Liste in einer Schleife (Listen liest die Grafikkarte unter Windows langsam)
   const vogel = (n) => Array.from({ length: n }, (_, i) => { const r = Math.sqrt((i + 0.5) / n), t = i * 2.39996323; return 'vec2(' + (r * Math.cos(t)).toFixed(5) + ', ' + (r * Math.sin(t)).toFixed(5) + ')'; });
   const tasten = (n) => vogel(n).map((v) => 'o = d * ' + v + ' * r; s += textureLod(tSchattenNah, vec3(p.xy + o, z + dot(o, g)), 0.0);').join('\n        ') + '\n        s /= ' + n.toFixed(1) + ';';
-  const suche = vogel(6).map((v) => 'o = d * ' + v + ' * rs; b = unpackRGBAToDepth(textureLod(tSchattenBild, p.xy + o, 0.0)); e = z + dot(o, g) - 0.03 / uSchatten.z; if (b < e) { n += 1.0; t += e - b; }').join('\n        ');
+  const suche = vogel(6).map((v) => 'o = d * ' + v + ' * rs; b = textureLod(tSchattenBild, p.xy + o, 0.0).r; e = z + dot(o, g) - 0.03 / uSchatten.z; if (b < e) { n += 1.0; t += e - b; }').join('\n        ');
   Licht._schattenText = C.shadowmap_pars_fragment;
   Licht.setzeStufe = function (q) {
     const n = q === 'ultra' ? 14 : q === 'hoch' ? 9 : 4;
@@ -13575,13 +13902,15 @@ const Himmel = {
     }
     return this._rund.pm;
   },
+  // Das Zwischenbild des Weichzeichners (6 MB) freigeben. Beim nächsten Rundumbild legt three.js es von selbst wieder an
+  rundumRuhe() { const z = this._rund && this._rund.pm._pingPongRenderTarget; if (z) z.dispose(); },
   // Rundumbild für Spiegelungen auf Lack, Glas und Wasser (nur Himmel und Boden)
   umgebung(R) {
     const pm = this.rundum(R), eltern = this.netz.parent, w = this.mat.uniforms.uBoden.value;
     w.w = 1; this.szene.add(this.netz);
     const z = pm.fromScene(this.szene, 0, 0.1, 10);
     w.w = 0; if (eltern) eltern.add(this.netz); else this.szene.remove(this.netz);
-    return z;
+    this.rundumRuhe(); return z;
   },
   // Himmelsbild in kleinen Stufen lesen (Lichtwerte): 128 Richtungen rundum, 32 Höhen; daraus Horizontfarbe und Umgebungslicht
   lies(tex, st) {
@@ -13596,18 +13925,16 @@ const Himmel = {
 
 // ── Schattenkarten: Grösse je Stufe [Bildpunkte, halbe Breite in m]. Nah: 1,2 cm («Ultra») und 2,4 cm («Hoch») pro Bildpunkt bis 25 m um das Auto ──
 Object.assign(Licht, {
-  KARTEN: { mittel: { nah: [2048, 55] }, hoch: { nah: [2048, 25], fern: [2048, 105] }, ultra: { nah: [4224, 25], fern: [3072, 105] } },
+  WEITE: { mittel: [55, 0], hoch: [25, 105], ultra: [25, 105] },      // wie viele Bildpunkte, steht im Sparplan (Teil 8c)
   karten(q) {
-    const G = Grafik, K = this.KARTEN[q], R = G.renderer, max = R.capabilities.maxTextureSize;
+    const G = Grafik, W = this.WEITE[q], K = W && { nah: [Sparen.wert('nah'), W[0]], fern: W[1] ? [Sparen.wert('fern'), W[1]] : null }, R = G.renderer, max = R.capabilities.maxTextureSize;
     R.shadowMap.enabled = !!K; R.shadowMap.type = THREE.PCFShadowMap; this.lagen(R);
     G.sonne.castShadow = !!K; G.sonneFern.castShadow = !!(K && K.fern); G.sonneFern.visible = !!(K && K.fern);
-    for (const l of [G.sonne, G.sonneFern]) if (l.shadow.map) { if (l.shadow.map.depthTexture) l.shadow.map.depthTexture.dispose(); l.shadow.map.dispose(); l.shadow.map = null; }
+    for (const l of [G.sonne, G.sonneFern]) if (l.shadow.map) { this.tiefWeg(R, l.shadow.map); l.shadow.map = null; }
     if (this.kante) for (const z of this.kante.ziele) z.dispose();
     this.netze = []; this.kante = null;
     const mache = (l, [g0, w], weit, uni, bias) => {
-      const g = Math.min(g0, max), s = l.shadow, c = s.camera, z = (s.map = new THREE.WebGLRenderTarget(g, g, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
-      // Tiefenbild mit Vergleich auf der Grafikkarte: Ein Zugriff liefert schon vier weich gemischte Schattenpunkte
-      const t = (z.depthTexture = new THREE.DepthTexture(g, g, THREE.UnsignedIntType)); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter;
+      const g = Math.min(g0, max), s = l.shadow, c = s.camera, z = (s.map = this.tiefZiel(R, g));
       s.mapSize.set(g, g); s.bias = 0; s.normalBias = bias; s.autoUpdate = true;
       c.left = c.bottom = -w; c.right = c.top = w; c.near = 1; c.far = weit + w * 1.6; c.updateProjectionMatrix();
       uni.value.set(1 / g, 2 * w, c.far - c.near, 0.012);
@@ -13617,8 +13944,33 @@ Object.assign(Licht, {
     };
     if (!K) return;
     const n = mache(G.sonne, K.nah, 190, this.u.uSchatten, K.nah[1] > 40 ? 0.06 : 0.018);
-    this.u.tSchattenNah.value = n.depthTexture; this.u.tSchattenBild.value = n.texture;
+    this.u.tSchattenNah.value = n.depthTexture; this.u.tSchattenBild.value = this.rohBild(R, n.depthTexture);
     if (K.fern) { const f = mache(G.sonneFern, K.fern, 280, this.u.uSchattenF, 0.09); this.u.tSchattenFern.value = f.depthTexture; this.kanteBaue(n.width, K.nah[1]); }
+  },
+  // Schattenkarte ohne Farbbild: nur das Tiefenbild, mit Vergleich auf der Grafikkarte (ein Zugriff liefert schon vier weich gemischte Schattenpunkte).
+  // 16 Bit genügen: Die nahe Karte reicht 230 m weit, ein Schritt sind 3,5 mm. Bis Fassung 1.13 lag daneben ein gleich grosses Farbbild, und die Tiefe hatte
+  // 32 Bit: zusammen 208 statt 52 MB auf «Ultra»
+  tiefZiel(R, g) {
+    const gl = R.getContext(), P = R.properties, z = new THREE.WebGLRenderTarget(g, g, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), t = (z.depthTexture = new THREE.DepthTexture(g, g, THREE.UnsignedShortType)), alt = R.getRenderTarget();
+    t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; R.initTexture(t);
+    const fb = (P.get(z).__webglFramebuffer = gl.createFramebuffer()); R.setRenderTarget(z);      // three.js legt das Farbbild nur an, wenn es den Rahmen selber baut
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, P.get(t).__webglTexture, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    z._rahmen = fb; R.setRenderTarget(alt); return z;
+  },
+  tiefWeg(R, z) { const fb = z._rahmen; if (z.depthTexture) z.depthTexture.dispose(); if (fb) { R.getContext().deleteFramebuffer(fb); R.properties.remove(z); } z.dispose(); },
+  // Dasselbe Tiefenbild noch einmal, aber zum Ablesen der Tiefe statt zum Vergleichen: ein Stellvertreter, für den die Grafikkarte einen eigenen Leser (Sampler) benutzt
+  rohBild(R, t) {
+    const gl = R.getContext(), P = R.properties; this._rohTex = P.get(t).__webglTexture;
+    if (this._rohR !== R) {
+      this._rohR = R; const S = gl.createSampler(), an = [], alt = R.state.bindTexture; for (const [n, w] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(S, n, w);
+      R.state.bindTexture = (art, tex, platz) => {
+        const roh = this._roh && tex === this._rohTex; this._roh = false;
+        if (platz !== undefined) { const i = platz - gl.TEXTURE0; if (!!an[i] !== roh) { gl.bindSampler(i, roh ? S : null); an[i] = roh; } }
+        alt(art, tex, platz);
+      };
+      this._rohBild = new THREE.Texture(); Object.defineProperty(P.get(this._rohBild), '__webglTexture', { get: () => { this._roh = true; return this._rohTex; } });
+    }
+    return this._rohBild;
   },
   // Schattenränder der nahen Karte: drei winzige Durchgänge nach jedem Zeichnen der Karte. 1. pro Zelle (rund 10 cm) der grösste Tiefensprung: nur wo die Tiefe
   // springt, liegt ein Schattenrand, und je höher der Sprung, desto breiter kann der Halbschatten werden. 2. und 3. so weit nach allen Seiten ausbreiten, wie er reicht.
@@ -13629,9 +13981,8 @@ Object.assign(Licht, {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
       this._kanteNetz = new THREE.Mesh(geo, null); this._kanteNetz.frustumCulled = false; this._kanteSzene = new THREE.Scene(); this._kanteSzene.add(this._kanteNetz); this._kanteKam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       const M = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, fog: false, blending: THREE.NoBlending });
-      this._kante1 = M(`#include <packing>
-        uniform sampler2D tBild; uniform int zelle, schritt, letzt; uniform vec4 uSchatten; uniform float ab, weich;
-        float tief(int x, int y) { return unpackRGBAToDepth(texelFetch(tBild, clamp(ivec2(x, y), ivec2(0), ivec2(letzt)), 0)); }
+      this._kante1 = M(`uniform highp sampler2D tBild; uniform int zelle, schritt, letzt; uniform vec4 uSchatten; uniform float ab, weich;
+        float tief(int x, int y) { return texelFetch(tBild, clamp(ivec2(x, y), ivec2(0), ivec2(letzt)), 0).r; }
         void main() {
           ivec2 e = ivec2(gl_FragCoord.xy) * zelle; float j = 0.0, mn = 2.0, mx = -1.0;
           for (int v = 0; v < 4; v++) {                                              // vier Zeilen und vier Spalten; auf «Ultra» jede zweite um einen Bildpunkt versetzt, damit auch dünne Drähte getroffen werden
@@ -13785,11 +14136,11 @@ const Umgebung = {
   },
   async baue(naechstes) {
     this.leere(); const lauf = ++this.lauf;
-    const G = Grafik, R = G.renderer, S = G.strecke, st = G.stimmung, n = CONFIG.grafik.sonden[G.qualitaet] || 0;
+    const G = Grafik, R = G.renderer, S = G.strecke, st = G.stimmung, n = Math.min(CONFIG.grafik.sonden[G.qualitaet] || 0, Sparen.wert('sonden'));
     if (!n || !st || !st.foto || !Nach.an) return;
     const H = S.haupt, o = {}, wuerfel = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), kam = new THREE.CubeCamera(0.4, 1500, wuerfel), sicht = kam.layers.enable(Licht.LAGE.nah), pm = Himmel.rundum(R);
     const versteckt = G.szene.children.filter((c) => c.visible && !c.isLight && c !== G.welt && c !== Himmel.netz && !c.isLightProbe && c !== G.sonne.target && c !== G.sonneFern.target);
-    const U = Himmel.mat.uniforms.uBoden.value, t0 = performance.now();
+    const U = Himmel.mat.uniforms.uBoden.value, t0 = performance.now(); let voll = null;
     for (let i = 0; i < n; i++) {
       const s = ((i + 0.5) * S.laenge) / n; H.ort(s, 0, o);
       for (const c of versteckt) c.visible = false;
@@ -13797,21 +14148,21 @@ const Umgebung = {
       G.sonne.shadow.autoUpdate = G.sonneFern.shadow.autoUpdate = false; G.sonne.shadow.needsUpdate = G.sonneFern.shadow.needsUpdate = true;
       Sicht.vor(kam.position); kam.update(R, G.szene);
       G.sonne.shadow.autoUpdate = G.sonneFern.shadow.autoUpdate = true;
-      this.sonden.push({ s, x: o.x, gz: -o.z, z: pm.fromCubemap(wuerfel.texture) });
+      voll = voll ? pm.fromCubemap(wuerfel.texture, voll) : pm.fromCubemap(wuerfel.texture);                       // gerechnet wird genau, abgelegt im kompakten Format (3 statt 6 MB pro Bild)
+      this.sonden.push({ s, x: o.x, gz: -o.z, z: this.ablegen(voll) });
       for (const c of versteckt) c.visible = true;
       if (naechstes && i % 3 === 2) await naechstes();
-      if (G.strecke !== S || !this.sonden.length || lauf !== this.lauf) { wuerfel.dispose(); return; }
+      if (G.strecke !== S || !this.sonden.length || lauf !== this.lauf) { wuerfel.dispose(); voll.dispose(); return; }
     }
-    wuerfel.dispose(); Sicht.stelle(null);
+    wuerfel.dispose(); voll.dispose(); Sicht.stelle(null);
     const Z = this.sonden[0].z;
     if (!this.ziel || this.ziel.width !== Z.width || this.ziel.height !== Z.height) {
       if (this.ziel) this.ziel.dispose();
-      const t = (this.ziel = new THREE.WebGLRenderTarget(Z.width, Z.height, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace }));
-      t.texture.mapping = THREE.CubeUVReflectionMapping;
+      this.ziel = this.bild(Z.width, Z.height); this.ziel.texture.mapping = THREE.CubeUVReflectionMapping;
     }
-    if (!this.mat) this.mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D a, b; uniform float t; varying vec2 vUv; void main() { gl_FragColor = mix(texture2D(a, vUv), texture2D(b, vUv), t); }', uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false });
     this.an = true; this.fuer = [G.welt, G.qualitaet]; this.ms = performance.now() - t0; U.w = 0;
     G.szene.environment = this.ziel.texture;
+    Himmel.rundumRuhe(); if (G.umgebung) { G.umgebung.dispose(); G.umgebung = null; }      // Das Rundumbild des blossen Himmels und das Zwischenbild braucht jetzt niemand mehr (15 MB)
     this.mische(G.ansichten[0] ? G.ansichten[0].kamera.position : new THREE.Vector3(this.sonden[0].x, 0, this.sonden[0].gz));
   },
   // Die zwei nächsten Rundumbilder nach Abstand mischen (vor jeder Ansicht, kostet nur etwas, wenn sich der Anteil ändert)
@@ -13824,9 +14175,32 @@ const Umgebung = {
     const kenn = a.s + '|' + (b ? b.s : '') + '|' + t;
     if (kenn === this.stand) return;
     this.stand = kenn;
-    const R = Grafik.renderer, u = this.mat.uniforms, alt = R.getRenderTarget(), au = R.autoClear;
-    u.a.value = a.z.texture; u.b.value = (b || a).z.texture; u.t.value = t;
-    Nach.init(); Nach.netz.material = this.mat; R.autoClear = false; R.setRenderTarget(this.ziel); R.render(Nach.szene, Nach.kam); R.setRenderTarget(alt); R.autoClear = au;
+    this.male(a.z, (b || a).z, t, this.ziel);
+  },
+  bild(w, h) { return Nach.kompakt(new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace })); },
+  // Ein fertiges Rundumbild aufheben: gepresst (Fassung 1.15, 0,75 statt 3 MB), sonst im kompakten Format. Die Lichtwerte liegen als Wurzel aus c / (1 + c) in 8 Bit
+  ablegen(voll) {
+    const w = voll.width, h = voll.height, R = Grafik.renderer;
+    if (Presse.kann() && w % 4 === 0 && h % 4 === 0) {
+      const roh = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false }); this.male(voll, voll, 0, roh, true);
+      const g = Presse.presse(R.properties.get(roh.texture).__webglTexture, w, h, { srgb: false, stufen: 1 }); roh.dispose(); if (g) { const T = Presse.huelle(g); return { texture: T, width: w, height: h, kurz: 1, dispose() { T.dispose(); } }; }
+    }
+    const z = this.bild(w, h); this.male(voll, voll, 0, z); return z;
+  },
+  // zwei Rundumbilder im Verhältnis t in ein drittes mischen. ab: Lichtwerte in 8 Bit ablegen
+  male(a, b, t, ziel, ab = false) {
+    const M = (n) => new THREE.ShaderMaterial({ defines: n, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D a, b; uniform float t, kurz; varying vec2 vUv;
+      vec3 lies(sampler2D q) { vec3 c = texture2D(q, vUv).rgb; if (kurz > 0.5) { c *= c; c /= max(1.0 - c, 0.004); } return c; }
+      void main() {
+        #ifdef AB
+          vec3 c = max(texture2D(a, vUv).rgb, 0.0); gl_FragColor = vec4(sqrt(c / (1.0 + c)), 1.0);
+        #else
+          gl_FragColor = vec4(mix(lies(a), lies(b), t), 1.0);
+        #endif
+      }`, uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 }, kurz: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false });
+    if (!this.mat) { this.mat = M({}); this.matAb = M({ AB: 1 }); }
+    const R = Grafik.renderer, m = ab ? this.matAb : this.mat, u = m.uniforms, alt = R.getRenderTarget(), au = R.autoClear; u.a.value = a.texture; u.b.value = b.texture; u.t.value = t; u.kurz.value = a.kurz ? 1 : 0;
+    Nach.init(); Nach.netz.material = m; R.autoClear = false; R.setRenderTarget(ziel); R.render(Nach.szene, Nach.kam); R.setRenderTarget(alt); R.autoClear = au;
   },
 };
 Grafik.umgebungFertig = function (naechstes) { return Umgebung.gilt() ? Promise.resolve() : Umgebung.baue(naechstes); };
@@ -14429,7 +14803,7 @@ const Gelaende = {
     this.artBild = K.w; this.tN = tex(K.d); this.tA = tex(K.w);
     this.u.tGelN.value = this.tN; this.u.tGelA.value = this.tA;
   },
-  weg0() { if (!this.u) this.u = { tGelN: { value: null }, tGelA: { value: null }, uGr: { value: new THREE.Vector3() } }; if (this.tN) { this.tN.dispose(); this.tA.dispose(); this.tN = this.tA = null; } },
+  weg0() { if (!this.u) this.u = { tGelN: { value: null }, tGelA: { value: null }, uGr: { value: new THREE.Vector3() } }; if (this.tN) { this.tN.dispose(); this.tA.dispose(); this.tN = this.tA = this.u.tGelN.value = this.u.tGelA.value = null; } },      // auch aus dem Shader nehmen: Sonst lädt das nächste Bild die alten Karten nochmals hoch, und sie bleiben für immer liegen
   leere() { this.an = false; this.auftrag = {}; this.weg0(); this.h = this.a = this.yr = this.artBild = this.weg = this.so = this.se = null; },
 
   // Netz: rechtwinklige Dreiecke, die sich nur dort teilen, wo die Fläche sonst sichtbar abweicht (Verfahren «RTIN»). Nahe der Strasse streng, weit weg grosszügig.
@@ -14490,14 +14864,16 @@ const Gelaende = {
 const Helfer = {
   W: [], schlange: [], offen: new Map(), nr: 0, stand: null, aus: false, wartet: false, klingel: null, uhr: 0,
   // Ein Rechenkern bleibt immer für das Spiel selbst frei
-  zahl() { return typeof Worker === 'undefined' ? 0 : Math.min(CONFIG.grafik.helfer, (navigator.hardwareConcurrency || 2) - 1); },
+  zahl() { return typeof Worker === 'undefined' ? 0 : Math.min(Sparen.stufe() ? CONFIG.grafik.helferHandy : CONFIG.grafik.helfer, (navigator.hardwareConcurrency || 2) - 1); },
   da() {
     if (this.W.length) return true;
     const n = this.zahl(); if (this.aus || n < 2) return false;
     try {
       // Ein Helfer hat keine Seite: Was der Programmtext beim Lesen davon anfasst, bekommt er als leere Hülle
       const huelle = "var HELFER = true, window = self, localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} }, document = { readyState: 'complete', hidden: true, head: { appendChild() {} }, createElement() { return {}; }, addEventListener() {}, getElementById() { return null; } };\n";
-      const url = URL.createObjectURL(new Blob([huelle, document.getElementById('logik').textContent, '\n', document.getElementById('spiel').textContent], { type: 'text/javascript' }));
+      // Jeder Helfer liest das ganze Programm. Sonderzeichen werden dafür umgeschrieben (– wird zu \\u2013): Dann braucht der Browser ein statt zwei Bytes pro Zeichen
+      const text = (id) => document.getElementById(id).textContent.replace(/[^\x00-\xff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+      const url = URL.createObjectURL(new Blob([huelle, text('logik'), '\n', text('spiel')], { type: 'text/javascript' }));
       for (let i = 0; i < n; i++) {
         const w = new Worker(url); w.job = null; this.W.push(w);
         w.onmessage = (e) => { const j = this.offen.get(e.data.nr); w.job = null; if (j) this.zurueck(j, e.data.r, e.data.fehler); this.weiter(); this.klingle(); };
@@ -14526,11 +14902,13 @@ const Helfer = {
     const o = selbst(); return o && o.next ? yield* o : o;
   },
   // Eine neue Welt beginnt: Was noch in der Schlange steht, gehört zur alten und wird nicht mehr gebraucht (die Fotos regeln das selbst)
-  vergiss() { this.teile = {}; this.stand = null; const weg = this.schlange.filter((j) => j.art !== 'strecke' && j.art !== 'bild'); this.schlange = this.schlange.filter((j) => !weg.includes(j)); for (const j of weg) this.zurueck(j, null, 'überholt'); },
+  vergiss() { this.kurz = false; this.teile = {}; this.stand = null; const weg = this.schlange.filter((j) => j.art !== 'strecke' && j.art !== 'bild'); this.schlange = this.schlange.filter((j) => !weg.includes(j)); for (const j of weg) this.zurueck(j, null, 'überholt'); },
   weiter() {
     for (const w of this.W) { if (w.job || !this.schlange.length) continue; const j = this.schlange.shift(); w.job = j; if (j.stand) { j.daten.hoch = j.stand.nr; if (w.stand !== j.stand.nr) { w.stand = j.stand.nr; j.daten.h = j.stand.h; j.daten.a = j.stand.a; } } w.postMessage({ nr: j.nr, art: j.art, d: j.daten }, j.mit || []); j.daten = j.mit = j.stand = null; }
-    clearTimeout(this.uhr); if (!this.offen.size) this.uhr = setTimeout(() => { if (!this.offen.size) this.ruhe(); }, 20000);      // eine Weile nichts mehr zu tun: Speicher freigeben
+    clearTimeout(this.uhr); if (!this.offen.size) this.uhr = setTimeout(() => { if (!this.offen.size) this.ruhe(); }, this.kurz ? 100 : 20000);      // eine Weile nichts mehr zu tun: Speicher freigeben (rund 40 MB pro Helfer)
   },
+  // Die Welt steht, es kommt nichts mehr: Handys geben die Helfer sofort zurück, bevor Autos und Bilder den Speicher brauchen
+  feierabend() { this.kurz = Sparen.stufe() > 0; this.weiter(); },
   // Warten, bis alle Aufträge fertig sind (Generator, die Ladeanzeige läuft weiter). false: einer ging schief
   // nebenher: Arbeit in Schritten, die nicht auf die Antwort angewiesen ist. Sie füllt die Wartezeit, der Rest bleibt für später
   *warte(J, von = 0, bis = 0, nebenher = null) {
@@ -14597,10 +14975,10 @@ const Stoffe = {
   ton(name, ziel) { const z = Array.isArray(ziel) ? ziel : lin(ziel), F = FOTO_FARBEN[name] || [1, 1, 1, 0.2]; return [z[0] / F[0], z[1] / F[1], z[2] / F[2]]; },
 
   // Grundgerüst: MeshStandardMaterial, dessen Farbe, Glanz, Normale und Verdeckung aus einer eigenen Funktion kommen (void ober())
-  mache(name, { vs = '', vsHaupt = '', vsNormal = '', fs, uniforms = {}, eigen = {}, defines = {}, schluessel = '', fern = false, matt = null, ort = null, sorte = name, arten = 'N' }) {
+  mache(name, { vs = '', vsHaupt = '', vsNormal = '', fs, uniforms = {}, eigen = {}, defines = {}, schluessel = '', fern = false, matt = null, ort = null, sorte = name, arten = 'N', topf = false }) {
     if (this.S[name]) return this.S[name];
     const einfach = this.stufe() === 'niedrig', m = (this.S[name] = new (einfach ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)(Object.assign(einfach ? {} : { roughness: 1, metalness: 0 }, eigen)));
-    m.defines = Object.assign(m.defines || {}, defines);
+    m.defines = Object.assign(m.defines || {}, defines); m._eigen = uniforms; m._topf = topf;
     m.onBeforeCompile = (sh) => {
       const kopf = Fotos.shader(sh), blitz = fs.includes('oBlitz'); Object.assign(sh.uniforms, uniforms, fs.includes('uZuSo') ? { uZuSo: Licht.u.uSonneR } : {});
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + vs).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vsHaupt);
@@ -14972,10 +15350,10 @@ const Stoffe = {
     const D = art === 'dekal', Z = art === 'beid' || art === true;
     return this.mache('bau' + (D ? 'D' : Z ? 'Z' : ''), {
       eigen: D ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : Object.assign({ side: Z ? THREE.DoubleSide : THREE.FrontSide }, Z ? {} : { shadowSide: THREE.FrontSide }), defines: Z ? { ZWEISEITIG: 1 } : D ? { DEKAL: 1 } : {},
-      vs: `attribute vec4 farbe, lage, regung; uniform float uZeit; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;`,
-      vsHaupt: `vF = vec4(farbe.rgb * farbe.rgb * 2.0, farbe.a); vLa = lage; vM = uv;
+      vs: `attribute vec4 farbe, lage, regung; ${Toepfe.GLSL} uniform float uZeit; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;`,
+      vsHaupt: `vF = farbe; vLa = lage; if (netzU.z > 0.5) { vF = topf(netzH, 0); vLa = topf(netzH, 1); } vF.rgb *= vF.rgb * 2.0; vM = uv;
         if (abs(regung.w) > 0.004) {                                         // Tiere: Der Schwanz pendelt und schlägt ab und zu, der Kopf rupft, kaut und hebt sich
-          float rw = lage.z * 6.2831853, rz = uZeit + rw * 23.0 + position.x * 0.02; vLa.z = 0.0;
+          float rw = vLa.z * 6.2831853, rz = uZeit + rw * 23.0 + position.x * 0.02; vLa.z = 0.0;
           if (regung.w > 0.0) transformed.xz += vec2(cos(rw), sin(rw)) * regung.w * 0.35 * (0.30 * sin(rz * 1.1) + 0.70 * sin(rz * 4.6) * smoothstep(0.25, 0.8, sin(rz * 0.47)));
           else transformed.y -= regung.w * 0.35 * (0.10 * sin(rz * 2.9) * smoothstep(-0.2, 0.3, sin(rz * 0.8)) + 0.85 * smoothstep(0.80, 0.96, sin(rz * 0.33)));
         }
@@ -14987,7 +15365,7 @@ const Stoffe = {
         #endif
         #endif
         vW = (modelMatrix * bW).xyz; vNo = mat3(modelMatrix) * bN;`,
-      uniforms: { tTafel: Tafeln.u, uZeit: Licht.u.uZeit, uZimmer: Stadtbild.uZimmer, uSchemen: Stadtbild.uSchemen }, fs: `uniform sampler2D tTafel; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;
+      topf: true, uniforms: { uToepfe: Toepfe.u, tTafel: Tafeln.u, uZeit: Licht.u.uZeit, uZimmer: Stadtbild.uZimmer, uSchemen: Stadtbild.uSchemen }, fs: `uniform sampler2D tTafel; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;
         // Mauern und Fenster der Stadt gibt es nur an einzelnen Netzen von vorn: Aufkleber, zweiseitige Teile und Instanzen (USE_COLOR) lassen diesen grossen Teil weg.
         // Er kostet sonst in jeder dieser Spielarten nochmals 2 Sekunden beim ersten Start. «Niedrig» hat ein einziges Material für alles und behält ihn
         #if defined(STADT) && (!defined(STANDARD) || !defined(DEKAL) && !defined(ZWEISEITIG) && !defined(USE_COLOR))
@@ -15123,7 +15501,7 @@ const Stoffe = {
             if (dx.x * dy.y - dx.y * dy.x < 0.0) { T = -T; B = -B; }
             oN = normalize(N + (T * h.neigung.x + B * h.neigung.y) * smoothstep(140.0, 30.0, weit));
           } else {
-            if (nr == 254) f *= textureGrad(tTafel, vM, dx, dy).rgb;          // Schilder, Banner, Beschriftung (Teil 8y)
+            if (nr == 254) f *= textureGrad(tTafel, vM / ${Tafeln.MASS}.0, dx / ${Tafeln.MASS}.0, dy / ${Tafeln.MASS}.0).rgb;          // Schilder, Banner, Beschriftung (Teil 8y)
             #ifdef STADT
             if (nr == 254) { oLicht += f * me * 9.0; me = 0.0; ra = max(ra, 0.3); }      // von innen beleuchtete Schilder: Metall = Helligkeit
             #endif
@@ -15351,9 +15729,32 @@ Stoffe.glas = function () {
    Abnutzung). Alles, was darin liegt, malt ein einziges Material (Stoffe.bau, Teil 8n).
    «Raum» teilt die Welt in Kacheln: Was hinter der Kamera liegt, wird nicht gezeichnet, und Kleinteile verschwinden in der Ferne.
    ══════════════════════════════════════════════════════════════════════════ */
+// Wachsende Zahlenreihe für Dreiecke: belegt 2 oder 4 Bytes pro Zahl. Eine gewöhnliche Liste braucht 8, und ihre Teile bleiben beim Wachsen lange liegen
+class Folge {
+  constructor() { this.a = Folge.LEER; this.n = 0; }
+  platz(m) { if (this.n + m > this.a.length) { const a = new (this.a.constructor)(Math.max(96, Math.ceil(this.a.length * 1.5), this.n + m)); a.set(this.a.subarray(0, this.n)); Bau.frei(this.a); this.a = a; } }
+  // Zwei Bytes pro Nummer, bis die erste über 65535 kommt
+  weit() { const a = Uint32Array.from(this.a); Bau.frei(this.a); this.a = a; }
+  drei(a, b, c) { if ((a > 65535 || b > 65535 || c > 65535) && this.a.BYTES_PER_ELEMENT < 4) this.weit(); this.platz(3); const A = this.a; let n = this.n; A[n++] = a; A[n++] = b; A[n++] = c; this.n = n; }
+  ab(a, ziel) { const m = this.n - a; if (this.a.BYTES_PER_ELEMENT > ziel.a.BYTES_PER_ELEMENT) ziel.weit(); ziel.platz(m); ziel.a.set(this.a.subarray(a, this.n), ziel.n); ziel.n += m; this.n = a; }      // alles ab der Stelle a wandert in eine andere Reihe
+  get alles() { return this.a.subarray(0, this.n); }
+}
+Folge.LEER = new Uint16Array(0);
 class Bau {
-  constructor() { this.p = []; this.n = []; this.u = []; this.f = []; this.l = []; this.i = []; this.k = []; this.o = []; this.m = null; this.reg = null; this.ao = 1; this.vu = 0; this.vv = 0; this.sp = Bau.SPAR[Grafik.qualitaet] || 1; this.stoff('beton', 0x9a958a); }
-  get anz() { return this.p.length / 3; }
+  // Punkte liegen von Anfang an im Format der Grafikkarte (32 Bytes pro Punkt). Bis Fassung 1.13 waren es gewöhnliche Listen mit 136 Bytes: New York brauchte beim Laden dafür kurz ein ganzes Gigabyte
+  // genau = volle Rechengenauigkeit, für Stücke, die weiterverarbeitet werden
+  constructor(genau = false) { this.genau = genau; this.leer(); this.m = null; this.reg = null; this.ao = 1; this.vu = 0; this.vv = 0; this.sp = Bau.SPAR[Grafik.qualitaet] || 1; this.stoff('beton', 0x9a958a); }
+  leer() { this.z = this.c = 0; this._p = this._n = this._u = this._f = this._l = null; this._i = new Folge(); this._k = new Folge(); this._o = new Folge(); this.st = this.g = null; return this; }
+  // Fertig gebaut und kopiert: Die Felder sofort zurückgeben, statt auf die Müllabfuhr des Browsers zu warten
+  raeume() { for (const A of [this._p, this._n, this._u, this._f, this._l, this._i.a, this._k.a, this._o.a]) Bau.frei(A); if (this.g) this.g.raeume(); return this.leer(); }
+  get anz() { return this.z; }
+  // Lesen und Ändern von aussen (Länge wie eine Liste); neue Punkte kommen nur über pkt(), Dreiecke über drei() und vier()
+  get p() { return this.z ? this._p.subarray(0, this.z * 3) : Bau.NICHTS; } get n() { return this.z ? this._n.subarray(0, this.z * 4) : Bau.NICHTS; } get u() { return this.z ? this._u.subarray(0, this.z * 2) : Bau.NICHTS; } get f() { return this.z ? this._f.subarray(0, this.z * 4) : Bau.NICHTS; } get l() { return this.z ? this._l.subarray(0, this.z * 4) : Bau.NICHTS; }
+  get i() { return this._i.alles; } get k() { return this._k.alles; } get o() { return this._o.alles; }
+  mehr() {
+    const c = Math.max(48, Math.ceil(this.c * 1.5)), z = this.z, neu = (T, a, w) => { const b = new T(c * w); if (a) { b.set(a.subarray(0, z * w)); Bau.frei(a); } return b; }, F = this.genau ? Float64Array : Float32Array;
+    this._p = neu(F, this._p, 3); this._n = neu(this.genau ? Float64Array : Int8Array, this._n, 4); this._u = neu(F, this._u, 2); this._f = neu(Uint8Array, this._f, 4); this._l = neu(Uint8Array, this._l, 4); this.c = c;
+  }
   // Oberfläche: Name eines Fotos (Teil 8k) oder null für Lack, Metall und Kunststoff · mittlere Farbe (Hex oder Lichtwerte) · Rauheit (0,5 = wie im Foto) · Metall · Abnutzung 0 … 1
   stoff(foto, farbe, rau = 0.5, metall = 0, ab = 0) {
     const t = foto ? (ab > 0.02 && Lichtfeld.an ? Stoffe.tonAnstrich(foto, farbe) : Stoffe.ton(foto, farbe)) : Array.isArray(farbe) ? farbe : lin(farbe), b = (v) => Math.round(clamp(v, 0, 1) * 255);
@@ -15391,15 +15792,17 @@ class Bau {
     let l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (!(l > 1e-12)) { nx = nz = 0; ny = l = 1; }      // Fläche ohne Ausdehnung: Eine Richtung muss sein, sonst steckt ein einziger Punkt das ganze Licht an (NaN)
     const r = this.reg; let w = 0, me = this.L[2];
     if (r) { const i = r.inv; w = clamp(Math.round(r.fn(i[0] * x + i[4] * y + i[8] * z + i[12], i[1] * x + i[5] * y + i[9] * z + i[13], i[2] * x + i[6] * y + i[10] * z + i[14]) / 0.35 * 127), -127, 127); if (w) me = r.quer; }
-    this.p.push(x, y, z); this.n.push(nx / l * 127, ny / l * 127, nz / l * 127, w); this.u.push(u + this.vu, v + this.vv); this.f.push(this.F[0], this.F[1], this.F[2], Math.round(clamp(ao == null ? this.ao : ao * this.ao, 0, 1) * 255)); this.l.push(this.L[0], this.L[1], me, this.L[3]); if (this.tb) this.tb.push(this.tz);      // Farbnummer der Stücke (Teil 8t2)
-    return this.p.length / 3 - 1;
+    if (this.z === this.c) this.mehr();
+    const j = this.z++, a = j * 3, b = j * 4, P = this._p, N = this._n, C = this._f, A = this._l, F = this.F, L = this.L; P[a] = x; P[a + 1] = y; P[a + 2] = z; N[b] = nx / l * 127; N[b + 1] = ny / l * 127; N[b + 2] = nz / l * 127; N[b + 3] = w; this._u[j * 2] = u + this.vu; this._u[j * 2 + 1] = v + this.vv;
+    C[b] = F[0]; C[b + 1] = F[1]; C[b + 2] = F[2]; C[b + 3] = Math.round(clamp(ao == null ? this.ao : ao * this.ao, 0, 1) * 255); A[b] = L[0]; A[b + 1] = L[1]; A[b + 2] = me; A[b + 3] = L[3]; if (this.tb) this.tb.push(this.tz);      // Farbnummer der Stücke (Teil 8t2)
+    return j;
   }
   // Kleinteile an einem grossen Bau (Sitze, Schrauben): im Bild und in der nahen Schattenkarte, in der fernen nicht. Dort sind sie kleiner als ein Bildpunkt
-  klein(fn) { const a = this.i.length; fn(this); for (let j = a; j < this.i.length; j++) this.k.push(this.i[j]); this.i.length = a; return this; }
+  klein(fn) { const a = this._i.n; fn(this); this._i.ab(a, this._k); return this; }
   // Was in einer Nische liegt oder flach auf einer Wand (Glas, Rahmen, Vorhang, Zierat): zu sehen, wirft aber keinen Schatten, den man vermisst
-  ohne(fn) { const a = this.i.length; fn(this); for (let j = a; j < this.i.length; j++) this.o.push(this.i[j]); this.i.length = a; return this; }
-  drei(a, b, c) { this.i.push(a, b, c); return this; }
-  vier(a, b, c, d) { this.i.push(a, b, c, a, c, d); return this; }
+  ohne(fn) { const a = this._i.n; fn(this); this._i.ab(a, this._o); return this; }
+  drei(a, b, c) { this._i.drei(a, b, c); return this; }
+  vier(a, b, c, d) { this._i.drei(a, b, c); this._i.drei(a, c, d); return this; }
   // Fläche aus vier Ecken (gegen den Uhrzeigersinn von aussen gesehen); Masse des Fotos folgen der ersten Kante; ao: Verdeckung je Ecke
   flaeche(a, b, c, d, ao, uv0) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, lu = Math.hypot(ux, uy, uz) || 1, ln = Math.hypot(nx, ny, nz) || 1;
@@ -15412,7 +15815,7 @@ class Bau {
     const N = Bau.NAHT, k = Math.floor(zuf() * 8), u0 = N[k] + 0.009, u1 = N[k + 1] - 0.009, v0 = zuf() * 2, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], l = Math.hypot(ux, uy, uz), n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], alt = [this.vu, this.vv]; this.vu = this.vv = 0;
     const P = [[a, u0, v0], [b, u0, v0 + l], [c, u1, v0 + l], [d, u1, v0]].map(([q, u, v]) => this.pkt(q[0], q[1], q[2], n[0], n[1], n[2], u, v, ao)); this.vier(P[0], P[1], P[2], P[3]); [this.vu, this.vv] = alt; return this;
   }
-  dreieck(a, b, c) { const s = this.i.length; this.flaeche(a, b, c, c); this.i.length = s + 3; return this; }
+  dreieck(a, b, c) { const s = this._i.n; this.flaeche(a, b, c, c); this._i.n = s + 3; return this; }
   // Quader um die Mitte. fase = Breite der gebrochenen Kante (m): Kanten fangen dann Licht wie bei echten Dingen
   quader(x, y, z, sx, sy, sz, fase = 0, ry = 0, rz = 0, rx = 0) {
     if (this.sp < 1 && fase < (this.sp < 0.6 ? 0.2 : 0.045)) fase = 0;                          // «Niedrig» und «Mittel»: keine gebrochenen Kanten an kleinen Dingen
@@ -15507,22 +15910,121 @@ class Bau {
   schraube(x, y, z, nx, ny, nz, r = 0.02) { return this.sp < 1 ? this : this.zyl(x, y, z, x + nx * r * 0.8, y + ny * r * 0.8, z + nz * r * 0.8, r, r * 0.8, 6, true); }
 
   geometrie() {
-    const g = new THREE.BufferGeometry(), v = this.anz;
+    const g = new THREE.BufferGeometry(), v = this.anz, U = new Float32Array(this.u), L = new Uint8Array(this.l);
+    Bau.masse(U, L);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 4, true));
     g.setAttribute('regung', g.attributes.normal);                                       // derselbe Speicher: Der vierte Wert der Normalen ist die Regung
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.u), 2));
+    g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     g.setAttribute('farbe', new THREE.BufferAttribute(new Uint8Array(this.f), 4, true));
-    g.setAttribute('lage', new THREE.BufferAttribute(new Uint8Array(this.l), 4, true));
+    g.setAttribute('lage', new THREE.BufferAttribute(L, 4, true));
     const I = new (v > 65535 ? Uint32Array : Uint16Array)(this.i.length + this.k.length + this.o.length); I.set(this.i); I.set(this.k, this.i.length); I.set(this.o, this.i.length + this.k.length); g.setIndex(new THREE.BufferAttribute(I, 1));
     return g;
   }
   netz(mat, schatten = true) {
-    const m = new THREE.Mesh(this.geometrie(), mat || Stoffe.bau()); m.castShadow = schatten; m.receiveShadow = true; m.matrixAutoUpdate = false;
-    if ((this.k.length || this.o.length) && schatten) { const g = m.geometry, gross = this.i.length, mit = gross + this.k.length; m.onBeforeShadow = (r, o, k, sk) => g.setDrawRange(0, sk === Grafik.sonneFern.shadow.camera ? gross : mit); m.onAfterShadow = () => g.setDrawRange(0, Infinity); }
+    const m = new THREE.Mesh(Bau.loslassen(this.geometrie()), mat || Stoffe.bau()); m.castShadow = schatten; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    if ((this.k.length || this.o.length) && schatten) { Bau.schatten(m, this.i.length, this.i.length + this.k.length); }
     return m;
   }
 }
+
+Bau.NICHTS = new Uint8Array(0);
+// Speicher eines Rechenfelds sofort freigeben. Ältere Browser können das nicht, dort geschieht es später von selbst
+Bau.frei = (A) => { const b = A && A.buffer; if (b && b.byteLength && b.transfer && A.byteLength === b.byteLength) try { b.transfer(0); } catch (e) { /* bleibt liegen */ } };
+// Vorne in der Nummernliste steht, was in beiden Schattenkarten Schatten wirft (gross), dahinter, was nur in der nahen steht (bis mit)
+Bau.schatten = (m, gross, mit) => { const g = m.geometry; m._teile = [gross, mit]; m.onBeforeShadow = (r, o, k, sk) => g.setDrawRange(0, sk === Grafik.sonneFern.shadow.camera ? gross : mit); m.onAfterShadow = () => g.setDrawRange(0, Infinity); };
+// Schilder: uv mal 64, siehe Bau.leichter
+Bau.masse = (U, L) => { for (let i = 0, n = U.length / 2; i < n; i++) if (L[i * 4] === Tafeln.FOTO) { U[i * 2] *= Tafeln.MASS; U[i * 2 + 1] *= Tafeln.MASS; } };
+// Sobald eine Form auf der Grafikkarte liegt, braucht sie der Arbeitsspeicher nicht mehr (New York «Ultra»: rund 270 MB). Die Umrisse zum Ausblenden werden vorher gerechnet
+Bau.loslassen = (g) => {
+  if (Bau.behalten) return g; g.computeBoundingSphere(); g._leicht = true; const weg = function () { const a = this.array; this.array = new a.constructor(0); Bau.frei(a); };
+  for (const n in g.attributes) g.attributes[n].onUpload(weg); if (g.index) g.index.onUpload(weg); return g;
+};
+
+// ── Orte und Bildorte mit kurzen Zahlen (Fassung 1.15) ──
+// Zwölf statt zwanzig Bytes pro Ecke: Der Ort steht als ganze Zahl von 0 bis 65535 da, dazu gehören ein Anfang und ein Schritt für die ganze Form (netzO). Der Schritt ist immer eine
+// Zweierpotenz (1 mm bis 64 m Breite, 2 mm bis 128 m …) und der Anfang ein Vielfaches davon: Gemeinsame Ecken zweier Kacheln treffen sich genau, es entstehen keine Ritzen.
+// Bildorte (uv, in Metern) genauso mit netzU, in Schritten von 1 bis 4 mm. Sie reichen über viele hundert Meter, darum stehen je zwei weitere Bits von u und v in netzH. Auf Schildern läuft uv
+// nur von 0 bis 1, dafür wären die Schritte zu grob: Dort steht das 64-Fache (Tafeln.MASS), der Shader teilt wieder.
+// Farbe und Stoff (farbe, lage: acht Bytes) wiederholen sich: Die sieben Millionen Ecken von New York haben zusammen nur 34 000 verschiedene Paare. Sie stehen in einer Tabelle (Toepfe), die
+// Ecke merkt sich in den unteren zwölf Bits von netzH nur die Nummer, der Anfang in der Tabelle steht in netzU.z (0 = keine Tabelle). So bleiben 16 von 28 Bytes pro Ecke übrig.
+// Formen ohne netzO bleiben, wie sie sind: Ohne Angabe liefert WebGL (0, 0, 0, 1), die Rechnung im Shader ändert dann nichts.
+Bau.shader = () => { if (!THREE.ShaderChunk.common.includes('netzO')) THREE.ShaderChunk.common += '\n#ifdef attribute\nattribute vec4 netzO, netzU; attribute float netzH;\n#define position (netzO.xyz + position * netzO.w)\n#define uv (netzU.xy + (uv + 65536.0 * vec2(mod(floor(netzH / 4096.0), 4.0), floor(netzH / 16384.0))) * netzU.w)\n#endif\n'; };
+// Über 65535 Ecken braucht jede Nummer vier statt zwei Bytes. Darum zeichnen mehrere Netze dieselbe Form: Jedes sieht nur ein Fenster von 65536 Ecken und zählt dort von vorne
+Bau.fenster = (o) => {
+  const g = o.geometry, I = g.index.array, n = I.length, v = g.attributes.position.count, [gross, mit] = o._teile || [n, n], S = 48000, N = Math.ceil(Math.max(1, v - 17000) / S), Z = Array.from({ length: N }, () => [0, 0, 0]), wo = new Uint8Array(n / 3);
+  for (let i = 0; i < n; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], k = Math.min(N - 1, Math.floor(Math.min(a, b, c) / S)); if (Math.max(a, b, c) - k * S > 65535) return false; wo[i / 3] = k; Z[k][i < gross ? 0 : i < mit ? 1 : 2] += 3; }
+  const L = Z.map((z) => new Uint16Array(z[0] + z[1] + z[2])), q = Z.map(() => 0); for (let i = 0; i < n; i += 3) { const k = wo[i / 3], A = L[k], j = q[k], ab = k * S; A[j] = I[i] - ab; A[j + 1] = I[i + 1] - ab; A[j + 2] = I[i + 2] - ab; q[k] = j + 3; }
+  const weg = g.index.onUploadCallback; L.forEach((A, k) => {
+    const h = k ? new THREE.BufferGeometry() : g; if (k) { h.boundingSphere = g.boundingSphere; h._leicht = true; }
+    for (const name in g._alle) { const t = g._alle[name]; h.setAttribute(name, t.isInterleavedBufferAttribute ? new THREE.InterleavedBufferAttribute(t.data, t.itemSize, t.offset + k * S * t.data.stride, t.normalized) : t); }
+    const X = new THREE.BufferAttribute(A, 1); X.onUpload(weg); h.setIndex(X); const m = k ? new THREE.Mesh(h, o.material) : o;
+    if (k) { m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.matrixAutoUpdate = false; m.layers.mask = o.layers.mask; m.customDepthMaterial = o.customDepthMaterial; m.frustumCulled = o.frustumCulled; o.add(m); }
+    if (o._teile) Bau.schatten(m, Z[k][0], Z[k][0] + Z[k][1]);
+  }); return N;
+};
+// Tabelle der Farben und Stoffe: ein Bild, zwei Punkte je Eintrag (farbe, lage)
+const Toepfe = {
+  B: 1024, u: { value: null }, n: 0, F: null, G: null, merk: null,
+  neu() { if (this.u.value) this.u.value.dispose(); this.u.value = null; this.n = 0; this.F = new Uint32Array(8192); this.G = new Uint32Array(8192); this.merk = this.merk || new Int32Array(16384); },
+  // Nummern für alle Ecken einer Form: { ab, nr } oder null, wenn sie mehr als 4096 verschiedene Paare hat
+  packe(farbe, lage) {
+    const n = farbe.length >> 2; if (farbe.byteOffset & 3 || lage.byteOffset & 3) return null; const f = new Uint32Array(farbe.buffer, farbe.byteOffset, n), l = new Uint32Array(lage.buffer, lage.byteOffset, n), M = this.merk.fill(-1), nr = new Uint16Array(n), ab = this.n; let z = 0, lf = 0, ll = 0, k = -1;
+    if (ab + 4096 > this.F.length) { const g = (a) => { const b = new Uint32Array(a.length * 2); b.set(a); return b; }; this.F = g(this.F); this.G = g(this.G); }
+    for (let i = 0; i < n; i++) {
+      const a = f[i], b = l[i];
+      if (k < 0 || a !== lf || b !== ll) {
+        let h = Math.imul(a ^ Math.imul(b, 0x9e3779b1), 0x85ebca6b); h = (h ^ (h >>> 15)) & 16383; lf = a; ll = b;
+        while ((k = M[h]) >= 0 && (this.F[ab + k] !== a || this.G[ab + k] !== b)) h = (h + 1) & 16383;
+        if (k < 0) { if (z === 4096) return null; k = M[h] = z++; this.F[ab + k] = a; this.G[ab + k] = b; }
+      }
+      nr[i] = k;
+    }
+    this.n = ab + z; return { ab, nr };
+  },
+  fertig() {
+    const B = this.B, H = Math.max(1, Math.ceil((this.n * 2) / B)), A = new Uint32Array(B * H); for (let i = 0; i < this.n; i++) { A[i * 2] = this.F[i]; A[i * 2 + 1] = this.G[i]; }
+    const t = (this.u.value = new THREE.DataTexture(new Uint8Array(A.buffer), B, H, THREE.RGBAFormat)); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; this.F = this.G = null;
+  },
+  GLSL: 'uniform highp sampler2D uToepfe;\nvec4 topf(float n, int k) { int i = (int(netzU.z) - 1 + (int(n) & 4095)) * 2 + k; return texelFetch(uToepfe, ivec2(i & 1023, i >> 10), 0); }',
+};
+// Ein Netz umpacken; oft: so viele Netze zeichnen dieselbe Form
+Bau.leicht = (o, oft = 1) => {
+  if (Bau.kurzAus == null) Bau.kurzAus = !CONFIG.grafik.kurz || /[?&]kurz=0/.test(location.search); if (Bau.kurzAus) return;
+  const enge = (a, k) => { const lo = new Array(k).fill(1e9), hi = new Array(k).fill(-1e9); for (let i = 0; i < a.length; i += k) for (let q = 0; q < k; q++) { const v = a[i + q]; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } let w = 0; for (let q = 0; q < k; q++) w = Math.max(w, hi[q] - lo[q]); return [lo, w]; };
+  const fest = (a) => new THREE.InstancedBufferAttribute(new Float32Array(a), 4, false, 1e6);                                                  // ein Wert für die ganze Form
+  {
+    const g = o.geometry, P = g && g.attributes.position, T = g && g.attributes.uv; if (!g || !g._leicht || o.isInstancedMesh || g.isInstancedBufferGeometry || g.attributes.netzO || !P || !T || !(P.array instanceof Float32Array) || !(T.array instanceof Float32Array) || P.count < 3) return;
+    const n = P.count, a = P.array, t = T.array; if (a.length !== n * 3 || t.length !== n * 2) return; const [A, weit] = enge(a, 3), [B, lang] = enge(t, 2); if (!(weit < 500) || !(lang < 16000)) return; const FA = g.attributes.farbe, LA = g.attributes.lage, topf = FA && LA && o.material._topf && FA.array.length === n * 4 && LA.array.length === n * 4 && !FA.isInterleavedBufferAttribute ? Toepfe.packe(FA.array, LA.array) : null;
+    const s = Math.pow(2, Math.max(-10, Math.ceil(Math.log2(weit / 65000)))), r = Math.pow(2, Math.max(-10, Math.ceil(Math.log2((lang + 1) / 262000)))), q = new Uint16Array(n * 6); for (let k = 0; k < 3; k++) A[k] = Math.floor(A[k] / s) * s; for (let k = 0; k < 2; k++) B[k] = Math.floor(B[k]);
+    for (let i = 0, j = 0, k = 0; j < q.length; i += 3, j += 6, k += 2) {
+      const u = Math.round((t[k] - B[0]) / r), v = Math.round((t[k + 1] - B[1]) / r); q[j] = Math.round((a[i] - A[0]) / s); q[j + 1] = Math.round((a[i + 1] - A[1]) / s); q[j + 2] = Math.round((a[i + 2] - A[2]) / s);
+      q[j + 3] = (topf ? topf.nr[k >> 1] : 0) + (u >>> 16) * 4096 + (v >>> 16) * 16384; q[j + 4] = u & 65535; q[j + 5] = v & 65535;
+    }
+    const D = new THREE.InterleavedBuffer(q, 6), teil = (k, ab) => new THREE.InterleavedBufferAttribute(D, k, ab); D.onUpload(P.onUploadCallback); g.setAttribute('position', teil(3, 0)); g.setAttribute('netzH', teil(1, 3)); g.setAttribute('uv', teil(2, 4));
+    Bau.frei(a); Bau.frei(t); g.setAttribute('netzO', fest([A[0], A[1], A[2], s])); g.setAttribute('netzU', fest([B[0], B[1], topf ? topf.ab + 1 : 0, r])); Bau.kurz[0] += n * 20; Bau.kurz[1] += q.byteLength;
+    if (topf) { g.deleteAttribute('farbe'); g.deleteAttribute('lage'); Bau.frei(FA.array); Bau.frei(LA.array); Bau.kurz[0] += n * 8; }
+    if (!g.index || !(g.index.array instanceof Uint32Array) || oft > 1) return;
+    const zu = (A) => { const D = new THREE.InterleavedBuffer(A.array, A.itemSize); D.onUpload(A.onUploadCallback); return new THREE.InterleavedBufferAttribute(D, A.itemSize, 0, A.normalized); }, alle = (g._alle = {});
+    for (const name in g.attributes) { const A = g.attributes[name]; if (name !== 'regung') alle[name] = A.isInterleavedBufferAttribute || A.isInstancedBufferAttribute ? A : zu(A); } alle.regung = alle.normal;
+    const J = g.index.array, b = J.byteLength; if (Bau.fenster(o)) { Bau.kurz[0] += b; Bau.kurz[1] += b / 2; Bau.frei(J); } delete g._alle;
+  }
+};
+Bau.leichter = (W) => {
+  const dran = [], oft = new Map(); W.traverse((o) => { if (!o.geometry) return; dran.push(o); oft.set(o.geometry, (oft.get(o.geometry) || 0) + 1); });
+  for (const o of dran) Bau.leicht(o, oft.get(o.geometry)); Toepfe.fertig(); return Bau.kurz[0] - Bau.kurz[1];
+};
+Bau.kurz = [0, 0];      // Bytes vorher und nachher
+// Fertige Formen sofort auf die Grafikkarte legen, damit der Arbeitsspeicher sie schon beim Bauen loslässt (sonst erst beim ersten Bild). Gezeichnet wird dabei nichts:
+// Eine leere Zeichnung mit null Ecken genügt three.js, um die Felder zu übertragen
+Bau.hinauf = (netze) => {
+  const R = Grafik.renderer; if (!R || Bau.behalten || R.getContext().isContextLost()) return;
+  const H = Bau._hin || (Bau._hin = { szene: new THREE.Scene(), kam: new THREE.Camera(), ziel: new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), mat: new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', depthTest: false, depthWrite: false }) });
+  H.szene.matrixWorldAutoUpdate = false; const alt = R.getRenderTarget(), au = R.autoClear, sm = R.shadowMap, sa = sm.autoUpdate, sn = sm.needsUpdate, D = [];
+  for (const o of netze) o.traverse((q) => { const g = q.geometry; if (!g || !g._leicht || g._oben) return; g._oben = true; const m = new THREE.Mesh(g, H.mat); m.frustumCulled = false; D.push([g, g.drawRange]); g.drawRange = { start: 0, count: 0 }; H.szene.children.push(m); });
+  R.autoClear = false; sm.autoUpdate = sm.needsUpdate = false;
+  try { R.setRenderTarget(H.ziel); R.render(H.szene, H.kam); } finally { for (const [g, r] of D) g.drawRange = r; H.szene.children = []; R.autoClear = au; sm.autoUpdate = sa; sm.needsUpdate = sn; R.setRenderTarget(alt); }
+};
 
 // Sparsam bauen auf den unteren Stufen: Anteil der Ecken an runden Dingen. Dünne Stangen brauchen am wenigsten
 Bau.SPAR = { niedrig: 0.42, mittel: 0.72, hoch: 0.86 };
@@ -15534,7 +16036,7 @@ const Raum = {
   K: 72, WEITE: [1e9, 220, 70], teile: null,
   // Zwei Fassungen desselben Bauteils: bis zu diesem Abstand (m) die feine, dahinter die einfache
   NAH: { mittel: 45, hoch: 70, ultra: 130 },
-  neu() { this.teile = new Map(); this.paare = new Map(); Stuecke.neu(); this.einfach = Grafik.qualitaet === 'niedrig'; this.K = this.einfach ? 120 : 72; },
+  neu() { this.teile = new Map(); this.paare = new Map(); Stuecke.neu(); this.einfach = Grafik.qualitaet === 'niedrig'; this.K = this.einfach ? 120 : 72; Toepfe.neu(); Bau.kurz = [0, 0]; },
   bau(x, z, weite = 0, beidseitig = false) {
     if (this.einfach) beidseitig = false;                                          // «Niedrig»: ein einziges Material für alles, von beiden Seiten sichtbar (weniger Zeichenaufrufe)
     const K = weite && !this.einfach ? this.K / 2 : this.K, k = Math.floor(x / K) + ',' + Math.floor(z / K) + ',' + weite + (beidseitig ? 'b' : ''); let b = this.teile.get(k);
@@ -15556,22 +16058,23 @@ const Raum = {
   paarK() { return ((Gelaende.L || {}).kachel || {})[Grafik.qualitaet] || this.K / 2; },      // Kantenlänge der Kacheln, die nah und fern verschieden aussehen: grösser = weniger Zeichenaufrufe
   // sichtbar bis zu einem Abstand: three.js schaltet das bei jeder Ansicht selbst (LOD)
   bis(o, x, y, z, weite, W) { const l = new THREE.LOD(); l.position.set(x, y, z); l.updateMatrix(); l.matrixAutoUpdate = false; o.position.set(-x, -y, -z); o.updateMatrix(); l.addLevel(o, 0); l.addLevel(new THREE.Object3D(), weite); W.add(l); return l; },
-  fertig(W) {
-    let d = 0;
-    for (const b of this.teile.values()) {
-      const zahl = b.zahl().alles + (b.g ? b.g.i.length : 0); if (!zahl) continue;                // samt Stücken und Schmiedeeisen (Teil 8t2)
-      const m = b.netz(b.beid || this.einfach ? Stoffe.bau(true) : Stoffe.bau()); d += zahl / 3;
+  * fertig(W) {
+    let d = 0, L = []; const weiter = (...n) => { if (Bau.behalten) return false; for (const [m, oft] of n) Bau.leicht(m, oft); L.push(...n.map((q) => q[0])); if (L.length < 24) return false; Bau.hinauf(L); L = []; return true; };      // umpacken und gleich hochladen
+    for (const [name, b] of this.teile) {
+      this.teile.delete(name); const zahl = b.zahl().alles + (b.g ? b.g.i.length : 0); if (!zahl) continue;                // samt Stücken und Schmiedeeisen (Teil 8t2)
+      const m = b.netz(b.beid || this.einfach ? Stoffe.bau(true) : Stoffe.bau()); b.raeume(); d += zahl / 3;
       if (Lichtfeld.an) m.castShadow = false; if (b.weite) m.layers.set(Licht.LAGE.nah);      // Städte: Den Schatten der Bauten kennt das Lichtfeld
       const w = this.WEITE[b.weite] * ({ niedrig: 0.24, mittel: 0.5, hoch: 0.7 }[Grafik.qualitaet] || 1);
-      let o = m; if (b.weite) { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; o = this.bis(m, c.x, c.y, c.z, w + b.halb, W); } else if (this.einfach) { m.geometry.computeBoundingSphere(); const q = m.geometry.boundingSphere; o = this.bis(m, q.center.x, q.center.y, q.center.z, (b.weithin ? 1300 : Lichtfeld.an ? 150 : 260) + q.radius, W); } else W.add(m); Sicht.dazu(o, m);
+      let o = m; if (b.weite) { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center; o = this.bis(m, c.x, c.y, c.z, w + b.halb, W); } else if (this.einfach) { m.geometry.computeBoundingSphere(); const q = m.geometry.boundingSphere; o = this.bis(m, q.center.x, q.center.y, q.center.z, (b.weithin ? 1300 : Lichtfeld.an ? 150 : 260) + q.radius, W); } else W.add(m); Sicht.dazu(o, m); if (weiter([m, 1])) yield 0.865;
     }
-    for (const p of this.paare.values()) {
-      const [nah, fern] = p.map((b) => { d += (b.zahl().alles + (b.g ? b.g.i.length : 0)) / 3; return b.netz(Stoffe.bau()); }), l = new THREE.LOD(); nah.geometry.computeBoundingSphere(); const c = nah.geometry.boundingSphere.center;
+    for (const [name, p] of this.paare) {
+      this.paare.delete(name); const [nah, fern] = p.map((b) => { d += (b.zahl().alles + (b.g ? b.g.i.length : 0)) / 3; const m = b.netz(Stoffe.bau()); b.raeume(); return m; }), l = new THREE.LOD(); nah.geometry.computeBoundingSphere(); const c = nah.geometry.boundingSphere.center;
       // «Mittel»: Den Schatten wirft auch in der Nähe die einfache Fassung (ein Bildpunkt der Karte ist dort über 5 cm gross), ein wenig von der Sonne weggerückt, damit sie die feine nicht verdunkelt
-      if (Lichtfeld.an) nah.castShadow = fern.castShadow = false;
-      else if (Grafik.qualitaet === 'mittel' && fern.geometry.index && fern.geometry.index.count) { const s = new THREE.Mesh(fern.geometry, fern.material); s.castShadow = true; s.layers.set(Licht.LAGE.schatten); s.position.copy(Licht.u.uSonneR.value).multiplyScalar(-0.07); s.updateMatrix(); s.matrixAutoUpdate = false; s.onBeforeShadow = fern.onBeforeShadow; s.onAfterShadow = fern.onAfterShadow; nah.castShadow = false; nah.add(s); }
-      l.position.copy(c); l.updateMatrix(); l.matrixAutoUpdate = false; for (const o of [nah, fern]) { o.position.set(-c.x, -c.y, -c.z); o.updateMatrix(); } l.addLevel(nah, 0); l.addLevel(fern, p.bis || (this.NAH[Grafik.qualitaet] || 70) * (((Gelaende.L || {}).feinBis || {})[Grafik.qualitaet] || 1) + this.paarK() / 2); W.add(l); Sicht.dazu(l, nah);
+      let oft = 1; if (Lichtfeld.an) nah.castShadow = fern.castShadow = false;
+      else if (Grafik.qualitaet === 'mittel' && fern.geometry.index && fern.geometry.index.count) { const s = new THREE.Mesh(fern.geometry, fern.material); s.castShadow = true; s.layers.set(Licht.LAGE.schatten); s.position.copy(Licht.u.uSonneR.value).multiplyScalar(-0.07); s.updateMatrix(); s.matrixAutoUpdate = false; s.onBeforeShadow = fern.onBeforeShadow; s.onAfterShadow = fern.onAfterShadow; nah.castShadow = false; nah.add(s); oft = 2; }
+      l.position.copy(c); l.updateMatrix(); l.matrixAutoUpdate = false; for (const o of [nah, fern]) { o.position.set(-c.x, -c.y, -c.z); o.updateMatrix(); } l.addLevel(nah, 0); l.addLevel(fern, p.bis || (this.NAH[Grafik.qualitaet] || 70) * (((Gelaende.L || {}).feinBis || {})[Grafik.qualitaet] || 1) + this.paarK() / 2); W.add(l); Sicht.dazu(l, nah); if (weiter([nah, 1], [fern, oft])) yield 0.868;
     }
+    if (L.length) Bau.hinauf(L);
     this.teile = new Map(); this.paare = new Map(); this.dreiecke = d;
   },
 };
@@ -16173,7 +16676,7 @@ Grafik.neueWelt = function* (S, W, L, pfade, imKorridor) {
     const b = G.ab(x, z); return G.y(x, z) + (b < -0.75 ? 0.3 : b < 0.05 ? 0.3 - (b + 0.75) * 0.325 : 0);
   };
   yield* Lichtfeld.fertig(L.lichtBoden ? (x, z) => L.lichtBoden(x, z, G, S, belag) : belag, L.lichtHimmel ? (x, z, h) => L.lichtHimmel(x, z, h, G, S) : null, L.lichtSonne ? (x, z, h, b) => L.lichtSonne(x, z, h, b, G, S) : null);
-  Sicht.neu(L.stadt); yield* Gelaende.netz(W); Natur.fertig(W, this.renderer); yield 0.865; Raum.fertig(W); yield 0.87; Ehrung.baue(W, S); Leute.fertig(W); yield* Sicht.rechne(S); Fahnen.fertig(W); Tuch.fertig(W); Strahlen.fertig(W); Tafeln.fertig();
+  Sicht.neu(L.stadt); yield* Gelaende.netz(W); Natur.fertig(W, this.renderer); yield 0.865; yield* Raum.fertig(W); yield 0.87; Ehrung.baue(W, S); Leute.fertig(W); yield* Sicht.rechne(S); Fahnen.fertig(W); Tuch.fertig(W); Strahlen.fertig(W); Tafeln.fertig();
   yield 0.88;
   // Fast alle Shader der Landschaft stehen jetzt fest: Die Grafikkarte darf schon übersetzen, während hier noch Schilder, Leben und Autos entstehen
   if (Scheibe.lang < Infinity && Fotos.u.fDa.value) this.vorbereiten();
@@ -16188,7 +16691,8 @@ Grafik.neueWelt = function* (S, W, L, pfade, imKorridor) {
   yield 0.95;
   this.slotSchilder(S, W);
   Spielbau.schilder();
-  Tafeln.fertig();
+  Tafeln.fertig(true);                                                           // ab hier kommt kein Schild mehr dazu
+  Helfer.feierabend(); Bau.leichter(W);                                                              // Orte mit kurzen Zahlen: Ab hier liest niemand mehr die Ecken (Teil 8j)
   if (Lichter.mat) Lichter.mat.uniforms.dicht.value = def.lichtWeich || 1;
 };
 // Schilder der Bauplätze: Pfosten mit Raute in der Farbe der Art
@@ -16385,6 +16889,9 @@ const Vorwaermer = {
       const g = (this.dreieck = new THREE.BufferGeometry()), f = (z, ...n) => { for (const k of n) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * z), z)); }, b = (norm, ...n) => { for (const k of n) g.setAttribute(k, new THREE.BufferAttribute(new Uint8Array(12), 4, norm)); };
       f(3, 'position', 'color', 'laengs', 'fahne'); f(2, 'uv'); f(1, 'ao', 'wald', 'tiefe'); f(4, 'bahn', 'bahn2', 'tuch', 'lauf'); b(true, 'farbe', 'lage', 'art', 'saum', 'fa1', 'fa2'); b(false, 'gl', 'fa');
       g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array([0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0]), 4, true)); g.setAttribute('regung', g.attributes.normal); g.setAttribute('teil', new THREE.BufferAttribute(new Uint8Array(3), 1)); g.setIndex([0, 1, 2]);
+      // Dasselbe für die Bauten: Ort und Bildort mit kurzen Zahlen, Farbe und Stoff aus der Tabelle (Bau.leichter)
+      const k = (this.kurz = new THREE.BufferGeometry()), D = new THREE.InterleavedBuffer(new Uint16Array(18), 6), fest = () => new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 1 / 1024]), 4, false, 1e6);
+      k.setAttribute('position', new THREE.InterleavedBufferAttribute(D, 3, 0)); k.setAttribute('normal', g.attributes.normal); k.setAttribute('regung', g.attributes.normal); k.setAttribute('uv', new THREE.InterleavedBufferAttribute(D, 2, 4)); k.setAttribute('netzH', new THREE.InterleavedBufferAttribute(D, 1, 3)); k.setAttribute('netzO', fest()); k.setAttribute('netzU', fest()); k.setIndex([0, 1, 2]);
     }
     return Re;
   },
@@ -16394,9 +16901,9 @@ const Vorwaermer = {
   ziele() {
     if (Nach.an && !Nach.ziel) Nach.passe();
     const N = Nach.an && Nach.ziel, kenn = N ? N.samples + '|' + N.texture.internalFormat : 'schirm'; if (this.Z && this.Z.kenn === kenn && this.Z.R === Grafik.renderer) return this.Z;
-    if (this.Z) for (const z of [this.Z.bild, this.Z.rund, this.Z.tief]) if (z) z.dispose();
+    if (this.Z) { for (const z of [this.Z.bild, this.Z.rund]) if (z) z.dispose(); Licht.tiefWeg(this.Z.R, this.Z.tief); }
     const mach = (o, wie) => { const z = new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: true, stencilBuffer: false, generateMipmaps: false }, o)); if (wie) wie(z); return z; };
-    return (this.Z = { kenn, R: Grafik.renderer, tief: mach({}), rund: N && CONFIG.grafik.sonden[Grafik.qualitaet] ? mach({ type: THREE.HalfFloatType }) : null,
+    return (this.Z = { kenn, R: Grafik.renderer, tief: Licht.tiefZiel(Grafik.renderer, 4), rund: N && CONFIG.grafik.sonden[Grafik.qualitaet] ? mach({ type: THREE.HalfFloatType }) : null,
       bild: N ? mach({ type: N.texture.type, samples: N.samples }, (z) => { z.texture.internalFormat = N.texture.internalFormat; z.texture.format = N.texture.format; if (N.depthTexture) { z.depthTexture = new THREE.DepthTexture(4, 4); z.depthTexture.type = N.depthTexture.type; } })
         : mach({}, (z) => { z.isXRRenderTarget = true; z.texture.colorSpace = Grafik.renderer.outputColorSpace; }) });
   },
@@ -16454,7 +16961,7 @@ const Vorwaermer = {
     const voll = () => Spiel.sanft && !Spiel.laedt && this.offen() > 3;
     while (this.neu.length && !knapp() && !voll()) {
       const [m, arten, rund] = this.neu.shift();
-      for (const a of arten) { const o = a === 'N' ? new THREE.Mesh(this.dreieck, m) : new THREE.InstancedMesh(this.dreieck, m, 1); if (a === 'F') o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); o.frustumCulled = false; this.trage(o, m, rund); }
+      for (const a of arten) { const o = a === 'N' ? new THREE.Mesh(m._topf && CONFIG.grafik.kurz ? this.kurz : this.dreieck, m) : new THREE.InstancedMesh(this.dreieck, m, 1); if (a === 'F') o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); o.frustumCulled = false; this.trage(o, m, rund); }
     }
     // Erst wenn der Browser mit allem fertig ist: Namen und Orte der Werte abfragen (dafür muss die Grafikkarte kurz antworten, darum nie hinter wartenden Dreiecken), dann zeichnen
     if (!this.neu.length && !this.offen()) {
@@ -21112,7 +21619,7 @@ Object.assign(LANDSCHAFT.newyork, {
    ══════════════════════════════════════════════════════════════════════════ */
 const Leuchtwand = {
   P: [], N: [], U: [], A: [], B: [], K: [], I: [], SPALTEN: 3, ZEILEN: 5,
-  neu() { this.P = []; this.N = []; this.U = []; this.A = []; this.B = []; this.K = []; this.I = []; Stadt.tafel = null; },
+  neu() { if (this.werb) this.werb(); this.P = []; this.N = []; this.U = []; this.A = []; this.B = []; this.K = []; this.I = []; Stadt.tafel = null; },
   // Eine Wand: linke untere Ecke a und rechte untere Ecke c vom Betrachter aus [x, y, gz], Höhe h · art 0 Leuchtpunkte, 1 hinterleuchtet, 2 Laufschrift, 3 grosse Tafel, 4 Glühbirnen
   wand(a, c, h, art, m0 = 0, m1 = m0, takt = 0) {
     const dx = c[0] - a[0], dz = c[2] - a[2], l = Math.hypot(dx, dz), n = [-dz / l, 0, dx / l], e = this.P.length / 3, feld = (m) => [(m % 3) / 3, 1 - (Math.floor(m / 3) + 1) / 5, 1 / 3, 1 / 5];
@@ -21130,7 +21637,7 @@ const Leuchtwand = {
   stoff() {
     const Q = Grafik.qualitaet, t = (c, o = {}) => { const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = Q === 'niedrig' ? 1 : 8; Object.assign(T, o); return T; };
     if (!Stadt.tafel) { const c = document.createElement('canvas'); c.width = Q === 'niedrig' ? 512 : 1024; c.height = c.width / 2; Stadt.tafel = { c, t: t(c), stand: '', m: null }; Stadt.tafelZeichnen('start', { text: 'START' }); }
-    return Stoffe.mache('leuchtwand', { matt: 0.3, uniforms: { uZeit: Licht.u.uZeit, tWerb: { value: t(this.bild(Q === 'niedrig' ? 0.34 : Q === 'mittel' ? 0.375 : Q === 'hoch' ? 1 : 1.5)) }, tTafel: { value: Stadt.tafel.t }, tBand: { value: t(this.band(), { wrapS: THREE.RepeatWrapping }) } },
+    return Stoffe.mache('leuchtwand', { matt: 0.3, uniforms: { uZeit: Licht.u.uZeit, tWerb: { value: this.bild(Math.min(Sparen.wert('werbung'), Grafik.renderer.capabilities.maxTextureSize / 2560)) }, tTafel: { value: Stadt.tafel.t }, tBand: { value: Presse.leinwand(t(this.band(), { wrapS: THREE.RepeatWrapping })) } },
       vs: 'attribute vec4 feld, feld2, wand; varying vec4 vFe, vFf, vWa; varying vec2 vM; varying vec3 vNo, vW;', vsHaupt: 'vFe = feld; vFf = feld2; vWa = wand; vM = uv; vNo = normal; vW = transformed;',
       fs: `uniform float uZeit; uniform sampler2D tWerb, tTafel, tBand; varying vec4 vFe, vFf, vWa; varying vec2 vM; varying vec3 vNo, vW;
         void ober() {
@@ -21163,9 +21670,15 @@ const Leuchtwand = {
     const L = [['RAIN UNTIL MORNING, KEEP YOUR TIRES WARM', '#ffb429'], ['KART LEAGUE: FINAL LAP TONIGHT', '#ff4b3a'], ['RIVER TUNNEL OPEN, FISH STILL WET', '#6fd6ff'], ['TOWER GROWS ANOTHER FLOOR', '#ffffff'], ['PIGEONS DENY EVERYTHING', '#8cff9a']]; let p = 20; const lang = L.reduce((s, q) => s + x.measureText(q[0]).width, 0), luecke = Math.max(30, (4096 - lang) / L.length);
     const k = Math.min(1, (4096 - 30 * L.length) / lang); for (const [t, f] of L) { const w = x.measureText(t).width; x.save(); x.translate(p, 34); x.scale(k, 1); x.fillStyle = f; x.fillText(t, 0, 0); x.restore(); p += w * k + (k < 1 ? 30 : luecke); x.fillStyle = '#ff4b3a'; x.beginPath(); x.arc(p - (k < 1 ? 15 : luecke / 2), 32, 7, 0, TAU); x.fill(); } return c;
   },
-  // Das Bild mit allen Werbungen: 3 Spalten, 5 Zeilen, jedes Feld 682 × 512
+  // Das Bild mit allen Werbungen: 3 Spalten, 5 Zeilen, jedes Feld 683 × 512 mal k. Eines nach dem andern wird gemalt und auf die Grafikkarte gelegt
   bild(k = 1) {
-    const c = document.createElement('canvas'); c.width = Math.round(2048 * k); c.height = Math.round(2560 * k); const x = c.getContext('2d'); this.MOTIVE.forEach(([seite, fn], i) => { const B = c.width / 3, H = c.height / 5; x.save(); x.beginPath(); x.rect((i % 3) * B, Math.floor(i / 3) * H, B, H); x.clip(); x.translate((i % 3) * B, Math.floor(i / 3) * H); x.scale(B / (400 * seite), H / 400); x.lineJoin = x.lineCap = 'round'; fn(x, 400 * seite, 400, this.W); x.restore(); }); return c;
+    let t = Grafik.renderer.getContext().createTexture(); const B = Math.round(2048 * k / 12) * 4, H = Math.round(128 * k) * 4, c = document.createElement('canvas'), R = Grafik.renderer, gl = R.getContext(), T = new THREE.Texture(), E = gl.getExtension('EXT_texture_filter_anisotropic');
+    c.width = B; c.height = H; const x = c.getContext('2d'); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(H * 5)) + 1, gl.SRGB8_ALPHA8, B * 3, H * 5);
+    for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (E) gl.texParameterf(gl.TEXTURE_2D, E.TEXTURE_MAX_ANISOTROPY_EXT, Grafik.qualitaet === 'niedrig' ? 1 : Math.min(8, R.capabilities.getMaxAnisotropy())); R.state.unbindTexture();
+    this.MOTIVE.forEach(([seite, fn], i) => { x.save(); x.clearRect(0, 0, B, H); x.scale(B / (400 * seite), H / 400); x.lineJoin = x.lineCap = 'round'; fn(x, 400 * seite, 400, this.W); x.restore(); Tafeln.lege(t, c, (i % 3) * B, (4 - Math.floor(i / 3)) * H); });
+    R.state.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); c.width = c.height = 1; const g = Presse.presse(t, B * 3, H * 5); if (g) t = g;
+    if (this.werb) this.werb(); const p = R.properties.get(T); p.__webglTexture = t; p.__webglInit = true; T.name = 'Leuchtwand'; T.mb = B * H * (g ? 15 : 60) * 1.333 / 1048576; this.werb = () => { gl.deleteTexture(t); R.properties.remove(T); this.werb = null; }; return T;
   },
   // Pinsel: Verlauf, Schrift, Strahlen, Leuchten
   W: {
@@ -22777,8 +23290,8 @@ const Stuecke = {
   // fn(b) baut das Stück um den Nullpunkt. b.ton(n): Alles Folgende nimmt die n-te Farbe des Aufrufs an (0 = eigene Farbe)
   hole(name, fn) {
     let v = this.alle.get(name); if (v) return v;
-    const b = new Bau(); b.tb = []; b.tz = 0; fn(b);
-    v = { p: new Float32Array(b.p), n: new Int8Array(b.n.map((q) => Math.round(q))), u: new Float32Array(b.u), f: new Uint8Array(b.f), l: new Uint8Array(b.l), t: new Uint8Array(b.tb), i: Uint32Array.from(b.i), k: Uint32Array.from(b.k), o: Uint32Array.from(b.o), anz: b.anz };
+    const b = new Bau(true); b.tb = []; b.tz = 0; fn(b);
+    v = { p: new Float32Array(b.p), n: new Int8Array(b.n.map((q) => Math.round(q))), u: new Float32Array(b.u), f: new Uint8Array(b.f), l: new Uint8Array(b.l), t: new Uint8Array(b.tb), i: b.i.slice(), k: b.k.slice(), o: b.o.slice(), anz: b.anz };
     this.alle.set(name, v); return v;
   },
 };
@@ -22848,13 +23361,13 @@ Bau.faecher = (Q) => {
       const los = (A, w) => { if (!wendet) for (let j = 0; j < A.length; j++) I[w + j] = A[j] + e; else for (let j = 0; j < A.length; j += 3) { I[w + j] = A[j] + e; I[w + j + 1] = A[j + 2] + e; I[w + j + 2] = A[j + 1] + e; } return w + A.length; };
       qi = los(v.i, qi); qk = los(v.k, qk); qo = los(v.o, qo); e += n;
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('regung', g.attributes.normal); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('farbe', new THREE.BufferAttribute(F, 4, true)); g.setAttribute('lage', new THREE.BufferAttribute(L, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+    Bau.masse(U, L); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('regung', g.attributes.normal); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('farbe', new THREE.BufferAttribute(F, 4, true)); g.setAttribute('lage', new THREE.BufferAttribute(L, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
   };
   Bau.prototype.netz = function (mat, schatten = true) {
     if (!this.st && !this.g) return netz.call(this, mat, schatten);
-    const Z = this.zahl(), m = new THREE.Mesh(this.geometrie(), mat || Stoffe.bau()); m.castShadow = schatten; m.receiveShadow = true; m.matrixAutoUpdate = false;
-    if (Z.k + Z.o && schatten) { const g = m.geometry; m.onBeforeShadow = (r, o, k, sk) => g.setDrawRange(0, sk === Grafik.sonneFern.shadow.camera ? Z.i : Z.i + Z.k); m.onAfterShadow = () => g.setDrawRange(0, Infinity); }
-    if (this.g && this.g.i.length) { const e = new THREE.Mesh(this.g.geometrie(), Stoffe.gitter()); e.castShadow = false; e.receiveShadow = true; e.matrixAutoUpdate = false; m.add(e); }
+    const Z = this.zahl(), m = new THREE.Mesh(Bau.loslassen(this.geometrie()), mat || Stoffe.bau()); m.castShadow = schatten; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    if (Z.k + Z.o && schatten) { Bau.schatten(m, Z.i, Z.i + Z.k); }
+    if (this.g && this.g.i.length) { const e = new THREE.Mesh(Bau.loslassen(this.g.geometrie()), Stoffe.gitter()); e.castShadow = false; e.receiveShadow = true; e.matrixAutoUpdate = false; m.add(e); }
     return m;
   };
 }
@@ -23304,7 +23817,7 @@ const Laden = {
       } };
       // Hintergrund: Blick in den hellen Laden mit Regalen
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, css(0.95, 0.62, 0.30)); g.addColorStop(0.45, css(0.62, 0.38, 0.18)); g.addColorStop(1, css(0.26, 0.15, 0.08)); c.fillStyle = g; c.fillRect(-6, -6, w + 12, h + 12);
-      if (cafe) { const B = new Bau(); this.gaststube(B, -b0 / 2, b0 / 2, 1.9, 2.96, holz, 2); dazu({ i: B.i, k: B.k, o: B.o, p: B.p, n: B.n, f: B.f, l: B.l }, 0, 0, 0, 1, 1, 1); for (const s of B.st || []) dazu(s.v, s.M[9], s.M[10], s.M[11], s.M[0], s.M[4], s.M[8]); }
+      if (cafe) { const B = new Bau(true); this.gaststube(B, -b0 / 2, b0 / 2, 1.9, 2.96, holz, 2); dazu({ i: B.i, k: B.k, o: B.o, p: B.p, n: B.n, f: B.f, l: B.l }, 0, 0, 0, 1, 1, 1); for (const s of B.st || []) dazu(s.v, s.M[9], s.M[10], s.M[11], s.M[0], s.M[4], s.M[8]); }
       else {
         for (let r = 0; r < 4; r++) { const y = h * (0.20 + r * 0.17); c.fillStyle = css(0.16, 0.09, 0.05); c.fillRect(0, y, w, 2.2); for (let x = 3; x < w - 5;) { const q = 3 + z() * 6, k = h * (0.05 + z() * 0.07); c.fillStyle = css(0.15 + z() * 0.45, 0.10 + z() * 0.28, 0.06 + z() * 0.16); c.fillRect(x, y - k, q, k); x += q + 1.2 + z() * 3; } }
         c.fillStyle = 'rgba(120,66,26,0.35)'; c.fillRect(-6, -6, w + 12, h + 12); dazu(this.auslage(ware), 0, 0.01, -0.36, 1, 1, 1);
@@ -24645,7 +25158,7 @@ const Wasser = {
    nur noch dieses Bild, der Kamera zugewandt und richtig beleuchtet: zwei Dreiecke statt 5000, und alle Pflanzen in einem Zeichenaufruf.
    ══════════════════════════════════════════════════════════════════════════ */
 const Fernbild = {
-  SICHT: 4, L: null, ziel: null, u: { tFernF: { value: null }, tFernN: { value: null } },
+  SICHT: 4, L: null, ziel: null, u: { tFernF: { value: null }, tFernN: { value: null }, tFernA: { value: null } },      // tFernF: Farbe, tFernN: Richtung der Fläche (achtseitig gefaltet, zwei Zahlen), tFernA: Deckkraft und Verdeckung
   neu() { this.L = []; this.F = []; this.netz = null; this.zahl = 0; this.platz = 0; },
   // meldet eine Pflanze an; geo wird nach dem Zeichnen nicht mehr gebraucht, wenn frei = true
   dazu(geo, felder, klein, frei) {
@@ -24667,23 +25180,24 @@ const Fernbild = {
     const blit = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: null }, m: { value: new THREE.Vector3() } },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `layout(location = 0) out vec4 fF; layout(location = 1) out vec4 fN; uniform sampler2D a, b; uniform vec3 m; uniform vec4 feld;
+      fragmentShader: `layout(location = 0) out vec4 fF; layout(location = 1) out vec4 fN; layout(location = 2) out vec4 fA; uniform sampler2D a, b; uniform vec3 m; uniform vec4 feld;
+        vec2 okt(vec3 n) { n /= max(abs(n.x) + abs(n.y) + abs(n.z), 1e-4); return (n.z < 0.0 ? (1.0 - abs(n.yx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0) : n.xy) * 0.5 + 0.5; }
         void main() { ivec2 p = ivec2((gl_FragCoord.xy - feld.xy) * feld.z) ; vec4 c = vec4(0.0), n = vec4(0.0); int S = int(feld.z + 0.5); for (int j = 0; j < S; j++) for (int i = 0; i < S; i++) { vec4 q = texelFetch(a, p + ivec2(i, j), 0), w = texelFetch(b, p + ivec2(i, j), 0); c += vec4(q.rgb * q.a, q.a); n += w * q.a; }
-          fF = c.a > 0.0 ? vec4(c.rgb / c.a, c.a / float(S * S)) : vec4(m, 0.0); fN = c.a > 0.0 ? n / c.a : vec4(0.5, 0.62, 0.95, 0.8); }`,
+          n = c.a > 0.0 ? n / c.a : vec4(0.5, 0.62, 0.95, 0.8); fF = vec4(c.a > 0.0 ? c.rgb / c.a : m, 1.0); fN = vec4(okt(n.xyz * 2.0 - 1.0), 0.0, 1.0); fA = vec4(c.a / float(S * S), n.a, 0.0, 1.0); }`,
     });
     blit.uniforms.feld = { value: new THREE.Vector4() };
     return (this._pinsel = { schnee, mat, blit });
   },
   male(R) {
     const L = this.L; if (!L.length) return;
-    const q = Grafik.qualitaet, cw = { niedrig: 96, mittel: 128, hoch: 192, ultra: 256 }[q], ch = { niedrig: 128, mittel: 176, hoch: 256, ultra: 352 }[q], V = this.SICHT, SP = 16;
+    const q = Grafik.qualitaet, kl = Sparen.wert('fernbild'), acht = (n) => Math.ceil(n / 8) * 8, cw = acht({ niedrig: 96, mittel: 128, hoch: 192, ultra: 256 }[q] * kl), ch = acht({ niedrig: 128, mittel: 176, hoch: 256, ultra: 352 }[q] * kl), V = this.SICHT, SP = 16;
     // Felder verteilen: grosse Bilder in Zeilen zu 16, kleine in halber Grösse darunter
     let n = 0, k = 0; const gross = L.filter((e) => !e.klein).length * V, zeilen = Math.ceil(gross / SP), kz = Math.ceil((L.filter((e) => e.klein).length * V) / (SP * 2)), B = cw * SP, H = Math.max(ch, zeilen * ch + kz * (ch / 2));
     for (const e of L) { if (e.klein) { e.x = (k % (SP * 2)) * cw / 2; e.y = zeilen * ch + Math.floor(k / (SP * 2)) * ch / 2; e.b = cw / 2; e.t = ch / 2; k += V; } else { e.x = (n % SP) * cw; e.y = Math.floor(n / SP) * ch; e.b = cw; e.t = ch; n += V; } }
-    if (this.ziel) this.ziel.dispose();
-    const Z = (this.ziel = new THREE.WebGLMultipleRenderTargets(B, H, 2, { depthBuffer: false })), tmp = new THREE.WebGLMultipleRenderTargets(cw * 2, ch * 2, 2, { depthBuffer: true });
+    this.weg();
+    const Z = (this.ziel = new THREE.WebGLMultipleRenderTargets(B, H, 3, { depthBuffer: false })), tmp = new THREE.WebGLMultipleRenderTargets(cw * 2, ch * 2, 2, { depthBuffer: true });
     for (const t of Z.texture) { t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 2; }
-    for (const t of tmp.texture) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; }
+    Z.texture[1].format = Z.texture[2].format = THREE.RGFormat; for (const t of tmp.texture) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; }
     const { mat, blit } = this.pinsel(); mat.uniforms.tLaub.value = Laub.bild(); blit.uniforms.a.value = tmp.texture[0]; blit.uniforms.b.value = tmp.texture[1];
     const sz = new THREE.Scene(), netz = new THREE.Mesh(L[0].geo, mat), kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), voll = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), blit), sb = new THREE.Scene();
     netz.frustumCulled = voll.frustumCulled = false; sz.add(netz); sb.add(voll);
@@ -24702,8 +25216,12 @@ const Fernbild = {
       if (e.frei) e.geo.dispose(); e.geo = null; e.bild = [e.x / B, e.y / H, e.b / B, e.t / H];
     });
     R.setRenderTarget(alt); R.autoClear = auto; R.setClearColor(cc, ca); R.shadowMap.autoUpdate = sch; tmp.dispose(); voll.geometry.dispose();
-    this.u.tFernF.value = Z.texture[0]; this.u.tFernN.value = Z.texture[1]; this.groesse = [B, H];
+    // auf der Grafikkarte pressen: drei statt acht Bytes pro Bildpunkt. Die Bilder hängen noch am Ziel, erst mit ihm verschwinden die alten
+    const T = Z.texture.map((t, i) => { const g = Presse.presse(R.properties.get(t).__webglTexture, B, H, { srgb: false, zwei: i > 0 }); return g ? Presse.huelle(g) : t; });
+    this.bilder = T.filter((t) => !t.isRenderTargetTexture); if (this.bilder.length === 3) { Z.dispose(); this.ziel = null; }
+    this.u.tFernF.value = T[0]; this.u.tFernN.value = T[1]; this.u.tFernA.value = T[2]; this.groesse = [B, H];
   },
+  weg() { for (const t of this.bilder || []) t.dispose(); this.bilder = null; if (this.ziel) { this.ziel.dispose(); this.ziel = null; } },
   // Netz für n Bilder; Attribute bild (Feld im Bild) und mass (halbe Breite, Fuss, Höhe) je Stück
   neuesNetz(n, schatten) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -24720,20 +25238,21 @@ const Fernbild = {
   stoff() {
     const einfach = Grafik.qualitaet === 'niedrig';
     return Stoffe.mache('fernbild', { matt: 0.15, arten: 'F',
-      eigen: { side: THREE.DoubleSide, alphaToCoverage: !einfach }, defines: Object.assign({ DURCHSCHEIN: 1 }, einfach ? {} : { RAND_WEICH: 1 }), uniforms: { tFernF: this.u.tFernF, tFernN: this.u.tFernN, uWind: Licht.u.uWind, uZeit: Licht.u.uZeit },
+      eigen: { side: THREE.DoubleSide, alphaToCoverage: !einfach }, defines: Object.assign({ DURCHSCHEIN: 1 }, einfach ? {} : { RAND_WEICH: 1 }), uniforms: { tFernF: this.u.tFernF, tFernN: this.u.tFernN, tFernA: this.u.tFernA, uWind: Licht.u.uWind, uZeit: Licht.u.uZeit },
       vs: `varying vec3 vTo, vRe, vVo, vW; uniform vec3 uWind; uniform float uZeit; ${this.VS}`,
       vsHaupt: `vec2 zu = cameraPosition.xz - instanceMatrix[3].xz; zu /= max(length(zu), 0.01); float sp; vec3 Re; fernbild(zu, Re, sp, transformed); vTo = instanceColor; vRe = Re * sp; vVo = vec3(zu.x, 0.0, zu.y); vW = transformed;`,
       fern: true,
-      fs: `uniform sampler2D tFernF, tFernN; varying vec2 vU; varying vec3 vTo, vRe, vVo, vW; float durch = 0.0;
+      fs: `uniform sampler2D tFernF, tFernN, tFernA; varying vec2 vU; varying vec3 vTo, vRe, vVo, vW; float durch = 0.0;
         void ober() {
-          vec4 t = texture2D(tFernF, vU), n = texture2D(tFernN, vU); vec2 q = vU * vec2(textureSize(tFernF, 0)); float l = 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))) + 1e-6), a = t.a * (1.0 + 0.26 * max(l, 0.0));
+          vec4 t = vec4(texture2D(tFernF, vU).rgb, 1.0); vec2 da = texture2D(tFernA, vU).rg, q = vU * vec2(textureSize(tFernF, 0)); float l = 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))) + 1e-6), a = da.x * (1.0 + 0.26 * max(l, 0.0));
           #ifdef RAND_WEICH
           oDeck = clamp((a - 0.42) / max(fwidth(a), 0.10) + 0.5, 0.0, 1.0);
           #else
           oDeck = step(0.42, a);
           #endif
           if (oDeck < 0.04) discard;
-          vec3 m = n.xyz * 2.0 - 1.0; oN = oN0 = normalize(vRe * m.x + vec3(0.0, m.y, 0.0) + vVo * m.z); oAO = n.a; oFarbe = pow(t.rgb, vec3(2.2)) * vTo * (0.45 + 0.6 * n.a); oRau = 0.75; durch = n.a * n.a * 0.8;
+          vec3 m = vec3(texture2D(tFernN, vU).rg * 2.0 - 1.0, 0.0); m.z = 1.0 - abs(m.x) - abs(m.y); { float f = max(-m.z, 0.0); m.xy += vec2(m.x < 0.0 ? f : -f, m.y < 0.0 ? f : -f); m = normalize(m); }
+          oN = oN0 = normalize(vRe * m.x + vec3(0.0, m.y, 0.0) + vVo * m.z); oAO = da.y; oFarbe = pow(t.rgb, vec3(2.2)) * vTo * (0.45 + 0.6 * da.y); oRau = 0.75; durch = da.y * da.y * 0.8;
         }`,
     });
   },
@@ -24741,10 +25260,10 @@ const Fernbild = {
     if (Stoffe.S.fernTiefe) return Stoffe.S.fernTiefe;
     const m = (Stoffe.S.fernTiefe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })), VS = this.VS, u = this.u;
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.tFernF = u.tFernF;
+      sh.uniforms.tFernA = u.tFernA;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uWind; uniform float uZeit; ${VS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 zu = normalize(uSonneR.xz + 1e-5); float sp; vec3 Re; fernbild(zu, Re, sp, transformed);').replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(transformed, 1.0); gl_Position = projectionMatrix * mvPosition;');
       if (!/uniform vec3 uSonneR/.test(sh.vertexShader)) sh.vertexShader = 'uniform vec3 uSonneR;\n' + sh.vertexShader;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tFernF; varying vec2 vU;').replace('#include <map_fragment>', 'if (texture2D(tFernF, vU).a < 0.4) discard;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tFernA; varying vec2 vU;').replace('#include <map_fragment>', 'if (texture2D(tFernA, vU).r < 0.4) discard;');
     };
     m.customProgramCacheKey = () => 'fernTiefe'; return m;
   },
@@ -24766,7 +25285,7 @@ const Fernbild = {
     const N = this.netz; if (!N) return; const z = this.zahl; N.count = z; N.visible = z > 0; if (!z) return;
     for (const [a, n] of [[N.instanceMatrix, 16], [N.instanceColor, 3], [N.geometry.attributes.bild, 4], [N.geometry.attributes.mass, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, z * n); a.needsUpdate = true; }
   },
-  leere() { if (this.ziel) { this.ziel.dispose(); this.ziel = null; } this.L = []; this.netz = null; },
+  leere() { this.weg(); this.L = []; this.netz = null; },
 };
 /* ══════════════════════════════════════════════════════════════════════════
    TEIL 8x: Bauten und Maschinen (Fassung 1.8)
@@ -25014,28 +25533,51 @@ const Bauwerk = {
    · Bauwerk.startbogen, .tribuene, .silo: Bauten am Startplatz und im Werkhof.
    ══════════════════════════════════════════════════════════════════════════ */
 const Tafeln = {
-  u: { value: null }, FOTO: 254,
-  // hoch: Höhe des Bildes im Verhältnis zur Breite (Städte haben mehr Läden und Schilder)
+  u: { value: null }, FOTO: 254, MASS: 64,
+  // hoch: Höhe des Bildes im Verhältnis zur Breite (Städte haben mehr Läden und Schilder). Wie fein es wird, sagt der Sparplan (Teil 8c): «Ultra» 4096 Punkte breit
+  // auf einem feinen Computerbildschirm, 3072 auf einem Handy. Dort ist ein Schild nie grösser zu sehen.
+  // Fassung 1.14: Das Bild entsteht Feld für Feld gleich auf der Grafikkarte. Vorher lag es zuerst als Ganzes im Arbeitsspeicher (128 MB in New York).
   neu(hoch = 1) {
     this.fehlt = [];                                                         // Bilder, die keinen Platz mehr fanden (für die Prüfwerkzeuge)
-    const q = Grafik.qualitaet, B = q === 'ultra' ? 4096 : q === 'niedrig' ? 1024 : 2048; this.B = B; this.m = B / 2048; this.HOCH = 2048 * hoch;
-    if (!this.c) this.c = document.createElement('canvas');
-    this.c.width = B; this.c.height = B * hoch; this.x = this.c.getContext('2d'); this.x.fillStyle = '#8a8a88'; this.x.fillRect(0, 0, B, B * hoch);
-    this.zeile = []; this.orte = new Map(); this.unten = 0;
-    if (!this.u.value) { this.u.value = new THREE.CanvasTexture(this.c); this.u.value.colorSpace = THREE.SRGBColorSpace; }
-    this.u.value.dispose(); this.u.value.anisotropy = q === 'niedrig' ? 2 : 8; this.u.value.generateMipmaps = true; this.u.value.minFilter = THREE.LinearMipmapLinearFilter;
-    this.neuBild = true;
+    const q = Grafik.qualitaet, max = Grafik.renderer.capabilities.maxTextureSize, m = (this.m = Math.min(Sparen.wert('tafeln'), max / 2048 / Math.max(1, hoch))), B = (this.B = Math.round(2048 * m)), H = (this.HOCH = Math.ceil(B * hoch / 4 - 0.01) * 4);
+    this.zeile = []; this.orte = new Map(); this.unten = 0; this.neuBild = true; this.zu = false;
+    if (!this.c) { this.c = document.createElement('canvas'); this.x = this.c.getContext('2d'); }
+    const R = Grafik.renderer, gl = R.getContext(), E = gl.getExtension('EXT_texture_filter_anisotropic'), t = gl.createTexture(), T = new THREE.Texture(), alt = R.getRenderTarget();
+    this.weg(); this.roh = t; this.u.value = T; T.name = 'Tafeln'; T.mb = B * H * 4 * 1.333 / 1048576;
+    R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(B, H))) + 1, gl.SRGB8_ALPHA8, B, H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (E) gl.texParameterf(gl.TEXTURE_2D, E.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(q === 'niedrig' ? 2 : 8, R.capabilities.getMaxAnisotropy()));
+    const p = R.properties.get(T); p.__webglTexture = t; p.__webglInit = true;
+    // Grund: dasselbe Grau wie bis Fassung 1.13, es mischt sich in den kleinen Fassungen des Bildes zwischen die Felder
+    const f = gl.createFramebuffer(), l = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4; R.state.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    R.state.setScissorTest(false); R.state.buffers.color.setMask(true); gl.clearBufferfv(gl.COLOR, 0, [l(0x8a), l(0x8a), l(0x88), 1]); R.state.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); R.state.unbindTexture(); R.setRenderTarget(alt);
   },
+  weg() { const T = this.u.value; if (T) { Grafik.renderer.getContext().deleteTexture(this.roh); Grafik.renderer.properties.remove(T); this.u.value = this.roh = null; } },
   // Feld von w × h Punkten (bezogen auf ein Bild von 2048 Punkten Breite); male(x, w, h) zeichnet hinein. Gibt { u0, v0, u1, v1, w, h } zurück.
   bild(name, w, h, male) {
     let o = this.orte.get(name); if (o) return o;
-    const R = 6, W = w + 2 * R, H = h + 2 * R; let z = null; for (const q of this.zeile) if (q.w >= W && q.h >= H && (!z || q.h < z.h || (q.h === z.h && q.w < z.w))) z = q;      // niedrigster freier Rest, der reicht
-    if (!z) { if (this.unten + H > this.HOCH) { this.fehlt.push(name); return { u0: 0, v0: 0, u1: 0.001, v1: 0.001, w, h }; } z = { x: 0, y: this.unten, w: 2048, h: H }; this.unten += H; this.zeile.push(z); }
-    const X = z.x + R, Y = z.y + R, m = this.m, c = this.x; if (z.h - H >= 24) { this.zeile.push({ x: z.x, y: z.y + H, w: z.w, h: z.h - H }); z.h = H; } z.x += W; z.w -= W;                        // rechts daneben und darunter bleibt je ein Rest
-    c.save(); c.setTransform(m, 0, 0, m, X * m, Y * m); c.beginPath(); c.rect(-R, -R, w + 2 * R, h + 2 * R); c.clip(); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.lineJoin = 'round'; male(c, w, h); c.restore();
-    o = { u0: X / 2048, u1: (X + w) / 2048, v0: 1 - (Y + h) / this.HOCH, v1: 1 - Y / this.HOCH, w, h }; this.orte.set(name, o); this.neuBild = true; return o;
+    // Gepackt wird immer in denselben Punkten (2048 breit), egal wie fein das Bild ist: So haben auf jeder Stufe gleich viele Felder Platz
+    const m = this.m, R = 6, W = w + 2 * R, H = h + 2 * R, HO = this.HOCH / m; let z = null; for (const q of this.zeile) if (q.w >= W && q.h >= H && (!z || q.h < z.h || (q.h === z.h && q.w < z.w))) z = q;      // niedrigster freier Rest, der reicht
+    if (!z) { if (this.unten + H > HO + 0.5) { this.fehlt.push(name); return { u0: 0, v0: 0, u1: 0.001, v1: 0.001, w, h }; } z = { x: 0, y: this.unten, w: 2048, h: H }; this.unten += H; this.zeile.push(z); }
+    const X = z.x, Y = z.y, k = this.c, c = this.x; if (z.h - H >= 24) { this.zeile.push({ x: z.x, y: z.y + H, w: z.w, h: z.h - H }); z.h = H; } z.x += W; z.w -= W;                        // rechts daneben und darunter bleibt je ein Rest
+    const x0 = Math.floor(X * m), y0 = Math.floor(Y * m); k.width = Math.min(this.B, Math.floor((X + W) * m)) - x0; k.height = Math.min(this.HOCH, Math.floor((Y + H) * m)) - y0; c.fillStyle = '#8a8a88'; c.fillRect(0, 0, k.width, k.height);
+    c.save(); c.setTransform(m, 0, 0, m, (X + R) * m - x0, (Y + R) * m - y0); c.beginPath(); c.rect(-R, -R, W, H); c.clip(); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.lineJoin = 'round'; male(c, w, h); c.restore();
+    this.lege(this.roh, k, x0, this.HOCH - y0 - k.height);
+    o = { u0: (X + R) / 2048, u1: (X + R + w) / 2048, v0: 1 - (Y + R + h) / HO, v1: 1 - (Y + R) / HO, w, h }; this.orte.set(name, o); this.neuBild = true; return o;
   },
-  fertig() { if (this.neuBild) { this.u.value.needsUpdate = true; this.neuBild = false; } },
+  // Leinwand auf eine Stelle eines Bildes der Grafikkarte legen (von unten links gezählt)
+  lege(t, k, x, y) {
+    const R = Grafik.renderer, gl = R.getContext(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, k); R.state.unbindTexture();
+  },
+  // schluss: Es kommt kein Feld mehr dazu
+  fertig(schluss) {
+    if (!this.roh) return; const R = Grafik.renderer, gl = R.getContext();
+    if (this.neuBild) { this.neuBild = false; this.c.width = this.c.height = 1; R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D, this.roh); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); }
+    // Fassung 1.15: ein Viertel des Speichers, die Schrift bleibt scharf (Teil 8c2)
+    if (!schluss || this.zu) return; this.zu = true; const g = Presse.presse(this.roh, this.B, this.HOCH), T = this.u.value; if (g) { this.roh = R.properties.get(T).__webglTexture = g; T.mb /= 4; }
+  },
   SCHRIFT: '"Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", Arial, sans-serif',
   // Text auf Breite bringen
   text(c, t, x, y, gr, breit, farbe, fett = 800, art = 'left') { c.font = fett + ' ' + gr + 'px ' + this.SCHRIFT; c.textAlign = art; c.fillStyle = farbe; const l = c.measureText(t).width; if (breit && l > breit) { c.save(); c.translate(x, y); c.scale(breit / l, 1); c.fillText(t, 0, 0); c.restore(); } else c.fillText(t, x, y); },
@@ -25897,7 +26439,7 @@ const WagenBild = {
     // zwei Reifenschriften in einem Feld: oben für die Strasse, unten für den Rennwagen
     this.neu('zweireifen', 1800, 156, (c, w, h) => { c.clearRect(-3, -3, w + 6, h + 6); [['KURVENGRIP SPORT', 300], ['305/30 R 20  Y', 820], ['KURVENGRIP SPORT', 1290], ['2.4 BAR', 1660]].forEach(([t, x], i) => T(t, x, 54, i % 2 ? 40 : 54, 0, '#d9d6cc', 900)); [['GRIP PRO', 220], ['SLICK · WEICH', 670], ['GRIP PRO', 1130], ['SLICK · WEICH', 1560]].forEach(([t, x]) => T(t, x, 140, 60, 0, '#f0c81c', 900)); });
     { const F = this.feld.zweireifen, h = 1 / this.N; this.feld.sportreifen = Object.assign({}, F, { v0: F.v1 - 72 * h }); this.feld.slick = Object.assign({}, F, { v1: F.v0 + 72 * h }); }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.u.value = t;
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.u.value = Presse.leinwand(t, true);
   },
 };
 
@@ -26293,7 +26835,7 @@ Object.assign(Wagen, {
   form(typ, stufe) {
     const k = typ + '|' + stufe; if (this.formen[k]) return this.formen[k];
     WagenBild.baue(); const D = this.neu[typ], W = { stufe, D, blech: new Blechwerk(stufe), teile: new WagenBau(stufe), glas: new Blechwerk(stufe), n: (x) => Math.max(1, Math.round(x * [0.15, 0.30, 0.48, 0.76][stufe])) }; D.baue(W);
-    const F = { lack: W.blech.geometrie(), teile: W.teile.geometrie(), glas: W.glas.anz ? W.glas.geometrie() : null, D }; const kugel = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2.6); F.teile.boundingSphere = kugel; F.lack.computeBoundingSphere(); if (F.glas) F.glas.computeBoundingSphere();
+    const F = { lack: W.blech.geometrie(), teile: W.teile.geometrie(), glas: W.glas.anz ? W.glas.geometrie() : null, D }; W.teile.raeume(); W.teile.t = null; const kugel = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2.6); F.teile.boundingSphere = kugel; F.lack.computeBoundingSphere(); if (F.glas) F.glas.computeBoundingSphere();
     F.dreiecke = Math.round((F.lack.index.count + F.teile.index.count + (F.glas ? F.glas.index.count : 0)) / 3); return (this.formen[k] = F);
   },
   // Schattenkörper: grobe Bleche und Teile als ein Netz ohne bewegliche Teile (Räder stehen an ihrem Platz)
@@ -29163,7 +29705,7 @@ const Spiel = {
     const l = (this.sanft = { S, q: Grafik.qualitaet, begonnen: false });
     return (l.fertig = (async () => {
       if (warte) { await new Promise((r) => setTimeout(r, warte)); if (this.sanft !== l) return; }
-      l.begonnen = true;
+      l.begonnen = true; Merker.setze('menue', S.id);
       for (const anteil of Grafik.weltSchritte(S)) { if (this.laedt) Ladeanzeige.zeige(anteil); await this.luft(this.laedt ? 50 : 20); if (this.sanft !== l) return; }
       this.sanft = null; if (!this.laedt || App.messung) this.starteDemo(S.id);
     })());
@@ -29173,7 +29715,8 @@ const Spiel = {
     this.sanftWeg();
     const ids = Object.keys(STRECKEN), id = streckenId && STRECKEN[streckenId] ? streckenId : ids[Math.floor(Math.random() * ids.length)];
     const S = holeStrecke(id);
-    if (!this.weltSteht(S)) Grafik.baueWelt(S);
+    if (!this.weltSteht(S)) { Merker.setze('menue', S.id); Grafik.baueWelt(S); }
+    if (!Leistung.test) Merker.nachher(8000);      // steht das Bild hinter dem Menü einige Sekunden, ist das Laden überstanden
     const fahrer = [];
     for (let i = 0; i < 6; i++) fahrer.push({ name: BOT_NAMEN[i], typ: 'bot', stufe: 'mittel', fahrzeug: FAHRZEUGE[i % FAHRZEUGE.length].id, farbe: i });
     this.R = new Rennen(S, fahrer, { runden: 99, meldungen: false });
@@ -29199,7 +29742,9 @@ const Spiel = {
     this.laedt = true;
     try {
       Ladeanzeige.strecke = konfig.strecke; Ladeanzeige.zeige(0); Kartenbild.hole(konfig.strecke);
+      Merker.setze(Leistung.test ? 'test' : 'laden', konfig.strecke);            // ab hier merkt der nächste Start, wenn das Spiel abgestürzt ist (Teil 8c)
       await naechstes();
+      clearInterval(Menue.schauTakt); Schauraum.schliesse();                      // die Werkstatt hat ein eigenes Zeichenfeld mit eigenen Bildern: Ihr Speicher wird jetzt für die Strecke gebraucht
       if (App.messung) await App.messung;                                        // erster Besuch: Die Grafik-Stufe wird gerade noch gemessen
       if (this.sanft && this.sanft.S === S && this.sanft.q === Grafik.qualitaet) await this.sanft.fertig;      // Der Hintergrund des Menüs baut gerade diese Welt
       this.sanftWeg();
@@ -29215,6 +29760,7 @@ const Spiel = {
       if (typeof Sicht !== 'undefined') await Sicht.warte(3000);                 // Sichtliste der Städte (Teil 8s3): in der Regel längst da
     } finally {
       this.laedt = false; Ladeanzeige.weg();
+      if (this.R && !this.demo) Merker.setze(Leistung.test ? 'test' : 'rennen', konfig.strecke); else Merker.weg();
       App.letzte = performance.now(); Leistung.versteckt = true;       // die Ladezeit zählt nicht als langsames Bild
     }
   },
@@ -29367,6 +29913,7 @@ const Spiel = {
   },
 
   endeRennen() {
+    Merker.weg();                                  // überstanden
     Ton.motorAus(); Kulisse.stopp(); Ton.musikArt('menue');
     $('pauseknopf').classList.add('versteckt'); $('hud').classList.add('versteckt');
     Menue.ergebnis(this.R, this.konfig);
@@ -29884,7 +30431,7 @@ const Menue = {
     const D = Speicher.daten;
     this.zeige('einstellungen', '<div class="seite">' + this.kopf('Einstellungen') + '<div class="s-teile gleich"><section class="s-regler"><h3>Bild</h3>' +
       this.wahlZeile('Grafik', 'grafik', Object.keys(GRAFIK_NAMEN).map((q) => ({ wert: q, text: GRAFIK_NAMEN[q] })), D.grafik, (v) => { D.grafik = v; D.grafikGemessen = true; Grafik.setzeQualitaet(v); Spiel.demoSanft(D.strecke); }) +
-      '<p class="hinweis">Beim ersten Start wählt das Spiel die Stufe nach einer kurzen Messung selbst. Ruckelt es, nimm eine tiefere. «Ultra» braucht eine starke Grafikkarte.</p>' +
+      '<p class="hinweis">Beim ersten Start wählt das Spiel die Stufe nach einer kurzen Messung selbst. Ruckelt es, nimm eine tiefere. «Ultra» braucht eine starke Grafikkarte.</p>' + (D.sparstufe > Sparen.nachGeraet() ? '<p class="hinweis">Nach einem Absturz spart das Spiel Grafikspeicher (Sparstufe ' + Sparen.stufe() + ' von ' + Sparen.hoechste() + '). <button class="knopf klein zweit" data-a="sparen">Wieder wie am Anfang</button></p>' : '') +
       this.wahlZeile('Bildschärfe', 'schaerfe', [{ wert: 'auto', text: 'Automatisch' }, { wert: '75', text: '75 %' }, { wert: '100', text: '100 %' }, { wert: '125', text: '125 %' }, { wert: '150', text: '150 %' }], D.schaerfe || 'auto', (v) => { D.schaerfe = v; Grafik.setzeSkala(Grafik.schaerfeStart()); }) +
       '<p class="hinweis">«Automatisch» wird so scharf, wie es dein Gerät flüssig schafft, und rechnet kurz gröber, bevor es ruckelt. Mehr als 100 % glättet feine Kanten, braucht aber viel Leistung (ab «Mittel»).</p>' +
       this.wahlZeile('Bildrate-Grenze', 'bildgrenze', [{ wert: 'auto', text: 'Automatisch' }, { wert: 30, text: '30' }, { wert: 60, text: '60' }, { wert: 0, text: 'Ohne Grenze' }], D.bildGrenze == null ? 'auto' : D.bildGrenze, (v) => { D.bildGrenze = v; Takt.teiler = 1; }) +
@@ -29899,6 +30446,7 @@ const Menue = {
       '<h3>Daten</h3><p class="hinweis">Einstellungen und Zeiten bleiben in diesem Browser gespeichert. Fassung ' + CONFIG.version + '</p><div class="zeile links"><button class="knopf klein zweit" data-a="loeschen">' + symbol('kreuz') + 'Bestenliste löschen</button></div></section></div></div>', {
         zurueck: () => { this.nameLesen(); Speicher.sichern(); this.haupt(); }, loeschen: () => Bestenliste.loeschenDialog(),
         leistung: () => { this.nameLesen(); Speicher.sichern(); Leistung.starteTest(); }, letzter: () => Leistung.zeigeErgebnis(D.leistungstest),
+        sparen: () => { delete D.sparstufe; Speicher.sichern(); Grafik.weltQ = ''; Spiel.demoSanft(D.strecke); this.einstellungen(); },
       }, 'breitseite');
     $('f-laut').oninput = (ev) => { D.lautstaerke = ev.target.value / 100; App.tonSetzen(); };
     $('f-musik').oninput = (ev) => { D.musik = ev.target.value / 100; App.tonSetzen(); };
@@ -30048,6 +30596,7 @@ const App = {
 
   zumMenue() {
     if (typeof Online !== 'undefined') Online.verlassen();
+    Merker.weg();
     Spiel.starteDemo(Speicher.daten.strecke); Menue.haupt();       // Hintergrund: die zuletzt gewählte Strecke, dann ist sie beim Start schon gebaut
   },
 
@@ -30065,7 +30614,7 @@ const App = {
   },
 
   start() {
-    Speicher.laden();
+    Speicher.laden(); Merker.init();
     Menue.el = $('schicht');
     const sim = this.parameter.get('sim');
     if (sim != null) { SimSeite.start(Math.max(1, parseInt(sim, 10) || 200)); return; }
@@ -30114,7 +30663,7 @@ const App = {
         '<li>Hilft das nicht: In den Einstellungen des Browsers unter «System» die Grafikbeschleunigung einschalten (Chrome und Edge: «Grafikbeschleunigung verwenden, wenn verfügbar») und nochmals neu starten.</li>' +
         '<li>Geht es immer noch nicht: den Computer neu starten.</li>' +
         '<li>Zum Prüfen <b>get.webgl.org</b> öffnen: Dreht sich dort ein Würfel, geht die 3D-Grafik wieder.</li></ol>' +
-        '<p class="hinweis" style="margin:0">Danach startet das Spiel vorsichtshalber eine Grafik-Stufe tiefer. Technisch: ' + (grund || 'kein WebGL') + (aus ? ' (Grafikbeschleunigung im Browser aus)' : '') + '</p>');
+        '<p class="hinweis" style="margin:0">Danach startet das Spiel vorsichtshalber mit weniger Grafikspeicher. Technisch: ' + (grund || 'kein WebGL') + (aus ? ' (Grafikbeschleunigung im Browser aus)' : '') + '</p>');
     } else {
       const vorher = Grafik.qualitaet;
       D.grafik = 'niedrig'; D.grafikGemessen = true; Speicher.sichern();
@@ -30123,26 +30672,39 @@ const App = {
     }
   },
 
-  // Die Grafikkarte hat mitten im Spiel ausgesetzt (die 3D-Grafik ist weg): eine Stufe tiefer und neu laden, damit es nicht wieder passiert
+  // Die Grafikkarte hat mitten im Spiel ausgesetzt (die 3D-Grafik ist weg): Das Spiel lädt sich von selbst neu und baut sie in der nächsten Sparstufe wieder auf (Teil 8c).
+  // Passiert es zweimal in kurzer Zeit, wartet es auf einen Klick, damit es nicht im Kreis lädt. Lag das Spiel im Hintergrund, war es nicht zu wenig Speicher: Dann bleibt die Sparstufe
   grafikAusgefallen() {
     if (this._ausgefallen) return;
     this._ausgefallen = true;
-    const D = Speicher.daten, tiefer = this.tiefereStufe(Grafik.qualitaet || D.grafik);
-    D.grafik = tiefer; D.grafikGemessen = true; Speicher.sichern();
+    const D = Speicher.daten, rennen = !!Spiel.R && !Spiel.demo && !Spiel.ergebnisGezeigt, test = !!Leistung.test, hinten = document.hidden, c = { strecke: Grafik.strecke ? Grafik.strecke.id : D.strecke, grafik: Grafik.qualitaet || D.grafik, spar: Sparen.stufe(), wo: test ? 'test' : rennen ? 'rennen' : 'menue', art: 'karte' };
+    let satz = hinten ? 'Während das Spiel im Hintergrund war, hat das Gerät die 3D-Grafik beendet.' : Sparen.hoeher(c, 'Die Grafikkarte hat ausgesetzt.'); if (rennen && !test) satz += ' Dein Rennen ging dabei leider verloren.';
+    Merker.weg(); clearInterval(Merker.takt); Merker.setze = () => {};
     try { if (Ton.master) Ton.master.gain.value = 0; } catch (x) { /* egal */ }          // Motoren verstummen, bis neu geladen ist
-    Menue.fehler('Die Grafikkarte hat ausgesetzt, die 3D-Grafik ist weg. Das Spiel stellt die Grafik-Stufe auf «' + GRAFIK_NAMEN[tiefer] + '» und lädt neu. In den Einstellungen kannst du sie später wieder ändern.', '', 'Neu laden');
+    let zuletzt = 0; try { zuletzt = +sessionStorage.getItem('baustellenrennen-neu-um') || 0; } catch (x) { /* egal */ }
+    if (Date.now() - zuletzt < 60000) { Menue.fehler(satz, '', 'Neu laden'); return; }
+    try { sessionStorage.setItem('baustellenrennen-neu', JSON.stringify({ satz, test })); sessionStorage.setItem('baustellenrennen-neu-um', String(Date.now())); } catch (x) { Menue.fehler(satz, '', 'Neu laden'); return; }
+    const neu = () => location.reload(); if (!hinten) neu(); else document.addEventListener('visibilitychange', () => { if (!document.hidden) neu(); });
+  },
+
+  // Beim Start: Ist das Spiel beim letzten Mal abgestürzt oder hat die Grafikkarte ausgesetzt? Liefert { satz, test } oder null
+  nachAbsturz() {
+    const D = Speicher.daten, m = Merker.pruefe(), gesperrt = D.grafikGesperrt; delete D.grafikGesperrt; let neu = null;
+    try { neu = JSON.parse(sessionStorage.getItem('baustellenrennen-neu') || 'null'); sessionStorage.removeItem('baustellenrennen-neu'); } catch (x) { /* egal */ }
+    if (neu && neu.satz) return neu;
+    if (m) return { satz: Sparen.hoeher(m, m.wo === 'test' ? 'Der Leistungstest ist auf «' + GRAFIK_NAMEN[m.grafik] + '» abgestürzt.' : 'Beim letzten Mal ist das Spiel abgestürzt, wahrscheinlich war der Speicher voll.'), test: m.wo === 'test' };
+    if (gesperrt) return { satz: Sparen.hoeher({ grafik: D.grafik, spar: Sparen.stufe(), wo: 'start', art: 'gesperrt' }, 'Beim letzten Mal ist die 3D-Grafik ausgefallen.'), test: false };
+    return null;
   },
 
   bereit() {
     const D = Speicher.daten, fest = this.parameter.get('grafik');      // ?grafik=hoch legt die Stufe für diesen Besuch fest (für Tests)
-    const messen = !(fest && GRAFIK_NAMEN[fest]) && !D.grafikGemessen;   // erster Start: Stufe selbst wählen
     if (!GRAFIK_NAMEN[D.grafik]) D.grafik = 'mittel';
-    // Beim letzten Besuch gab es keine 3D-Grafik (oft nach einem Aussetzer der Grafikkarte): vorsichtshalber eine Stufe tiefer
-    let gesenkt = false;
-    if (D.grafikGesperrt && !fest) { delete D.grafikGesperrt; if (D.grafik !== 'niedrig' && D.grafikGemessen) { D.grafik = this.tiefereStufe(D.grafik); gesenkt = true; } Speicher.sichern(); }
+    const vorher = this.nachAbsturz();                // abgestürzt? Dann geht es mit weniger Speicher weiter (Teil 8c)
+    const messen = !(fest && GRAFIK_NAMEN[fest]) && !D.grafikGemessen;   // erster Start: Stufe selbst wählen
     try { Grafik.qualitaet = fest && GRAFIK_NAMEN[fest] ? fest : messen ? 'hoch' : D.grafik; Grafik.init($('bild')); }
     catch (e) { this.grafikFehler(e); return; }
-    if (gesenkt) setTimeout(() => this.toast('Beim letzten Mal ist die 3D-Grafik ausgefallen. Darum läuft das Spiel jetzt mit «' + GRAFIK_NAMEN[D.grafik] + '». In den Einstellungen kannst du die Stufe wieder ändern.', 6000), 1500);
+    if (vorher) setTimeout(() => { if (vorher.test && D.leistungstest && Menue.offen === 'haupt') Leistung.zeigeErgebnis(D.leistungstest); this.toast(vorher.satz, 9000); }, 1200);
     this.tonSetzen(); Ton.musikGewollt = true;
     Konto.start();                                    // «Mit Google anmelden» (Teil 14): Anmeldung von früher wiederherstellen
     const raum = this.parameter.get('raum');
@@ -30166,6 +30728,7 @@ const App = {
   },
 
   bild(t) {
+    if (this._ausgefallen || (Grafik.renderer && Grafik.renderer.getContext().isContextLost())) return;      // die Grafikkarte hat ausgesetzt, gleich lädt die Seite neu
     requestAnimationFrame((x) => this.bild(x));
     if (!Takt.zeichnen(t)) return;                       // Bildrate-Grenze: dieses Bild auslassen
     if (Menue.offen === 'garage') { this.letzte = t; return; }      // die Garage deckt alles zu: Die Welt dahinter steht still und braucht keine Leistung
@@ -31020,20 +31583,23 @@ const Leistung = {
   // ── Leistungstest ─────────────────────────────────────────────────────────
   starteTest() {
     if (this.test || !Grafik.renderer) return;
-    this.test = { stufen: Object.keys(GRAFIK_NAMEN), i: -1, alt: Grafik.qualitaet, erg: [], phase: 'warm', t: 0, dts: [], rechen: [] };
-    Menue.schliesse();
+    this.test = { stufen: Object.keys(GRAFIK_NAMEN), i: -1, alt: Grafik.qualitaet, erg: [], vorher: Speicher.daten.leistungstest, phase: 'warm', t: 0, dts: [], rechen: [] };
+    this.modellHolen(); Menue.schliesse();
     this.naechsteStufe();
   },
-  naechsteStufe() {
+  // Nach jeder Stufe wird gespeichert (Fassung 1.14): Stürzt das Spiel auf der nächsten ab, sind die Ergebnisse bis dahin da, und der nächste Start zeigt sie
+  async naechsteStufe() {
     const T = this.test, L = CONFIG.leistung;
     T.i++;
     if (T.i >= T.stufen.length) { this.testEnde(false); return; }
-    const q = T.stufen[T.i];
+    const q = T.stufen[T.i]; T.phase = 'laedt';
+    this.sichere(this.ergebnisText(T.erg, q));
     Grafik.setzeQualitaet(q);
     // immer dasselbe Rennen: feste Strecke, feste Autos und Startplätze, feste Saat; das erste Auto fährt ein Bot, die Kamera folgt ihm
     const fahrer = [];
     for (let i = 0; i < L.autos; i++) fahrer.push({ name: BOT_NAMEN[i % BOT_NAMEN.length], typ: i ? 'bot' : 'mensch', stufe: 'mittel', fahrzeug: FAHRZEUGE[i % FAHRZEUGE.length].id, farbe: i % FARBEN.length, geraet: 'tasten', platz: L.autos - 1 - i });
-    Spiel.starte({ modus: 'leistungstest', zufall: false, strecke: L.strecke, runden: 3, fahrer, seed: 777, plaetzeFest: true });
+    await Spiel.ladeUndStarte({ modus: 'leistungstest', zufall: false, strecke: L.strecke, runden: 3, fahrer, seed: 777, plaetzeFest: true });
+    if (this.test !== T) return;
     const R = Spiel.R, k = R.karts[Spiel.spieler[0].kart];
     k.typ = 'bot'; k.bot = new Bot(R, k, 'mittel');
     while (R.zeit < 0) Spiel.schritt(false);               // Countdown überspringen
@@ -31042,14 +31608,14 @@ const Leistung = {
     App.toast('Leistungstest: Grafik «' + GRAFIK_NAMEN[q] + '» (' + (T.i + 1) + ' von ' + T.stufen.length + '). Abbrechen mit Esc.', 3000);
   },
   testBild(dtMs, rechenMs) {
-    const T = this.test, L = CONFIG.leistung;
+    const T = this.test, L = CONFIG.leistung; if (T.phase === 'laedt') return;
     if (Spiel.pause || Menue.offen || !Spiel.R || Spiel.demo) { this.testEnde(true); return; }      // Esc oder Menü: abbrechen
     T.t += dtMs;
     if (T.phase === 'warm') { if (T.t >= L.aufwaermen * 1000) { T.phase = 'mess'; T.t = 0; } return; }
     T.dts.push(dtMs); T.rechen.push(rechenMs);
     if (T.t >= L.dauer * 1000) {
       const c = Grafik.renderer.domElement;
-      T.erg.push(Object.assign({ stufe: T.stufen[T.i], bild: Math.round(c.width * (Nach.an ? Grafik.skala || 1 : 1)) + '×' + Math.round(c.height * (Nach.an ? Grafik.skala || 1 : 1)) }, this.kennzahlen(T.dts, T.rechen)));
+      T.erg.push(Object.assign({ stufe: T.stufen[T.i], mb: Sparen.plan ? Sparen.plan.mb : 0, bild: Math.round(c.width * (Nach.an ? Grafik.skala || 1 : 1)) + '×' + Math.round(c.height * (Nach.an ? Grafik.skala || 1 : 1)) }, this.kennzahlen(T.dts, T.rechen)));
       this.naechsteStufe();
     }
   },
@@ -31057,29 +31623,33 @@ const Leistung = {
     const T = this.test; this.test = null;
     Grafik.setzeQualitaet(T.alt);
     App.zumMenue();
-    if (abgebrochen) { App.toast('Leistungstest abgebrochen.', 2500); return; }
-    const text = this.ergebnisText(T.erg);
-    try { Speicher.daten.leistungstest = text; Speicher.sichern(); } catch (e) { /* egal */ }
+    const text = this.ergebnisText(T.erg); if (T.erg.length) this.sichere(text); else { Speicher.daten.leistungstest = T.vorher; Speicher.sichern(); }
+    if (abgebrochen) { App.toast('Leistungstest abgebrochen.' + (T.erg.length ? ' Die Ergebnisse bis hier findest du unter «Letzter Leistungstest».' : ''), 3500); return; }
     this.zeigeErgebnis(text);
   },
+  sichere(text) { try { Speicher.daten.leistungstest = text; Speicher.sichern(); } catch (e) { /* egal */ } },
+  // Name des Handys, falls der Browser ihn verrät (Chrome auf Android). Er steht nur im Ergebnis auf diesem Gerät
+  modellHolen() { try { navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((h) => { this.modell = [h.model, h.platform, h.platformVersion].filter(Boolean).join(' '); }, () => {}); } catch (e) { /* unbekannt */ } },
   geraet() {
     let gpu = '';
     try { const gl = Grafik.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { /* egal */ }
     return { gpu: gpu || 'unbekannt', fenster: window.innerWidth + '×' + window.innerHeight, dichte: (window.devicePixelRatio || 1) };
   },
-  ergebnisText(erg) {
-    const g = this.geraet(), L = CONFIG.leistung, d = new Date();
+  // offen: Stufe, die gerade läuft. Kommt sie nicht mehr dazu, das Ergebnis zu überschreiben, ist das Spiel darauf abgestürzt
+  ergebnisText(erg, offen) {
+    const g = this.geraet(), gb = navigator.deviceMemory, st = Sparen.stufe(), L = CONFIG.leistung, d = new Date();
     const z = (x, n) => String(x).padEnd(n);
     let s = 'Leistungstest Baustellen-Rennen ' + CONFIG.version + ' · ' + STRECKEN[L.strecke].name + ' · ' + L.autos + ' Autos · ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '\n' +
-      'Fenster ' + g.fenster + ', Pixeldichte ' + String(g.dichte).replace('.', ',') + '\nGrafikkarte: ' + g.gpu + '\n' +
-      z('Stufe', 9) + z('Bilder/s', 10) + z('tiefste 1 %', 13) + z('Hänger', 8) + z('Rechnen', 10) + 'Bildpunkte\n';
-    for (const e of erg) s += z(GRAFIK_NAMEN[e.stufe], 9) + z(Math.round(e.fps), 10) + z(Math.round(e.tief), 13) + z(e.haenger, 8) + z(e.rechen.toFixed(1).replace('.', ',') + ' ms', 10) + e.bild + '\n';
+      'Fenster ' + g.fenster + ', Pixeldichte ' + String(g.dichte).replace('.', ',') + '\nGerät: ' + (Sparen.handy() ? 'Handy' : 'Computer') + (this.modell ? ' (' + this.modell + ')' : '') + ', Arbeitsspeicher ' + (gb ? (gb >= 8 ? '8 GB oder mehr' : gb + ' GB') : 'unbekannt') + '\nGrafikkarte: ' + g.gpu + '\nSparstufe ' + st + ' von ' + Sparen.hoechste() + ' (höchstens ' + Sparen.grenze() + ' MB Grafikspeicher)\n' +
+      z('Stufe', 9) + z('Bilder/s', 10) + z('tiefste 1 %', 13) + z('Hänger', 8) + z('Rechnen', 10) + z('Speicher', 10) + 'Bildpunkte\n';
+    for (const e of erg) s += z(GRAFIK_NAMEN[e.stufe], 9) + z(Math.round(e.fps), 10) + z(Math.round(e.tief), 13) + z(e.haenger, 8) + z(e.rechen.toFixed(1).replace('.', ',') + ' ms', 10) + z(e.mb ? e.mb + ' MB' : '', 10) + e.bild + '\n';
+    if (offen) s += z(GRAFIK_NAMEN[offen], 9) + 'nicht fertig: Hier wurde das Spiel beendet oder ist abgestürzt.\n';
     return s + 'Hänger: Bilder über ' + L.haenger + ' ms in ' + L.dauer + ' s.\nRechnen: so lange rechnet das Spiel pro Bild selbst. Ist das klein und die Bildrate trotzdem tief, bremst die Grafikkarte.';
   },
   zeigeErgebnis(text) {
     Menue.zeige('leistung', '<div class="tafel"><h2>Leistungstest</h2>' +
       '<p class="hinweis">So flüssig lief dasselbe Rennen auf jeder Grafikstufe. Ab etwa 50 Bildern pro Sekunde wirkt es flüssig. Schick das Ergebnis gern weiter (Kopieren oder ein Bildschirmfoto).</p>' +
-      '<textarea id="leistung-text" readonly rows="11" spellcheck="false">' + esc(text) + '</textarea>' +
+      '<textarea id="leistung-text" readonly rows="13" spellcheck="false">' + esc(text) + '</textarea>' +
       '<div class="knoepfe"><button class="knopf" data-a="kopieren">Kopieren</button><button class="knopf zweit" data-a="zurueck">Fertig</button></div></div>', {
       kopieren: () => {
         const ta = $('leistung-text');
