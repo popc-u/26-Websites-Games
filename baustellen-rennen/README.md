@@ -3155,6 +3155,56 @@ Im Schnitt sind es 3 Sekunden mehr als bei 1.13.1 (mit 1.15 waren es 6). Das Zie
 
 **Geprüft:** Alt und neu nebeneinander angeschaut: Ägypten und Paris auf «Hoch», Bergpass und Himalaya auf «Mittel», Kiesgrube und New York auf «Niedrig». Die Unterschiede liegen bei Kanten, Gras und fernen Lichtern und sind beim Hinsehen kaum zu finden (1 bis 3 von 100 Punkten weichen sichtbar ab). `tools/gleichcheck.js`: 36 von 36 Rennen mit 8 Bots auf allen sechs Strecken enden genau gleich wie in 1.15. `tools/haenger.js`: kein neuer Shader und kein neues Bild nach dem Countdown, sechs Strecken auf «Hoch», dazu Paris auf «Mittel» und New York auf «Ultra». Alle 21 Browser-Tests bestanden: Rennen bis zum Ergebnis auf allen Strecken, geteilter Bildschirm, Handy-Ansicht, Online mit Host und Gästen, Lobby, Gabelungen, Bestenliste, Schutz der alten Zeiten, Konto, Wagnis, Bildschärfe, erster Besuch und Leistungstest. Der Test «nach einem Absturz» lief unter Last einmal in eine Wartezeit, allein wiederholt war er fehlerfrei. Zehn Minuten Rennen am Stück in New York auf «Hoch» (`dauer.js`, 10 Runden mit 8 Autos): Speicher (150 MB), Bilder (61) und Shader (92) bleiben von der ersten bis zur letzten Minute gleich, und das Rechnen wird nicht langsamer. Die Zahl der Formen schwankt zwischen 996 und 1052: Das sind Hindernisse, die Autos legen und wegräumen, und Hausteile, die man zum ersten Mal sieht. Wie warm ein Handy dabei wird, zeigt erst der Test auf deinem Gerät.
 
+## Fassung 1.18: Schneller im Spiel, mit Show vor dem Start
+
+Erster Schritt des Auftrags «Wilde Baustelle» vom 1.1.2027 (Teile 6, 9 und 10). Am normalen Rennen ändert sich nichts: gleiche Strecken, gleiche Autos, gleiche Bots.
+
+- **«Sofort fahren»** (erster Knopf im Menü): Strecke und Auto werden ausgelost, 7 Bots «Gemischt», ohne weitere Fragen (`CONFIG.sofort`). Seit 1.19 startet der Knopf eine «Wilde Baustelle» und lost nur Strecken aus, die dafür fertig sind. Nie zweimal nacheinander dieselbe Strecke. Beim allerersten Rennen ist es die Strecke, die schon hinter dem Menü steht, das geht am schnellsten. Nach dem Rennen führt «Nächste Strecke» gleich weiter.
+- **Bot-Stärke «Gemischt»** (`CONFIG.bots.gemischt`, `mischeStufen`): von Leicht, Mittel, Schwer und Ultra gleich viele. Geht es nicht auf, füllt das Spiel zuerst Mittel, dann Schwer, dann Leicht auf (7 Bots: 2, 2, 2 und 1 Ultra). Die Stärke steht klein beim Namen: in der Show, in der Tabelle und bei drei Spielern in der Rangliste.
+- **Bauknöpfe nach Bedarf:** Ein Bauknopf erscheint erst, wenn man genug Punkte hat und bauen darf. Die Punkte stehen klein da. Fehlt nur gerade ein Platz oder läuft die Baupause, bleibt der Knopf blass stehen. Bautasten und Nummerntasten gelten wie bisher.
+- **Kürzere Ergebnistabelle:** Platz, Name, Zeit und beste Runde. Antippen oder Eingabetaste klappt den Rest einer Zeile auf: Auto, Überholt, Gebaut, Treffer, Baupunkte, Wagnis und alle Runden.
+- **Show vor dem Start** (`src/96_show.js`, `CONFIG.show`), 9,4 Sekunden: Zuerst fliegt die Kamera an zwei bis drei schöne Stellen der Strecke, danach über die Startaufstellung, über jedem Auto stehen Name, Auto und Stärke. Bei mehr als 12 Autos kommt eine Liste dazu. Das ausgeloste Auto steht jetzt dort statt in einer eigenen Einblendung.
+  - Überspringen: gegen Bots und auf geteiltem Bildschirm jede Taste, jeder Klick und jedes Tippen, online nur der Host, dann für alle.
+  - Die Show hängt nur an der Uhr. Online sehen darum alle im selben Augenblick dasselbe, und Überspringen stellt bei allen dieselbe neue Startzeit.
+  - Sie beginnt erst, wenn alles geladen ist. Der Neustart aus der Pause zeigt sie nicht noch einmal. `?show=0` schaltet sie aus (für Tests). Wer im System «Bewegung reduzieren» eingestellt hat, sieht stehende Bilder und die Liste.
+- **Fehlende Buchstaben:** In den eingebetteten Schriften waren zusammengezogene Zeichen (fi, fl, ij) leer, es stand zum Beispiel «iegen» statt «fliegen». Das war seit 1.13 online. Die Schriften sind neu erzeugt.
+
+Geprüft mit `tools/showtest.js` (sofort, lokal, online).
+
+## Fassung 1.19: «Wilde Baustelle»
+
+Neuer Modus (Auftrag vom 1.1.2027, Teile 2 bis 5 und 8). Die Strecke baut sich während des Rennens selber um, und nach jeder Runde fliegen die Letzten raus. Fertig ist er auf der Kiesgrube, die anderen Strecken stehen grau mit «Kommt bald». Das normale Rennen bleibt genau gleich (`tools/gleichcheck.js`: 36 von 36 Vergleichen ohne Unterschied).
+
+**Ablauf** (`src/21_wild.js` Daten, `src/41_wild.js` Regeln, `CONFIG.wild`)
+
+- **Runde 1** ist normal. Man sieht schon, was vorbereitet ist.
+- **Runde 2:** Sirene, oranges Blinklicht, Leuchttafel. Eine von zwei neuen Abkürzungen geht auf, für alle gleich. Welche, bestimmt das Los, beide sind gleich häufig. Ein Arbeiter winkt die Autos hinein.
+- **Letzte Runde:** Absperrung, dreimal Hupen, dann kracht es. Die Strasse neben der anderen Abkürzung ist verschüttet, der neue Weg ist der einzige. Gesprengt wird erst, wenn kein Auto mehr auf dem Stück ist. Ein Bagger beginnt danach aufzuräumen.
+- Was gebaut ist, bleibt. Auf der Karte ist ein neuer Weg gelb, ein gesperrtes Stück dunkel mit rotem Kreuz.
+- **1 Runde:** Der neue Weg ist von Anfang an offen, der Knall kommt in derselben Runde. **2 Runden:** Umbau in Runde 1, Knall in Runde 2. **Mehr als 3 Runden:** dazwischen kleine Umbauten (Engstelle, loser Schotter mit Stahlplatten, Rohrbruch, Gerüsttunnel, Umleitung).
+- Baupunkte, Bauknöpfe und Wagnis-Wege gibt es hier nicht, und die Zeiten kommen in keine Bestenliste.
+
+**Neue Wege der Kiesgrube**
+
+| Weg | Länge | statt | schneller (Bots, sauber gefahren) |
+|---|---|---|---|
+| «Unter dem Schaufelrad»: durch den Krater, zwischen den Raupen des Baggers hindurch | 309 m | 408 m | 1,7 bis 2,6 s |
+| «Schwimmender Weg»: über Pontons auf dem See, das Auto wippt mit | 183 m | 233 m | 1,5 bis 2,3 s |
+
+Der Knall bringt beim Schaufelrad das Silo zu Fall, beim schwimmenden Weg rutscht die Abbauwand. Damit beide Wege ihr Ziel erreichen, sind sie etwas schneller als die Strasse (`tempo` in `src/21_wild.js`: 3 und 10 %).
+
+**Letzter fliegt raus** (`CONFIG.ausscheiden`)
+
+- Im Menü «Ausscheiden»: «Automatisch», 1, 2, 3 oder «Aus», dazu «Runden»: «Automatisch» (höchstens 7) oder 1 bis 10. «Automatisch» lässt am Schluss zwei Autos übrig. Bei 12 Autos fliegen 3, 3, 2, 1 und 1 raus.
+- Der **Magnetkran** hebt die Autos von der Strecke und stellt sie neben der Startgeraden ab. Die Fahrer steigen aus und feuern die anderen an. Wer draussen ist, schaut zu: dem Führenden, jedem anderen Auto oder der besten Kamera beim Knall. Sind alle Menschen draussen, läuft der Rest auf Wunsch schneller.
+- Online entscheidet allein der Host. Er kündigt jeden Umbau mindestens 1,5 Sekunden vorher an. Wer kurz die Verbindung verliert, bekommt danach den heutigen Stand.
+
+**Darstellung** (`src/7y_wild*.js`, `CONFIG.wildbild`): Die Trümmer sind vor dem Start zerlegt und laufen nach einer festen Formel, darum liegen sie auf jedem Gerät gleich. Dazu Staubfront, Druckwelle, später ankommender Ton, Zuschauer, die sich ducken, filmen und klatschen, und Staub auf den Autos. Das Zittern der Kamera dauert höchstens 0,6 Sekunden und lässt sich abschalten.
+
+**Speicher** (nachgestelltes Handy, Kiesgrube, normales Rennen → «Wilde Baustelle»): Niedrig 34 → 37 MB, Mittel 66 → 69 MB, Hoch 174 → 179 MB, Ultra 274 → 281 MB. Das normale Rennen braucht auf allen sechs Strecken und vier Stufen gleich viel wie in 1.17. Das Laden dauert im neuen Modus im Schnitt 1,1 Sekunden länger (drei Paare auf derselben Seite, «Hoch», Testumgebung).
+
+**Geprüft:** 249 Proberennen mit 2 bis 33 Autos und 1 bis 10 Runden ohne Fehler (`wildtest`), über 300 Auslosungen gehen beide Abkürzungen gleich oft auf (150 zu 150). Zehn «Wilde Baustellen» hintereinander auf «Ultra» mit 4 bis 12 Autos: kein Absturz, der Grafikspeicher bleibt bei höchstens 272 MB. Geteilter Bildschirm mit 2, 3 und 4 Spielern und Handy quer, jeweils mit Ausscheiden bis zum Ergebnis. Online mit Host und drei Gästen: alle sehen dasselbe zur gleichen Zeit. `tools/gleichcheck.js`: 36 von 36 normalen Rennen enden genau gleich wie in 1.17. `tools/haenger.js`: kein neuer Shader während des Rennens, auch nicht bei Umbau, Knall und Kran. Alle 21 alten Browser-Tests bestanden. Der Absturz-Test («merkertest») schlug unter Last zweimal an, weil der Test-Browser gespeicherte Daten verlor. Allein wiederholt war er fehlerfrei.
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
