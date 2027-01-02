@@ -80,7 +80,7 @@ Beim ersten Start misst das Spiel kurz an drei Orten der Strecke, wie schnell da
 | Niedrig | Mittelklasse-Handy | keine Schatten, keine Nachbearbeitung, einfache Bäume, kein Gras |
 | Mittel | normaler Laptop | Schatten, Nachbearbeitung mit Leuchten, Bäume mit Blätterkronen, Gras und Blumen, Steine, Seen mit Wellen, Zuschauer, Bauarbeiter, Passanten, Vögel, wehende Fahnen, Kräne mit Gittermast und Bagger, die sich bewegen, Dellen nach Stössen |
 | Hoch | gute Grafikkarte | feinere Schatten in zwei Karten (nah und fern), mehr Gras, Sonnenblendung, mehr Rauch und Staub, Spiegelungen der echten Umgebung, volle Bildschirm-Auflösung bis 4K |
-| Ultra | sehr starke Grafikkarte | noch feinere Schatten, Umgebungsverdeckung (Ecken und Fugen dunkeln ab), am meisten Gras und Vögel, die feinsten Formen, auf Full HD bis 1,5-fach feiner gerechnet als der Bildschirm |
+| Ultra | sehr starke Grafikkarte | noch feinere Schatten, Umgebungsverdeckung (Ecken und Fugen dunkeln ab), am meisten Gras und Vögel, die feinsten Formen, bis Fassung 1.15 auf Full HD bis 1,5-fach feiner gerechnet als der Bildschirm (seit 1.16 entsteht diese Feinheit aus mehreren Bildern) |
 
 **Nachbearbeitung** (ab «Mittel», Teil `7c` im Code): Das Bild wird zuerst in hoher Helligkeits-Auflösung gezeichnet. Danach leuchten helle Stellen weich nach (Lampen, Fenster, Rücklichter, Boost-Felder), auf «Ultra» kommt die Umgebungsverdeckung dazu. Zum Schluss bekommt jeder Ort seine Farbabstimmung: Sättigung, Kontrast, ein leichter Farbstich und dunklere Bildecken (`BILDSTIL` im Code). Im Split-Screen bleiben die Bildecken hell.
 
@@ -97,7 +97,9 @@ Beim ersten Start misst das Spiel kurz an drei Orten der Strecke, wie schnell da
 
 Diese Budgets gelten seit Fassung 1.8 («Niedrig» ist gleich geblieben, bis dahin galten 460’000 / 370, 560’000 / 390 und 570’000 / 370). Neu gilt das Budget auch für die schlimmste Stelle einer ganzen Runde, nicht nur für den Start.
 
-**Bildschärfe (Einstellungen, seit Fassung 1.8):** «Automatisch», 75, 100, 125 oder 150 %. Sie sagt, wie fein das Spiel das Bild rechnet. Der Bildschirm bleibt immer in voller Auflösung, das gerechnete Bild wird weich vergrössert oder verkleinert und am Schluss leicht nachgeschärft. «Automatisch» beginnt bei 2,4 Millionen Bildpunkten, rechnet gröber, bevor es ruckelt, wird wieder schärfer, sobald es reicht, und merkt sich für jede Stufe, wie scharf es auf diesem Gerät zuletzt flüssig war. Es ersetzt den früheren Schalter «Auflösung anpassen»; wer ihn ausgeschaltet hatte, bekommt jetzt auch «Automatisch».
+**Bildschärfe (Einstellungen, seit Fassung 1.8):** «Automatisch», 75, 100, 125 oder 150 %. Sie sagt, wie fein das Spiel das Bild rechnet. Der Bildschirm bleibt immer in voller Auflösung, das gerechnete Bild wird weich vergrössert oder verkleinert und am Schluss leicht nachgeschärft. «Automatisch» beginnt bei 2,4 Millionen Bildpunkten, rechnet gröber, bevor es ruckelt, wird wieder schärfer, sobald es reicht, und merkt sich für jede Stufe, wie scharf es auf diesem Gerät zuletzt flüssig war. Es ersetzt den früheren Schalter «Auflösung anpassen»; wer ihn ausgeschaltet hatte, bekommt jetzt auch «Automatisch». Seit Fassung 1.16 heisst «100 %»: Das Spiel rechnet 70 % der Breite und Höhe und baut daraus mit Hilfe der letzten Bilder das volle Bild auf (siehe «Fassung 1.16: Halbe Arbeit, volles Bild»). «Automatisch» beginnt dort und geht je nach Gerät hinunter oder hinauf.
+
+**Vorrang (Einstellungen, seit Fassung 1.17):** Was zählt, wenn es eng wird? «Schärfe» hält mindestens 45 Bilder pro Sekunde und bleibt fein, «Ausgewogen» (Standard) hält 60, «Bildrate» nutzt schnelle Bildschirme mit 90, 120 oder 144 Bildern ganz aus. Die gewählte Grafik ändert sich dabei nie.
 
 «Ultra» war hier nur auf Kiesgrube und Bergpass gemessen (in der Testumgebung lief die Messung der anderen Strecken in eine Zeitüberschreitung). Seit ihrem Umbau sind Himalaya, Ägypten und New York auf allen vier Stufen gemessen, auch mit dem Fest in der letzten Runde, und liegen überall im Budget (siehe «Neue Strecken: Himalaya, Ägypten und New York»).
 
@@ -3049,6 +3051,160 @@ Das Ziel «nicht länger als 1.13.1» ist in dieser Messung verfehlt. Der Unters
 2. «Leistungstest» starten und das Handy etwa zwei Minuten liegen lassen. Danach ein Rennen in New York fahren.
 3. Vom Ergebnis des Leistungstests ein Bildschirmfoto schicken. Auf dem Laptop am Netzteil dasselbe.
 
+## Fassung 1.16: Halbe Arbeit, volles Bild
+
+Dritter Teil des Auftrags «gestochen scharf und flüssig» vom 30.12.2026. Die Grafikkarte rechnet pro Bild nur noch knapp die Hälfte der Bildpunkte, und trotzdem steht jede Einzelheit in voller Schärfe da.
+
+- **Bilder sammeln:** Jedes Bild wird mit 70 % der Breite und Höhe gerechnet (49 % der Punkte), auf Bildschirmen mit grossen Punkten (Dichte unter 1,4, zum Beispiel ein Full-HD-Monitor) mit 80 % (64 % der Punkte), und dabei um einen Bruchteil eines Punktes verschoben. Der Sammler (`src/7c_sammler.js`) legt die letzten Bilder übereinander. Er sucht zu jedem Punkt des Bildschirms die Stelle im letzten Bild (Kamera, acht fahrende Autos) und mischt den neuen Wert dazu. Werte, die nicht mehr zu ihren Nachbarn passen, fallen weg. Feine Linien dürfen im Stand bleiben, sonst bekämen sie Lücken. Die Punkte eines durchscheinenden Autos zählen nicht dazu. Menschen, Tiere, Fahnen, Pflanzen und Wasser haben keine eigene Bewegungsangabe: Sie bewegen sich langsam genug, dass diese Regel reicht (in Bewegung angeschaut). Das ersetzt die Glättung mit vier Punkten je Bildpunkt und macht die Kanten sogar ruhiger. Der Name dafür ist «temporal upscaling».
+- **Entscheid:** Gesammelt wird auf allen sechs Strecken, im geteilten Bildschirm und am Siegerpodest. Der Versuch in der Kiesgrube und in New York bei Regen zeigte zuerst Spuren hinter Schneeflocken, Feuerwerk und Konfetti, verblasste ferne Lampen und eckige Löcher im Staub neben durchscheinenden Autos. Alles liess sich beheben. Der zweite Weg aus dem Auftrag (einzelnes Bild mit Kantenerkennung vergrössern) war darum nicht nötig.
+- **Was sich nicht sammeln lässt, bleibt scharf:** Regen, Steinchen, Funken, Konfetti und das Feuerwerk in New York sind in jedem Bild anderswo. Sie kommen erst ganz am Schluss in voller Auflösung aufs fertige Bild und prüfen selbst, ob etwas davor steht. Bei Rauch, Staub und Schnee merkt sich der Sammler, wo im letzten Bild eine Flocke war, damit nichts nachzieht. Anzeigen und Namensschilder waren schon immer in voller Auflösung und bleiben es.
+- **Kleine Lichter bleiben hell:** Lampen und Leuchtschriften weit weg sind oft schmaler als ein gerechneter Punkt. Gemischt wird darum in einer Skala, in der helle Punkte ihr Gewicht behalten, und Leuchtteile werden mit der Entfernung um einen Bruchteil eines Punktes dicker.
+- **Handys rechnen Entfernungen genauer:** Die Nachbearbeitung liest das Tiefenbild nun in voller Genauigkeit. Vorher durften Handys es auf die Hälfte runden.
+- **Muster so fein wie der Bildschirm:** Fugen, Ziegel, Regenringe und das Korn der Strasse verschwinden erst dort, wo sie kleiner als ein Punkt des Bildschirms sind, nicht des kleineren gerechneten Bildes. Schilder und Nummernschilder lesen ihre Schrift noch feiner, damit man sie auch in voller Fahrt lesen kann. Am Schluss wird das Bild etwas stärker nachgeschärft als bisher, in voller Fahrt noch etwas mehr, weil das Sammeln dort mehr verwischt. An harten Kanten wirkt das in Fahrt schwächer, sonst bekämen sie helle Säume.
+- **Gitter, Laub und Aufkleber bleiben durchbrochen:** Zäune, Blätter und das Gitter hinter der Kabine des Pick-ups lassen in jedem Bild andere Punkte weg. Zusammengelegt ergibt das die gleichen feinen Ränder wie bisher.
+- **Pfützen ohne falsche Gegenstände:** Wo die Spiegelung nichts findet, half bisher ein Rundumbild aus. Darin stand zum Beispiel ein Lieferwagen vom Strassenrand riesig mitten in der Pfütze. Jetzt zeigt die Pfütze dort nur seine Farben, weich.
+- **Geteilter Bildschirm:** Jede Ansicht hat ihren eigenen Verlauf. Springt die Kamera, beginnt er neu.
+- **Garage:** Sie zeigt nur ein Auto und hat ihr eigenes Bild mit vierfacher Glättung. Dort bringt das Sammeln nichts, sie bleibt darum wie bisher.
+- **Tiefe zuerst:** In New York und Paris zeichnen Computer die Häuser zuerst nur als Entfernung. Danach rechnen sie die teuren Mauern und Fenster nur dort, wo man sie sieht. Auf einem Laptop mit Intel-Arc-Grafik dauerte ein Bild von New York damit 33,1 statt 55,6 ms (`CONFIG.grafik.tiefeZuerst`, `?tiefe=0`).
+- **Zurückschalten:** `?bild=alt` in der Adresse zeigt das alte Verfahren, `CONFIG.grafik.sammeln.an` schaltet es für alle um. Auch ein Gerät, das etwas davon nicht kann, zeichnet von selbst auf dem alten Weg.
+
+**Speicher auf dem nachgestellten Handy** (915 × 412 Punkte, Dichte 2,6, Rennen mit 8 Autos, MB):
+
+Je drei Zahlen: 1.13.1 → 1.15 → **1.16**
+
+| Grafikspeicher | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 92 → 60 → **60** | 219 → 184 → **168** | 590 → 316 → **280** | 1166 → 396 → **371** |
+| Paris | 84 → 54 → **54** | 192 → 175 → **159** | 475 → 305 → **269** | 1098 → 393 → **373** |
+| Bergpass | 69 → 41 → **41** | 164 → 109 → **93** | 349 → 232 → **202** | 838 → 375 → **304** |
+| Himalaya | 71 → 43 → **43** | 167 → 110 → **94** | 335 → 216 → **187** | 812 → 347 → **276** |
+| Kiesgrube | 67 → 42 → **42** | 154 → 101 → **85** | 329 → 213 → **184** | 810 → 346 → **275** |
+| Ägypten | 68 → 40 → **40** | 168 → 120 → **104** | 339 → 223 → **192** | 809 → 343 → **271** |
+
+| Browser-Seite, Spitze beim Laden | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 587 → 501 → **490** | 1295 → 570 → **565** | 1605 → 727 → **597** | 1766 → 781 → **662** |
+| Paris | 581 → 451 → **471** | 707 → 577 → **572** | 943 → 723 → **718** | 2208 → 757 → **783** |
+| Bergpass | 496 → 415 → **400** | 556 → 411 → **451** | 718 → 712 → **683** | 1121 → 714 → **768** |
+| Himalaya | 500 → 405 → **412** | 508 → 442 → **462** | 663 → 606 → **580** | 1098 → 683 → **602** |
+| Kiesgrube | 494 → 403 → **401** | 566 → 453 → **451** | 760 → 603 → **613** | 1155 → 698 → **672** |
+| Ägypten | 530 → 438 → **427** | 551 → 472 → **490** | 730 → 583 → **567** | 1235 → 655 → **640** |
+
+| Browser-Seite im Rennen | Niedrig | Mittel | Hoch | Ultra |
+|---|---|---|---|---|
+| New York | 425 → 421 → **381** | 501 → 333 → **334** | 688 → 405 → **397** | 956 → 448 → **447** |
+| Paris | 411 → 355 → **382** | 458 → 321 → **311** | 600 → 396 → **389** | 861 → 422 → **430** |
+| Bergpass | 451 → 298 → **320** | 323 → 287 → **283** | 446 → 395 → **401** | 600 → 466 → **460** |
+| Himalaya | 283 → 297 → **326** | 313 → 285 → **295** | 421 → 369 → **373** | 564 → 422 → **420** |
+| Kiesgrube | 296 → 313 → **297** | 306 → 280 → **389** | 422 → 374 → **375** | 556 → 425 → **424** |
+| Ägypten | 508 → 336 → **358** | 329 → 290 → **413** | 436 → 376 → **367** | 570 → 409 → **416** |
+
+**Geprüft:** Die Bilder der Fassung sind bei 1.17 verglichen. `tools/gleichcheck.js` liess 36 Rennen mit 8 Bots in 1.13.1 und 1.16 laufen: Alle enden genau gleich. `tools/haenger.js`: kein neuer Shader und kein neues Bild nach dem Countdown, sechs Strecken auf «Hoch», dazu Paris auf «Mittel» und New York auf «Ultra». Alle 21 Browser-Tests liefen mit der fertigen Fassung 1.17, in der 1.16 enthalten ist.
+
+**Ladezeit** in meiner Testumgebung, «Hoch», vom Klick bis zum Countdown, beide Fassungen gleichzeitig mit je zwei Rechenkernen:
+
+Gemessen zusammen mit 1.17, siehe dort.
+
+## Fassung 1.17: Feinschliff
+
+Vierter und letzter Teil des Auftrags «gestochen scharf und flüssig» vom 30.12.2026. Das Spiel spart Arbeit, die man nicht sieht, und hält die Bildrate auch dann, wenn ein Gerät warm wird.
+
+- **Klügerer Regler** (`src/94_regler.js`): Wird es eng, rechnet er zuerst weniger Bildpunkte (der Sammler setzt daraus trotzdem das volle Bild zusammen). Reicht das nicht, rücken ferne Schatten seltener nach. Danach kommen Umgebungsverdeckung und Spiegelungen mit weniger Stichproben, zuletzt weniger Gras und Teilchen weit weg. Zurück geht es in umgekehrter Reihenfolge. Er lädt nie neu und ändert nie die gewählte Grafik. Wo der Browser es erlaubt, misst er die Zeit der Grafikkarte selbst.
+- **Neue Einstellung «Vorrang»:** «Schärfe» bleibt immer fein und hält mindestens 45 Bilder pro Sekunde, «Ausgewogen» (Standard) hält 60, «Bildrate» nutzt schnelle Bildschirme ganz aus (`CONFIG.grafik.vorrang`).
+- **Feste Schatten bleiben liegen** (`src/7g_schattenfest.js`): Die ferne Schattenkarte zeigt fast nur Dinge, die sich nie bewegen. Sie wird nur neu gezeichnet, wenn das Auto ein paar Meter weiter ist. Autos, Menschen, Fahnen und Baumaschinen kommen in jedem Bild frisch darüber (`CONFIG.grafik.schattenFest`, `?fest=0`).
+- **Umgebungsverdeckung über mehrere Bilder verteilt:** Jedes Bild schaut nur in die Hälfte der Richtungen, der Sammler mittelt sie.
+- **Weit weg billiger:** Wo ein Bildpunkt grösser ist als jede Unebenheit, wird das Relief nicht mehr gelesen.
+- **Reliefs, Blätter und Himmelslicht kleiner:** Auch die Reliefbilder werden jetzt gepresst, mit einem Format für zwei genaue Kanäle (BC5 auf Computern, EAC auf Handys). Ein Bildpunkt braucht noch 12 statt 32 Bit. Das Bild mit den Blättern ist ebenfalls gepresst, das Licht des Himmels steht in einem kompakten Format (3 statt 9 MB).
+- **Automatische Wahl der Grafik** beim ersten Start: Weil der Regler mehr Spielraum hat, sind die Grenzen um ein Fünftel höher (`CONFIG.grafik.auto`). Das ist vorläufig, bis Messungen vom Laptop und vom Handy da sind.
+- **Leistungstest** zeigt auch die Zeit der Grafikkarte.
+
+**Was schon vorher stimmte oder anders gelöst ist:** Lichtstrahlen rechnet das Spiel schon lange mit einem Sechzehntel der Bildpunkte, die Umgebungsverdeckung mit einem Viertel. Der Bildschirm hat seit 1.14 kein eigenes Tiefenbild mehr, und kein Zwischenbild wird unnötig zurückgeladen. Laub und Gitter kommen weiterhin vor dem Boden, nicht zuletzt: Sie verdecken viel, was die Grafikkarte dann gar nicht erst rechnen muss. Bei Nacht (New York, Paris) gibt es keine ferne Sonnenkarte, dort bringen die ruhenden Schatten nichts.
+
+**Speicher, Ziele und Ladezeit:**
+
+| Ziel | 1.13.1 | 1.17 | Ergebnis |
+|---|---|---|---|
+| Grafikspeicher Handy «Mittel», höchstens 150 MB | 219 MB | 150 MB | erreicht |
+| Grafikspeicher Handy «Hoch», höchstens 250 MB | 590 MB | 262 MB (New York), 251 MB (Paris), andere höchstens 189 MB | vier von sechs Strecken erreicht, New York 12 MB darüber |
+| Grafikspeicher Handy «Ultra», höchstens 400 MB | 1166 MB | 355 MB | erreicht |
+| Browser-Seite beim Laden, höchstens 800 MB | 2208 MB | 754 MB | erreicht |
+| Browser-Seite im Rennen, höchstens 500 MB | 956 MB | 500 MB (Paris auf «Mittel») | erreicht, aber ganz knapp |
+| Handy «Niedrig» und «Mittel»: 60 Bilder pro Sekunde, mindestens 55 | nie gemessen | nicht gemessen | offen, braucht deinen Leistungstest |
+| Handy «Hoch»: 60, mindestens 45 | nie gemessen | nicht gemessen | offen, braucht deinen Leistungstest |
+| Handy «Ultra»: 60, mindestens 40 | Absturz | nicht gemessen | offen, braucht deinen Leistungstest |
+| Laptop am Strom «Mittel»: 90, mindestens 60 | nicht am Strom gemessen | nicht gemessen | offen, messe ich nach der Veröffentlichung |
+| Laptop am Strom «Hoch»: 60 | nicht am Strom gemessen | nicht gemessen | offen, messe ich nach der Veröffentlichung |
+| Laptop am Strom «Ultra»: 60, mindestens 45 | nicht am Strom gemessen | nicht gemessen | offen, messe ich nach der Veröffentlichung |
+| Zehn Rennen auf «Ultra» ohne Absturz | stürzte ab | nicht gemessen | offen, braucht dein Handy |
+| Langsamste 1 % der Bilder mindestens zwei Drittel der Durchschnittsrate | nie gemessen | nicht gemessen | offen, zeigt der Leistungstest |
+| Nach dem Countdown keine neuen Shader und keine neuen Bilder | 0 | 0 | erreicht |
+| Nach zehn Minuten höchstens 15 % langsamer | nie gemessen | Rechenzeit gleich (Testumgebung) | auf dem Handy offen (Wärme) |
+| Laden nirgends länger als 1.13.1 | | im Schnitt 3 s länger (Testumgebung) | dort verfehlt, auf dem Laptop offen |
+| Fahren genau gleich | | 36 von 36 Rennen | erreicht |
+
+| Strecke | 1.13.1 | 1.17 | Unterschied |
+|---|---|---|---|
+| Kiesgrube | 50,0 s | 51,9 s | 2,0 s länger |
+| Bergpass | 57,1 s | 59,8 s | 2,7 s länger |
+| Himalaya | 79,4 s | 80,2 s | 0,8 s länger |
+| Ägypten | 52,9 s | 58,2 s | 5,3 s länger |
+| Paris | 55,2 s | 60,4 s | 5,1 s länger |
+| New York | 54,1 s | 57,7 s | 3,5 s länger |
+
+Im Schnitt sind es 3 Sekunden mehr als bei 1.13.1 (mit 1.15 waren es 6). Das Ziel «nicht länger» ist damit in meiner Testumgebung noch verfehlt. Der Grund ist das Pressen der Bilder: Hier muss der Prozessor die Grafikkarte ersetzen und braucht dafür 4 bis 7 Sekunden, auf einem richtigen Gerät ist es Arbeit der Grafikkarte. Während der Messung liefen zeitweise andere Rechnungen auf demselben Rechner, sie bremsten beide Fassungen gleich. Auf dem Laptop messe ich es nach der Veröffentlichung nach.
+
+**Geprüft:** Alt und neu nebeneinander angeschaut: Ägypten und Paris auf «Hoch», Bergpass und Himalaya auf «Mittel», Kiesgrube und New York auf «Niedrig». Die Unterschiede liegen bei Kanten, Gras und fernen Lichtern und sind beim Hinsehen kaum zu finden (1 bis 3 von 100 Punkten weichen sichtbar ab). `tools/gleichcheck.js`: 36 von 36 Rennen mit 8 Bots auf allen sechs Strecken enden genau gleich wie in 1.15. `tools/haenger.js`: kein neuer Shader und kein neues Bild nach dem Countdown, sechs Strecken auf «Hoch», dazu Paris auf «Mittel» und New York auf «Ultra». Alle 21 Browser-Tests bestanden: Rennen bis zum Ergebnis auf allen Strecken, geteilter Bildschirm, Handy-Ansicht, Online mit Host und Gästen, Lobby, Gabelungen, Bestenliste, Schutz der alten Zeiten, Konto, Wagnis, Bildschärfe, erster Besuch und Leistungstest. Der Test «nach einem Absturz» lief unter Last einmal in eine Wartezeit, allein wiederholt war er fehlerfrei. Zehn Minuten Rennen am Stück in New York auf «Hoch» (`dauer.js`, 10 Runden mit 8 Autos): Speicher (150 MB), Bilder (61) und Shader (92) bleiben von der ersten bis zur letzten Minute gleich, und das Rechnen wird nicht langsamer. Die Zahl der Formen schwankt zwischen 996 und 1052: Das sind Hindernisse, die Autos legen und wegräumen, und Hausteile, die man zum ersten Mal sieht. Wie warm ein Handy dabei wird, zeigt erst der Test auf deinem Gerät.
+
+## Fassung 1.18: Schneller im Spiel, mit Show vor dem Start
+
+Erster Schritt des Auftrags «Wilde Baustelle» vom 1.1.2027 (Teile 6, 9 und 10). Am normalen Rennen ändert sich nichts: gleiche Strecken, gleiche Autos, gleiche Bots.
+
+- **«Sofort fahren»** (erster Knopf im Menü): Strecke und Auto werden ausgelost, 7 Bots «Gemischt», ohne weitere Fragen (`CONFIG.sofort`). Seit 1.19 startet der Knopf eine «Wilde Baustelle» und lost nur Strecken aus, die dafür fertig sind. Nie zweimal nacheinander dieselbe Strecke. Beim allerersten Rennen ist es die Strecke, die schon hinter dem Menü steht, das geht am schnellsten. Nach dem Rennen führt «Nächste Strecke» gleich weiter.
+- **Bot-Stärke «Gemischt»** (`CONFIG.bots.gemischt`, `mischeStufen`): von Leicht, Mittel, Schwer und Ultra gleich viele. Geht es nicht auf, füllt das Spiel zuerst Mittel, dann Schwer, dann Leicht auf (7 Bots: 2, 2, 2 und 1 Ultra). Die Stärke steht klein beim Namen: in der Show, in der Tabelle und bei drei Spielern in der Rangliste.
+- **Bauknöpfe nach Bedarf:** Ein Bauknopf erscheint erst, wenn man genug Punkte hat und bauen darf. Die Punkte stehen klein da. Fehlt nur gerade ein Platz oder läuft die Baupause, bleibt der Knopf blass stehen. Bautasten und Nummerntasten gelten wie bisher.
+- **Kürzere Ergebnistabelle:** Platz, Name, Zeit und beste Runde. Antippen oder Eingabetaste klappt den Rest einer Zeile auf: Auto, Überholt, Gebaut, Treffer, Baupunkte, Wagnis und alle Runden.
+- **Show vor dem Start** (`src/96_show.js`, `CONFIG.show`), 9,4 Sekunden: Zuerst fliegt die Kamera an zwei bis drei schöne Stellen der Strecke, danach über die Startaufstellung, über jedem Auto stehen Name, Auto und Stärke. Bei mehr als 12 Autos kommt eine Liste dazu. Das ausgeloste Auto steht jetzt dort statt in einer eigenen Einblendung.
+  - Überspringen: gegen Bots und auf geteiltem Bildschirm jede Taste, jeder Klick und jedes Tippen, online nur der Host, dann für alle.
+  - Die Show hängt nur an der Uhr. Online sehen darum alle im selben Augenblick dasselbe, und Überspringen stellt bei allen dieselbe neue Startzeit.
+  - Sie beginnt erst, wenn alles geladen ist. Der Neustart aus der Pause zeigt sie nicht noch einmal. `?show=0` schaltet sie aus (für Tests). Wer im System «Bewegung reduzieren» eingestellt hat, sieht stehende Bilder und die Liste.
+- **Fehlende Buchstaben:** In den eingebetteten Schriften waren zusammengezogene Zeichen (fi, fl, ij) leer, es stand zum Beispiel «iegen» statt «fliegen». Das war seit 1.13 online. Die Schriften sind neu erzeugt.
+
+Geprüft mit `tools/showtest.js` (sofort, lokal, online).
+
+## Fassung 1.19: «Wilde Baustelle»
+
+Neuer Modus (Auftrag vom 1.1.2027, Teile 2 bis 5 und 8). Die Strecke baut sich während des Rennens selber um, und nach jeder Runde fliegen die Letzten raus. Fertig ist er auf der Kiesgrube, die anderen Strecken stehen grau mit «Kommt bald». Das normale Rennen bleibt genau gleich (`tools/gleichcheck.js`: 36 von 36 Vergleichen ohne Unterschied).
+
+**Ablauf** (`src/21_wild.js` Daten, `src/41_wild.js` Regeln, `CONFIG.wild`)
+
+- **Runde 1** ist normal. Man sieht schon, was vorbereitet ist.
+- **Runde 2:** Sirene, oranges Blinklicht, Leuchttafel. Eine von zwei neuen Abkürzungen geht auf, für alle gleich. Welche, bestimmt das Los, beide sind gleich häufig. Ein Arbeiter winkt die Autos hinein.
+- **Letzte Runde:** Absperrung, dreimal Hupen, dann kracht es. Die Strasse neben der anderen Abkürzung ist verschüttet, der neue Weg ist der einzige. Gesprengt wird erst, wenn kein Auto mehr auf dem Stück ist. Ein Bagger beginnt danach aufzuräumen.
+- Was gebaut ist, bleibt. Auf der Karte ist ein neuer Weg gelb, ein gesperrtes Stück dunkel mit rotem Kreuz.
+- **1 Runde:** Der neue Weg ist von Anfang an offen, der Knall kommt in derselben Runde. **2 Runden:** Umbau in Runde 1, Knall in Runde 2. **Mehr als 3 Runden:** dazwischen kleine Umbauten (Engstelle, loser Schotter mit Stahlplatten, Rohrbruch, Gerüsttunnel, Umleitung).
+- Baupunkte, Bauknöpfe und Wagnis-Wege gibt es hier nicht, und die Zeiten kommen in keine Bestenliste.
+
+**Neue Wege der Kiesgrube**
+
+| Weg | Länge | statt | schneller (Bots, sauber gefahren) |
+|---|---|---|---|
+| «Unter dem Schaufelrad»: durch den Krater, zwischen den Raupen des Baggers hindurch | 309 m | 408 m | 1,7 bis 2,6 s |
+| «Schwimmender Weg»: über Pontons auf dem See, das Auto wippt mit | 183 m | 233 m | 1,5 bis 2,3 s |
+
+Der Knall bringt beim Schaufelrad das Silo zu Fall, beim schwimmenden Weg rutscht die Abbauwand. Damit beide Wege ihr Ziel erreichen, sind sie etwas schneller als die Strasse (`tempo` in `src/21_wild.js`: 3 und 10 %).
+
+**Letzter fliegt raus** (`CONFIG.ausscheiden`)
+
+- Im Menü «Ausscheiden»: «Automatisch», 1, 2, 3 oder «Aus», dazu «Runden»: «Automatisch» (höchstens 7) oder 1 bis 10. «Automatisch» lässt am Schluss zwei Autos übrig. Bei 12 Autos fliegen 3, 3, 2, 1 und 1 raus.
+- Der **Magnetkran** hebt die Autos von der Strecke und stellt sie neben der Startgeraden ab. Die Fahrer steigen aus und feuern die anderen an. Wer draussen ist, schaut zu: dem Führenden, jedem anderen Auto oder der besten Kamera beim Knall. Sind alle Menschen draussen, läuft der Rest auf Wunsch schneller.
+- Online entscheidet allein der Host. Er kündigt jeden Umbau mindestens 1,5 Sekunden vorher an. Wer kurz die Verbindung verliert, bekommt danach den heutigen Stand.
+
+**Darstellung** (`src/7y_wild*.js`, `CONFIG.wildbild`): Die Trümmer sind vor dem Start zerlegt und laufen nach einer festen Formel, darum liegen sie auf jedem Gerät gleich. Dazu Staubfront, Druckwelle, später ankommender Ton, Zuschauer, die sich ducken, filmen und klatschen, und Staub auf den Autos. Das Zittern der Kamera dauert höchstens 0,6 Sekunden und lässt sich abschalten.
+
+**Speicher** (nachgestelltes Handy, Kiesgrube, normales Rennen → «Wilde Baustelle»): Niedrig 34 → 37 MB, Mittel 66 → 69 MB, Hoch 174 → 179 MB, Ultra 274 → 281 MB. Das normale Rennen braucht auf allen sechs Strecken und vier Stufen gleich viel wie in 1.17. Das Laden dauert im neuen Modus im Schnitt 1,1 Sekunden länger (drei Paare auf derselben Seite, «Hoch», Testumgebung).
+
+**Geprüft:** 249 Proberennen mit 2 bis 33 Autos und 1 bis 10 Runden ohne Fehler (`wildtest`), über 300 Auslosungen gehen beide Abkürzungen gleich oft auf (150 zu 150). Zehn «Wilde Baustellen» hintereinander auf «Ultra» mit 4 bis 12 Autos: kein Absturz, der Grafikspeicher bleibt bei höchstens 272 MB. Geteilter Bildschirm mit 2, 3 und 4 Spielern und Handy quer, jeweils mit Ausscheiden bis zum Ergebnis. Online mit Host und drei Gästen: alle sehen dasselbe zur gleichen Zeit. `tools/gleichcheck.js`: 36 von 36 normalen Rennen enden genau gleich wie in 1.17. `tools/haenger.js`: kein neuer Shader während des Rennens, auch nicht bei Umbau, Knall und Kran. Alle 21 alten Browser-Tests bestanden. Der Absturz-Test («merkertest») schlug unter Last zweimal an, weil der Test-Browser gespeicherte Daten verlor. Allein wiederholt war er fehlerfrei.
+
 ## Wichtigste CONFIG-Werte
 
 Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
@@ -3085,6 +3241,11 @@ Alle Werte stehen kommentiert ganz oben im Code im Objekt `CONFIG`.
 | `bots.schlammSparen` | 0,5 | so oft sparen Bots ihre Punkte, statt ein Schlammloch zu bauen (0 = nie, wie bis 17.11.2026) |
 | `grafik.auto` | 5 / 10 / 22 ms | so schnell muss ein Bild auf «Hoch» sein für «Ultra», «Hoch», «Mittel» (bis Fassung 1.7: 3,5 / 8 / 16 ms, seither rechnet «Hoch» mehr) |
 | `grafik.schaerfe` | Start 2,4, höchstens 4,7 und 8,4, mindestens 1,0 | Bildschärfe in Millionen Bildpunkten: womit «Automatisch» beginnt, wie fein es auf «Ultra» höchstens rechnet, was auch «150 %» nicht überschreitet und was «Automatisch» nie unterschreitet |
+| `grafik.sammeln` | 0,7 der Breite und Höhe | Bilder sammeln (ab «Mittel»): `teil` = so viel der Breite und Höhe wird gerechnet, `min` und `max` = so weit darf der Regler davon abweichen, `nachschaerfen` = Schärfung am Schluss. `an: false` oder `?bild=alt` = altes Verfahren |
+| `grafik.tiefeZuerst` | New York, Paris | Computer zeichnen dort zuerst nur die Entfernungen der Häuser (`?tiefe=0` schaltet es aus) |
+| `grafik.vorrang` | 45 / 60 / so viele wie möglich | Einstellung «Vorrang»: so viele Bilder pro Sekunde hält der Regler bei «Schärfe», «Ausgewogen» und «Bildrate», `min` = so weit darf er mit der Schärfe hinunter |
+| `grafik.regler` | siehe Kommentar | ab wann der Regler weniger oder wieder mehr Bildpunkte rechnet und wie lange er zwischen zwei Schritten wartet |
+| `grafik.schattenFest` | an | feste Schatten weit weg bleiben liegen (`?fest=0` schaltet es aus) |
 | `grafik.leben` | Gras 6000 / 14000 / 26000 | Gras, Blumen, Steine und Vögel pro Grafik-Stufe |
 | `grafik.leben.passanten` | 50 / 90 / 140 | Fussgänger in Paris und New York ab «Mittel» |
 | `grafik.lod` | 30 / 45 / 70 m | ab dieser Entfernung zeigen Autos ihre einfache Fassung («Mittel», «Hoch», «Ultra») |
