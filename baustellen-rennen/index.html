@@ -498,7 +498,7 @@ paris|0000WW@^RQVRmU_00000VRmU_ZE0pPZE0a/O,hh20002%ZDn+{000000000XXk:]1000000000
    Längen in Metern, Zeiten in Sekunden, Tempo in m/s (30 m/s = 108 km/h).
    ══════════════════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  version: '1.15',
+  version: '1.17',
 
   // ── Fahrphysik ──────────────────────────────────────────────────────────
   fahren: {
@@ -828,7 +828,8 @@ const CONFIG = {
     // Kamera und der Bildschärfe des Rennens. Die langsamste Stelle zählt (Fassung 1.13).
     // Schneller als … ms → diese Stufe; langsamer als «mittel» → «Niedrig». Software-Grafik bekommt immer «Niedrig».
     // Fassung 1.8: «Ultra» rechnet etwa doppelt so viel wie «Hoch», «Mittel» etwa halb so viel. Für 60 Bilder pro Sekunde darf ein Bild 16 ms dauern, mit Reserve für volle Rennen.
-    auto: { ultra: 5, hoch: 10, mittel: 22 },
+    // Fassung 1.17: Grenzen um ein Fünftel höher. Der Regler (TEIL «Regler», Einstellung «Vorrang») kann im Rennen die Hälfte der gerechneten Bildpunkte weglassen, bevor man etwas sieht, darum braucht es weniger Reserve
+    auto: { ultra: 6, hoch: 12, mittel: 26 },
     // Bildschärfe «Automatisch»: beginnt mit so vielen Millionen gerechneten Bildpunkten und wird schärfer, solange es flüssig bleibt;
     // auf «Ultra» bis zu ultraPunkte (Full HD wird damit 1,5-fach feiner gerechnet als der Bildschirm)
     schaerfe: { start: 2.4, ultraPunkte: 4.7, min: 1.0, hoechstens: 8.4 },      // min: so viele Millionen Bildpunkte rechnet «Automatisch» immer; hoechstens: auch «150 %» nie mehr als 4K
@@ -839,6 +840,19 @@ const CONFIG = {
     pressen: true,
     // Orte der Ecken mit 16 statt 32 Bit (Fassung 1.15, auf 1 bis 8 mm genau). false oder ?kurz=0 = wie bis 1.14
     kurz: true,
+    // Tiefe zuerst (Fassung 1.16): Häuser zeichnen auf Computern zuerst nur ihre Entfernung. Danach rechnet die Grafikkarte die teuren Mauern und Fenster nur noch dort, wo man sie sieht. ?tiefe=0 schaltet es aus
+    tiefeZuerst: { newyork: true, paris: true },
+    // Bilder sammeln (Fassung 1.16): teil = gerechnete Bildpunkte je Bildschirmpunkt in Breite und Höhe (0,7 = knapp die Hälfte aller Punkte), teilGross = dasselbe auf Bildschirmen mit grossen Punkten (Dichte unter 1,4), nachschaerfen und nachschaerfenFahrt = Schärfe am Schluss im Stand und in Fahrt (0 bis 1), kantenRuhe = um so viel weniger werden harte Kanten in Fahrt nachgeschärft, fein = um so viel feiner werden Texturen gelesen (in Texturstufen),
+    // min und max: So weit darf «Automatisch» davon abweichen (0,72 = ein Viertel aller Punkte, 1,2 = gut zwei Drittel). ?bild=alt schaltet es aus
+    sammeln: { an: true, teil: 0.7, teilGross: 0.8, min: 0.72, max: 1.2, nachschaerfen: 0.88, nachschaerfenFahrt: 0.95, kantenRuhe: 0.6, fein: -0.5 },
+    // Regler (Fassung 1.17, Teil 15b): zuLangsam und eng = ab diesem Anteil des Ziels rechnet er weniger Bildpunkte (Abstand der Bilder, Zeit der Grafikkarte), passt = dorthin zielt er,
+    // reicht und luft = darunter darf es wieder schärfer werden (vorsichtig, zügig), runter und rauf = Schritte, ruhe = Sekunden zwischen zwei Schritten, gras = Dichte beim letzten Sparschritt
+    regler: { zuLangsam: 1.06, eng: 0.95, passt: 0.82, reicht: 1.03, luft: 0.62, runter: 0.12, rauf: 0.04, ruhe: 1.5, gras: 0.7 },
+    // Feste Schatten liegen lassen (Fassung 1.17, Teil 8k4). false oder ?fest=0 = die ferne Schattenkarte entsteht in jedem Bild neu
+    schattenFest: true,
+    // Einstellung «Vorrang» (Fassung 1.17): ziel = so viele Bilder pro Sekunde hält der Regler (0 = so viele, wie der Bildschirm zeigen kann), min = so weit darf er mit der Schärfe hinunter
+    // (1 = CONFIG.grafik.sammeln.teil), halb = ab dieser Schärfe zeigt ein schneller Bildschirm lieber gleichmässig jedes zweite Bild
+    vorrang: { schaerfe: { ziel: 45, min: 1.0, halb: 1.2 }, ausgewogen: { ziel: 60, min: 0.72, halb: 0.9 }, bildrate: { ziel: 0, min: 0.6, halb: 0 } },
     // Rundumbilder für Spiegelungen entlang der Strecke (nur ab «Hoch»)
     sonden: { niedrig: 0, mittel: 0, hoch: 10, ultra: 16 },
     // So viele Rechenkerne helfen höchstens beim Bauen des Geländes (Teil 8m2); 0 = die Seite rechnet alles selbst
@@ -4167,6 +4181,8 @@ const Grafik = {
     // Fassung 1.8: zweites Richtungslicht ohne eigene Helligkeit, es trägt nur die Schattenkarte für die Ferne (Teil 8l); dazu Umgebungslicht aus dem Himmelsbild
     this.sonneFern = new THREE.DirectionalLight(0xffffff, 0); this.szene.add(this.sonneFern, this.sonneFern.target);
     this.umlicht = new THREE.LightProbe(); this.umlicht.intensity = 0; this.szene.add(this.umlicht);
+    // Die Lampen zählen auch im Durchgang «Tiefe zuerst» (Nach.zuerst) mit. Sonst wechselt three.js zweimal je Bild zwischen 0 und 2 Lampen, prüft jeden Stoff neu und übersetzt Schatten-Programme mitten im Rennen nochmals
+    for (const l of [this.licht, this.umlicht, this.sonne, this.sonneFern]) l.layers.enable(Licht.LAGE.tiefe);
     Himmel.init(); this.szene.add(Himmel.netz); Himmel.netz.visible = false;
     Teilchen.init(this.szene); Dunst.init(this.szene); Spuren.init(this.szene); Luft.init(); Teilchen.koerner();
     this.bereit = true;
@@ -4233,12 +4249,13 @@ const Grafik = {
   // Einstellung «Bildschärfe»: '75' … '150' = fest, sonst automatisch. Automatisch reicht auf «Ultra» bis 1,5-fach, solange der Bildschirm höchstens Full HD hat.
   schirmPunkte() { return window.innerWidth * window.innerHeight * (this.basisPR || 1) ** 2 / 1e6; },      // Millionen Bildpunkte des Bildschirms auf dieser Stufe
   schaerfeFest() { const v = parseInt(Speicher.daten.schaerfe, 10); return v >= 50 && v <= 200 ? (Nach.an ? Math.min(v / 100, Math.sqrt(CONFIG.grafik.schaerfe.hoechstens / this.schirmPunkte())) : Math.min(1, v / 100)) : 0; },
-  schaerfeMin() { return Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.min / this.schirmPunkte()), CONFIG.leistung.skalaMin, 1) : 0.85; },
-  schaerfeMax() { const s = this.schirmPunkte(), f = this.qualitaet === 'ultra' && Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.ultraPunkte / s), 1, 1.5) : 1; return Nach.an ? Math.min(f, Math.sqrt(Sparen.wert('punkte') / s)) : f; },
+  vorrang() { return CONFIG.grafik.vorrang[Speicher.daten.vorrang] || CONFIG.grafik.vorrang.ausgewogen; },
+  schaerfeMin() { if (Sammler.an()) return Math.max(this.vorrang().min, 0.3 / Sammler.teil()); return Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.min / this.schirmPunkte()), CONFIG.leistung.skalaMin, 1) : 0.85; },
+  schaerfeMax() { if (Sammler.an()) return Math.min(CONFIG.grafik.sammeln.max, Math.sqrt(Sparen.wert('punkte') / this.schirmPunkte()) / Sammler.teil()); const s = this.schirmPunkte(), f = this.qualitaet === 'ultra' && Nach.an ? clamp(Math.sqrt(CONFIG.grafik.schaerfe.ultraPunkte / s), 1, 1.5) : 1; return Nach.an ? Math.min(f, Math.sqrt(Sparen.wert('punkte') / s)) : f; },
   // Womit ein Rennen beginnt: fest eingestellt, sonst so scharf, wie es auf diesem Gerät zuletzt flüssig war (Takt.nachBild merkt es sich), beim ersten Mal CONFIG.grafik.schaerfe.start
   schaerfeStart() {
     const f = this.schaerfeFest(); if (f) return f; if (!Nach.an) return 1;
-    const g = (Speicher.daten.schaerfePunkte || {})[this.qualitaet]; return clamp(Math.sqrt((g > 0 ? g : CONFIG.grafik.schaerfe.start) / this.schirmPunkte()), this.schaerfeMin(), g > 0 ? this.schaerfeMax() : Math.min(1, this.schaerfeMax()));
+    const g = (Speicher.daten.schaerfePunkte || {})[this.qualitaet]; if (Sammler.an()) return clamp(g > 0 ? Math.sqrt(g / this.schirmPunkte()) : 1, this.schaerfeMin(), this.schaerfeMax()); return clamp(Math.sqrt((g > 0 ? g : CONFIG.grafik.schaerfe.start) / this.schirmPunkte()), this.schaerfeMin(), g > 0 ? this.schaerfeMax() : Math.min(1, this.schaerfeMax()));
   },
 
   // ── Welt aus den Streckendaten erzeugen ─────────────────────────────────
@@ -4247,7 +4264,7 @@ const Grafik = {
   // Die alte Landschaft ganz abbauen, bevor die neue entsteht: Formen, Instanzen, gemalte Bilder, Schilder, Werbung, Pflanzenbilder und Rundumbilder.
   // Bis Fassung 1.13 blieben ein Teil der Bilder und alle Instanzen liegen, bei jedem Wechsel der Strecke kamen welche dazu
   weltWeg() {
-    const w = this.welt, T = new Set(); if (!w) return; this.szene.remove(w);
+    const w = this.welt, T = new Set(); if (!w) return; Sammler.leere(); Licht.festListe = []; Licht.festNeu = true; this.szene.remove(w);
     w.traverse((o) => {
       if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose();
       for (const m of [].concat(o.material || [])) { for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) if (m[k]) T.add(m[k]); for (const U of [m.uniforms, m._eigen]) for (const n in U || {}) if (U[n] && U[n].value) T.add(U[n].value); }
@@ -4671,6 +4688,10 @@ const Presse = {
     return uvec2(dreh(z.x), dreh(z.y));
   }
   void main() { ivec2 b0 = ivec2(gl_FragCoord.xy) * 4; for (int i = 0; i < 16; i++) P[i] = farbe(b0 + ivec2(i & 3, i >> 2)); o = uvec4(halb(0), halb(1)); }`,
+  // Relief (Fassung 1.17): Neigung und Glanz haben nichts miteinander zu tun, in einem Block würden sie grob. Darum liegen zuerst alle Neigungen (zwei Werte je Lage),
+  // dahinter die Glanzwerte von je zwei Lagen zusammen: 12 statt 32 Bit je Bildpunkt
+  get BC5R() { return this.BC5.replace(this.HOL, this.GLANZ); }, get EACR() { return this.EAC.replace(this.HOL, this.GLANZ); },
+  HOL: 'P[i] = farbe(b0 + ivec2(i & 3, i >> 2));', GLANZ: 'P[i] = vec3(texelFetch(t, ivec3(min(b0 + ivec2(i & 3, i >> 2), rand), 2 * lage), stufe).b, texelFetch(t, ivec3(min(b0 + ivec2(i & 3, i >> 2), rand), min(2 * lage + 1, textureSize(t, 0).z - 1)), stufe).b, 0.0) * 255.0;',
   // Mit Deckkraft (ALPHA): dieselbe Gerade, aber durch vier Werte. ASTC hat dann sechs statt acht Zwischenstufen (Dreier-Ziffern), BC7 weiterhin sechzehn
   ASTCA: `
   float W(int i) { return float(i < 3 ? (i * 25 + 0) / 2 : 64 - ((5 - i) * 25) / 2) / 64.0; }
@@ -4729,19 +4750,19 @@ const Presse = {
   },
   // Bild t (roh, mit allen kleinen Fassungen) von b × h Punkten pressen. srgb: Farbe, sonst Zahlen; lagen: Bildstapel; zwei: nur Rot und Grün, alpha: mit Deckkraft.
   // Liefert das neue Bild (Einstellungen übernommen) und löscht das alte, oder null, wenn es nicht geht
-  presse(t, b, h, { srgb = true, stufen = 0, lagen = 0, zwei = false, alpha = false } = {}) {
-    const K = this.kann(), A = K && (zwei ? K.zwei : K.farbe); if (!A || b % 4 || h % 4) return null; const V = this.programm(A[0] + (alpha ? 'A' : ''), !!lagen); if (!V) { this.art = null; return null; }
+  presse(t, b, h, { srgb = true, stufen = 0, lagen = 0, zwei = false, alpha = false, relief = false } = {}) {
+    const K = this.kann(), A = K && (zwei || relief ? K.zwei : K.farbe); if (!A || b % 4 || h % 4) return null; const roh = lagen, V1 = this.programm(A[0] + (alpha ? 'A' : ''), !!lagen), V2 = relief ? this.programm(A[0] + 'R', true) : V1; if (!V1 || !V2) { this.art = null; return null; } let V = V1; if (relief) lagen += Math.ceil(roh / 2);
     const t0 = performance.now(), R = Grafik.renderer, gl = R.getContext(), Z = lagen ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, F = srgb ? A[2] : A[1], n = stufen || Math.floor(Math.log2(Math.max(b, h))) + 1, S = this.STREIFEN;
     while (gl.getError()) ;                                                       // alte Meldungen zählen nicht
     R.state.unbindTexture(); gl.activeTexture(gl.TEXTURE0); const neu = gl.createTexture(), zw = gl.createTexture(), fb = gl.createFramebuffer(), pu = gl.createBuffer(), va = gl.createVertexArray(), bB = Math.ceil(b / 4), bH = Math.min(S, Math.ceil(h / 4));
     gl.bindTexture(Z, neu); if (lagen) gl.texStorage3D(Z, n, F, b, h, lagen); else gl.texStorage2D(Z, n, F, b, h);
     gl.bindTexture(gl.TEXTURE_2D, zw); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, bB, bH); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pu); gl.bufferData(gl.PIXEL_PACK_BUFFER, bB * bH * 16, gl.STREAM_COPY); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, zw, 0);
-    gl.useProgram(V.P); gl.bindVertexArray(va); for (const q of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.RASTERIZER_DISCARD]) gl.disable(q); gl.colorMask(true, true, true, true); gl.uniform1i(V.srgb, srgb ? 1 : 0); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.bindVertexArray(va); for (const q of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.RASTERIZER_DISCARD]) gl.disable(q); gl.colorMask(true, true, true, true); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     let summe = 0, voll = 0;
     for (let s = 0; s < n; s++) {
-      const x = Math.max(1, b >> s), y = Math.max(1, h >> s), X = Math.ceil(x / 4), Y = Math.ceil(y / 4); gl.uniform1i(V.stufe, s); gl.uniform2i(V.rand, x - 1, y - 1); summe += X * Y * 16 * (lagen || 1); voll += x * y * 4 * (lagen || 1);
-      for (let l = 0; l < (lagen || 1); l++) { if (lagen) gl.uniform1i(V.lage, l);
+      const x = Math.max(1, b >> s), y = Math.max(1, h >> s), X = Math.ceil(x / 4), Y = Math.ceil(y / 4), stelle = () => { gl.useProgram(V.P); gl.uniform1i(V.srgb, srgb ? 1 : 0); gl.uniform1i(V.stufe, s); gl.uniform2i(V.rand, x - 1, y - 1); }; V = V1; stelle(); summe += X * Y * 16 * (lagen || 1); voll += x * y * 4 * (roh || 1);
+      for (let l = 0; l < (lagen || 1); l++) { if (relief && l === roh) { V = V2; stelle(); } if (lagen) gl.uniform1i(V.lage, l < roh ? l : l - roh);
         for (let z = 0; z < Y; z += S) {
           const H = Math.min(S, Y - z), by = X * H * 16; gl.uniform1i(V.zeile, z); gl.viewport(0, 0, X, H); gl.bindTexture(Z, t); gl.drawArrays(gl.TRIANGLES, 0, 3);
           gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pu); gl.readPixels(0, 0, X, H, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindTexture(Z, neu); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pu);
@@ -4756,6 +4777,12 @@ const Presse = {
   },
   // Rohes Bild der Grafikkarte als three-Bild. dispose() löscht es
   huelle(t) { const R = Grafik.renderer, T = new THREE.Texture(), p = R.properties.get(T); p.__webglTexture = t; p.__webglInit = true; T.addEventListener('dispose', () => { R.getContext().deleteTexture(t); R.properties.remove(T); }); return T; },
+  // Dasselbe für ein fertig gerechnetes Bild (THREE.DataTexture): Danach liegt es weder im Hauptspeicher noch ungepresst auf der Grafikkarte
+  daten(T, alpha = false) {
+    const c = T.image, R = Grafik.renderer; if (!R || !this.kann() || c.width % 4 || c.height % 4) return T;
+    R.initTexture(T); const g = this.presse(R.properties.get(T).__webglTexture, c.width, c.height, { alpha }); if (!g) return T;
+    R.properties.remove(T); T.source.data = null; return this.huelle(g);
+  },
   // Gemalte Leinwand, die sich nie mehr ändert: hochladen, pressen, Leinwand freigeben. Geht es nicht, bleibt alles, wie es ist
   leinwand(T, alpha = false) {
     const c = T.image, R = Grafik.renderer; if (!R || !this.kann() || c.width % 4 || c.height % 4) return T;
@@ -4775,15 +4802,15 @@ const Sparen = {
   // Was jede Grafikstufe ohne Sparen bekommt. tafeln und werbung: Feinheit der Schilder- und Werbebilder (1 = 2048 Punkte breit), nah und fern: Schattenkarten,
   // sonden: Rundumbilder für Spiegelungen, himmel: Breite des Himmelsbilds, fernbild: Bilder ferner Pflanzen, glaetten: Punkte pro Bildpunkt, punkte: höchstens so viele Millionen gerechnete Bildpunkte
   STUFEN: {
-    niedrig: { tafeln: 0.5, werbung: 0.34, nah: 0, fern: 0, sonden: 0, himmel: 2048, fernbild: 1, glaetten: 4, boost: 256, fotos: 256, punkte: 99 },
-    mittel: { tafeln: 1, werbung: 0.375, nah: 2048, fern: 0, sonden: 0, himmel: 3072, fernbild: 1, glaetten: 4, boost: 512, fotos: 512, punkte: 99 },
-    hoch: { tafeln: 1, werbung: 1, nah: 2048, fern: 2048, sonden: 10, himmel: 4608, fernbild: 1, glaetten: 4, boost: 1024, fotos: 1024, punkte: 99 },
-    ultra: { tafeln: 2, werbung: 1.5, nah: 4224, fern: 3072, sonden: 16, himmel: 6144, fernbild: 1, glaetten: 4, boost: 1536, fotos: 1024, punkte: 99 },
+    niedrig: { tafeln: 0.5, werbung: 0.34, nah: 0, fern: 0, festkarte: 0, sonden: 0, himmel: 2048, fernbild: 1, glaetten: 4, boost: 256, fotos: 256, punkte: 99 },
+    mittel: { tafeln: 1, werbung: 0.375, nah: 2048, fern: 0, festkarte: 0, sonden: 0, himmel: 3072, fernbild: 1, glaetten: 4, boost: 512, fotos: 512, punkte: 99 },
+    hoch: { tafeln: 1, werbung: 1, nah: 2048, fern: 2048, festkarte: 1, sonden: 10, himmel: 4608, fernbild: 1, glaetten: 4, boost: 1024, fotos: 1024, punkte: 99 },
+    ultra: { tafeln: 2, werbung: 1.5, nah: 4224, fern: 3072, festkarte: 1, sonden: 16, himmel: 6144, fernbild: 1, glaetten: 4, boost: 1536, fotos: 1024, punkte: 99 },
   },
   // Reihenfolge beim Sparen: zuerst, was man am wenigsten sieht. 'schirm' = so viele Bildpunkte, wie der Bildschirm hat. SCHRITTE: so weit darf jede Sparstufe gehen. Die ersten
-  // 19 Schritte sieht man auf einem Handy auch im Vergleich kaum. Weiter geht es erst ab Sparstufe 2 (wenig Speicher oder nach einem Absturz), alles erst in der letzten
-  REIHE: [['punkte', 'schirm'], ['nah', 3072], ['boost', 1024], ['sonden', 10], ['fern', 2048], ['werbung', 1], ['fernbild', 0.75], ['himmel', 4608], ['glaetten', 2], ['sonden', 7], ['tafeln', 1.25], ['werbung', 0.75], ['nah', 2560], ['tafeln', 1], ['nah', 2048], ['boost', 512], ['himmel', 3072], ['fern', 1536], ['sonden', 5],
-    ['punkte', 1.9], ['tafeln', 0.75], ['werbung', 0.5], ['fernbild', 0.5], ['fotos', 512], ['punkte', 1.4], ['himmel', 2048], ['tafeln', 0.5], ['punkte', 1.0], ['nah', 1536], ['fern', 1024], ['sonden', 3], ['fotos', 256]], SCHRITTE: [19, 19, 24, 99],
+  // 20 Schritte sieht man auf einem Handy auch im Vergleich kaum. Weiter geht es erst ab Sparstufe 2 (wenig Speicher oder nach einem Absturz), alles erst in der letzten
+  REIHE: [['punkte', 'schirm'], ['nah', 3072], ['boost', 1024], ['sonden', 10], ['fern', 2048], ['werbung', 1], ['fernbild', 0.75], ['himmel', 4608], ['glaetten', 2], ['sonden', 7], ['tafeln', 1.25], ['werbung', 0.75], ['nah', 2560], ['tafeln', 1], ['nah', 2048], ['boost', 512], ['himmel', 3072], ['fern', 1536], ['festkarte', 0], ['sonden', 5],
+    ['punkte', 1.9], ['tafeln', 0.75], ['werbung', 0.5], ['fernbild', 0.5], ['fotos', 512], ['punkte', 1.4], ['himmel', 2048], ['tafeln', 0.5], ['punkte', 1.0], ['nah', 1536], ['fern', 1024], ['sonden', 3], ['fotos', 256]], SCHRITTE: [20, 20, 25, 99],
   // Formen der Landschaft und Autos auf der Grafikkarte in MB, gemessen (Teil 8c rechnet damit, es zeichnet nichts danach)
   FORMEN: { kiesgrube: [9, 14, 41, 69], bergpass: [8, 18, 56, 95], himalaya: [8, 17, 37, 66], aegypten: [8, 25, 43, 66], paris: [10, 72, 119, 188], newyork: [12, 77, 124, 192] },
 
@@ -4809,11 +4836,16 @@ const Sparen = {
   schirmPunkte() { return window.innerWidth * window.innerHeight * (Grafik.basisPR || 1) ** 2 / 1e6; },
   // So viele Millionen Bildpunkte rechnet das Zwischenbild höchstens
   punkteMax(q) { const S = this.schirmPunkte(), C = CONFIG.grafik.schaerfe, v = parseInt(Speicher.daten.schaerfe, 10) || 0; return v ? Math.min(C.hoechstens, S * v * v / 1e4) : q === 'ultra' ? clamp(C.ultraPunkte, S, S * 2.25) : S; },
+  // Zwischenbilder in MB: Beim Sammeln (Teil 8g2) rund die Hälfte der Bildpunkte ohne Kantenglättung, dazu zwei Bilder in Bildschirmgrösse
+  bilder(i, q, w, S) {
+    const C = CONFIG.grafik.sammeln, M = 1048576, je = i > 1 ? 20 : 11, v = parseInt(Speicher.daten.schaerfe, 10) / 100 || C.max; if (!i) return S * 44 / M;
+    return Sammler.geht() ? (Math.min(S * (Math.min(v, 1.5) * Sammler.anteil()) ** 2, w.punkte * 1e6) * (8 + je + (i > 1 ? 2 : 0)) + S * 8) / M : (Math.min(this.punkteMax(q), w.punkte) * 1e6 * (8 * w.glaetten + je)) / M;
+  },
   // Grafikspeicher in MB für eine Strecke mit den Werten w
   schaetze(id, q, w) {
-    const i = Object.keys(this.STUFEN).indexOf(q), M = 1048576, L = LANDSCHAFT[id] || {}, stadt = !!L.stadt, S = this.schirmPunkte() * 1e6, P = Math.min(this.punkteMax(q), w.punkte) * 1e6, hoch = (L.tafeln && L.tafeln[q]) || (typeof L.tafeln === 'number' ? L.tafeln : 1), n = (FOTO_LISTE[id] || []).length, B = 2048 * w.tafeln, g = Presse.kann() ? 0.25 : 1;      // g: gepresste Bilder brauchen ein Viertel (Teil 8c2)
+    const i = Object.keys(this.STUFEN).indexOf(q), M = 1048576, L = LANDSCHAFT[id] || {}, stadt = !!L.stadt, S = this.schirmPunkte() * 1e6, hoch = (L.tafeln && L.tafeln[q]) || (typeof L.tafeln === 'number' ? L.tafeln : 1), n = (FOTO_LISTE[id] || []).length, B = 2048 * w.tafeln, g = Presse.kann() ? 0.25 : 1;      // g: gepresste Bilder brauchen ein Viertel (Teil 8c2)
     const t = {
-      schirm: S * 8 / M, zwischenbilder: i ? P * (8 * w.glaetten + (i > 1 ? 20 : 11)) / M : S * 44 / M, schatten: (w.nah ** 2 + w.fern ** 2) * 2 / M, spiegelungen: w.sonden ? 3 + w.sonden * 3 * g : 9, schilder: g * B * B * hoch * 5.333 / M,
+      schirm: S * 8 / M, zwischenbilder: this.bilder(i, q, w, S), schatten: (w.nah ** 2 + w.fern ** 2 * (1 + w.festkarte)) * 2 / M, spiegelungen: w.sonden ? 3 + w.sonden * 3 * g : 9, schilder: g * B * B * hoch * 5.333 / M,
       werbung: id === 'newyork' ? g * 2048 * 2560 * w.werbung ** 2 * 5.333 / M : 0, himmel: g * w.himmel ** 2 * 0.637 / M, fotos: (i ? 1 + g : g) * w.fotos ** 2 * 5.333 * n / M, pflanzen: [4, 14, 32, 50][i] * (g < 1 ? 0.375 : 1) * w.fernbild ** 2 + (i > 1 ? 11 : 3), boost: g * w.boost ** 2 * 5.333 / M, formen: (this.FORMEN[id] || this.FORMEN.kiesgrube)[i], rest: (i > 1 ? 24 : 12) + (stadt ? 12 : 0),
     };
     t.summe = Object.values(t).reduce((a, b) => a + b, 0); return t;
@@ -4823,7 +4855,7 @@ const Sparen = {
     const q = Grafik.qualitaet, w = this.grund(q), G = this.grenze(), S = this.schirmPunkte(), weg = []; let mb = this.schaetze(id, q, w).summe;
     for (const [n, v0] of this.REIHE.slice(0, this.SCHRITTE[this.stufe()])) { if (mb <= G) break; if (n === 'sonden' && Presse.kann()) continue; const v = v0 === 'schirm' ? Math.max(S, 1) : v0; if (!(v < (n === 'punkte' ? Math.min(w[n], this.punkteMax(q)) : w[n]))) continue; w[n] = v; if (!weg.includes(n)) weg.push(n); mb = this.schaetze(id, q, w).summe; }
     const alt = this.plan && this.plan.q === q ? this.plan.w : {}; this.plan = { q, w, mb: Math.round(mb), id, weg, passt: mb <= G, stufe: this.stufe(), grenze: G };
-    if (Grafik.renderer && (alt.nah !== w.nah || alt.fern !== w.fern)) Licht.karten(q);
+    if (Grafik.renderer && (alt.nah !== w.nah || alt.fern !== w.fern || alt.festkarte !== w.festkarte)) Licht.karten(q);
     if (Nach.an && (alt.glaetten !== w.glaetten || alt.punkte !== w.punkte)) { Nach.breite = 0; const m = Grafik.schaerfeMax(); if (Grafik.skala > m) Grafik.setzeSkala(m); }
     return this.plan;
   },
@@ -5254,8 +5286,9 @@ Object.assign(Grafik, {
     // nur auf, sieht das genau gleich aus, kostet aber jedes Mal einen zweiten Zeichenaufruf. Scheiben und Wolken bleiben, wie sie sind.
     this.szene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transparent && !m.depthWrite && m.side === THREE.DoubleSide && (m.polygonOffset || m.blending === THREE.AdditiveBlending)) m.forceSinglePass = true; });
     try {
-      Re.setRenderTarget(Nach.an ? this._vorZiel : null);
+      Sammler.setzeUm(Sammler.an()); Re.setRenderTarget(Nach.an ? this._vorZiel : null);
       const stoffe = Re.compile(this.szene, this._vorKam), bilder = new Set();
+      for (const m of Sammler.bereite(Re, this._vorKam)) stoffe.add(m);      // Regen, Funken und Feuerwerk, die nach dem Sammeln scharf darüber kommen
       // Bilder (Lack, Schmutz, Schilder) gleich hochladen, nicht erst, wenn ein Auto zum ersten Mal ins Bild fährt
       if (Re.initTexture) for (const m of stoffe) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'bumpMap']) if (m[k] && m[k].isTexture && !m[k].isRenderTargetTexture) bilder.add(m[k]);
       // … auch die Bilder eigener Shader (Lichtpunkte, Rauch), die erst später im Rennen ins Bild kommen
@@ -5278,6 +5311,8 @@ Object.assign(Grafik, {
       this.szene.fog = nebel; Vorwaermer.sammle(this.szene);
       // Knochen-Texturen beweglicher Figuren ebenfalls gleich anlegen
       this.szene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton && !o.skeleton.boneTexture && o.skeleton.computeBoneTexture) { o.skeleton.computeBoneTexture(); if (Re.initTexture && o.skeleton.boneTexture) Re.initTexture(o.skeleton.boneTexture); } });
+      // «Tiefe zuerst» zeichnet Häuser und Mauern mit einem eigenen Stoff: auch den jetzt schon übersetzen
+      if (Nach.an && Nach.tiefeAn()) { const m = Nach.tiefeStoff(), da = new Set(), tief = new THREE.Scene(); this.szene.traverse((o) => { if (o.isMesh && (o.layers.mask & (1 << Licht.LAGE.tiefe)) && !da.has(!!o.isInstancedMesh)) { da.add(!!o.isInstancedMesh); tief.children.push(Object.create(o, { material: { value: m }, children: { value: [] } })); } }); Re.setRenderTarget(this._vorZiel); for (const x of Re.compile(tief, this._vorKam, this.szene)) stoffe.add(x); }
       // Shader der Nachbearbeitung gleich mit übersetzen
       for (const m of Licht.kanteStoffe()) { Licht._kanteNetz.material = m; Re.compile(Licht._kanteSzene, Licht._kanteKam); stoffe.add(m); Vorwaermer.voll(m, Licht._kanteSzene, Licht._kanteNetz, Licht._kanteKam); }
       if (this.schildSzene && this.schildSzene.children.length) { Re.setRenderTarget(null); for (const m of Re.compile(this.schildSzene, this._vorKam)) { stoffe.add(m); if (m.map && Re.initTexture) Re.initTexture(m.map); } }      // Namensschilder: eigene Szene, direkt auf den Bildschirm
@@ -9732,7 +9767,8 @@ const Nach = {
     this.netz = new THREE.Mesh(g, null); this.netz.frustumCulled = false;
     this.szene = new THREE.Scene(); this.szene.add(this.netz);
     const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-    const M = (fs, u, mehr) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, fog: false }, mehr || {}));
+    // Handys lesen Bilder ohne diese Zeile nur mit halber Genauigkeit. Für Entfernungen reicht das nicht (Streifen in der Umgebungsverdeckung, Fassung 1.16)
+    const M = (fs, u, mehr) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: 'precision highp sampler2D;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, fog: false }, mehr || {}));
     const B = () => ({ value: null }), V2 = () => ({ value: new THREE.Vector2() }), V3 = (a) => ({ value: new THREE.Vector3(...(a || [1, 1, 1])) }), Z = (v) => ({ value: v });
     const kopf = 'uniform sampler2D tBild; uniform vec2 px; varying vec2 vUv;\n';
     const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true };
@@ -9758,7 +9794,7 @@ const Nach = {
     // grossen Tiefenbild. Alle Zugriffe ohne Ableitungen (textureLod, texelFetch): nur so überspringt die Grafikkarte wirklich, was nicht nötig ist.
     this.mWeite = M(`uniform sampler2D tTiefe; uniform float nah, fern;
       void main() { float z = texelFetch(tTiefe, min(ivec2(gl_FragCoord.xy) * 2 + 1, textureSize(tTiefe, 0) - 1), 0).x; gl_FragColor = vec4(z >= 0.99999 ? 9999.0 : nah * fern / (fern - z * (fern - nah)), 0.0, 0.0, 1.0); }`, { tTiefe: B(), nah: Z(0.5), fern: Z(1400) });
-    this.mAO = M(`uniform sampler2D tWeite; uniform vec2 px, mass, umkehr; uniform float radius; varying vec2 vUv;
+    this.mAO = M(`uniform sampler2D tWeite; uniform vec2 px, mass, umkehr; uniform float radius, dreh; uniform int viele; varying vec2 vUv;
       vec3 ort(vec2 uv) { float t = textureLod(tWeite, uv, 0.0).x; return vec3((uv * 2.0 - 1.0) * umkehr * t, -t); }
       void main() {
         vec3 p = ort(vUv);
@@ -9767,9 +9803,9 @@ const Nach = {
         vec3 dx = abs(r.z - p.z) < abs(p.z - l.z) ? r - p : p - l, dy = abs(o.z - p.z) < abs(p.z - u.z) ? o - p : p - u;
         vec3 n = normalize(cross(dx, dy)), V = normalize(-p); p += n * (0.004 * -p.z + 0.004);
         vec2 rs = min(radius * mass / max(-p.z, 0.6), vec2(0.22));                      // Radius auf dem Bildschirm
-        ivec2 q = ivec2(gl_FragCoord.xy); float w0 = float((((q.x + q.y) & 3) << 2) + (q.x & 3)) / 16.0, s0 = float((q.y - q.x) & 3) / 4.0, summe = 0.0;
+        ivec2 q = ivec2(gl_FragCoord.xy); float w0 = float((((q.x + q.y) & 3) << 2) + (q.x & 3)) / 16.0, s0 = fract(float((q.y - q.x) & 3) / 4.0 + dreh * 0.7549), summe = 0.0; w0 = fract(w0 + dreh);      // dreh: Beim Sammeln schaut jedes Bild in andere Richtungen (Fassung 1.17)
         for (int i = 0; i < RICHTUNGEN; i++) {
-          float a = (float(i) + w0) * 3.14159265 / float(RICHTUNGEN); vec2 om = vec2(cos(a), sin(a));
+          if (i >= viele) break; float a = (float(i) + w0) * 3.14159265 / float(viele); vec2 om = vec2(cos(a), sin(a));
           vec3 dir = vec3(om, 0.0), orth = dir - dot(dir, V) * V, achse = normalize(cross(dir, V)), pn = n - achse * dot(n, achse);
           float pl = length(pn), cn = clamp(dot(pn, V) / max(pl, 1e-4), -1.0, 1.0), N = sign(dot(orth, pn)) * acos(cn), h1 = -1.0, h2 = -1.0;
           for (int j = 0; j < SCHRITTE; j++) {
@@ -9780,9 +9816,9 @@ const Nach = {
           float b2 = N + max(-acos(h2) - N, -1.5707963), b1 = N + min(acos(h1) - N, 1.5707963), sn = sin(N);
           summe += pl * 0.25 * ((cn + 2.0 * b1 * sn - cos(2.0 * b1 - N)) + (cn + 2.0 * b2 * sn - cos(2.0 * b2 - N)));
         }
-        float ao = clamp(summe / float(RICHTUNGEN), 0.0, 1.0), t = clamp(-p.z / 300.0, 0.0, 0.999) * 255.0;
+        float ao = clamp(summe / float(viele), 0.0, 1.0), t = clamp(-p.z / 300.0, 0.0, 0.999) * 255.0;
         gl_FragColor = vec4(mix(ao, 1.0, smoothstep(90.0, 260.0, -p.z)), floor(t) / 255.0, fract(t), 1.0);
-      }`, { tWeite: B(), px: V2(), umkehr: V2(), mass: V2(), radius: Z(1.7) });
+      }`, { tWeite: B(), px: V2(), umkehr: V2(), mass: V2(), radius: Z(1.7), dreh: Z(0), viele: Z(1) });
     this.mAOGlatt = M(kopf + `void main() {
         ivec2 p = ivec2(gl_FragCoord.xy), e = textureSize(tBild, 0) - 1; vec4 m = texelFetch(tBild, p, 0); float t = m.g * 255.0 + m.b, s = 0.0, w = 0.0;
         if (t > 222.0) { gl_FragColor = m; return; }                                   // so weit weg gibt es keine Verdeckung mehr
@@ -9825,7 +9861,7 @@ const Nach = {
       { tBild: B(), tLeucht: B(), tAO: B(), tTiefe: B(), tRauch: B(), tStrahl: B(), px: V2(), pxAO: V2(), leuchten: Z(0.5), saettigung: Z(1), kontrast: Z(1), vignette: Z(0.3), aoKraft: Z(0), rauch: Z(0), strahl: Z(0), heben: Z(0), nah: Z(0.5), fern: Z(1400),
         tonung: V3(), tiefen: V3(), hoehen: V3(), toneMappingExposure: Z(1) });
     // Auf den Bildschirm: weich vergrössern (Catmull-Rom) oder verkleinern, dann leicht nachschärfen, ohne helle Säume zu erzeugen
-    this.mScharf = M(kopf + `uniform vec2 gr; uniform float schaerfe, klein; vec4 bild(vec2 uv) { return textureLod(tBild, uv, 0.0); } void main() {
+    this.mScharf = M(kopf + `uniform vec2 gr; uniform float schaerfe, klein, ruhe; vec4 bild(vec2 uv) { return textureLod(tBild, uv, 0.0); } void main() {
         vec3 e;
         if (klein > 1.05) { vec2 o = px * (klein - 0.5) * 0.5; e = (bild(vUv + vec2(-o.x, -o.y)).rgb + bild(vUv + vec2(o.x, -o.y)).rgb + bild(vUv + vec2(-o.x, o.y)).rgb + bild(vUv + o).rgb) * 0.25; }
         else if (klein > 0.98) e = bild(vUv).rgb;
@@ -9837,9 +9873,9 @@ const Nach = {
         }
         vec2 s = px * max(1.0, klein); vec3 a = bild(vUv + vec2(0.0, s.y)).rgb, b = bild(vUv - vec2(0.0, s.y)).rgb, c = bild(vUv + vec2(s.x, 0.0)).rgb, d = bild(vUv - vec2(s.x, 0.0)).rgb;
         vec3 mn = min(min(a, b), min(c, d)), mx = max(max(a, b), max(c, d)), h1 = min(mn, e) / (4.0 * mx + 1e-3), h2 = (1.0 - max(mx, e)) / (4.0 * mn - 4.0 - 1e-3), k3 = max(-h1, h2);
-        float k = max(-0.1875, min(max(k3.r, max(k3.g, k3.b)), 0.0)) * schaerfe;
+        float k = max(-0.1875, min(max(k3.r, max(k3.g, k3.b)), 0.0)) * schaerfe * (1.0 - ruhe * smoothstep(0.12, 0.4, dot(max(mx, e) - min(mn, e), vec3(0.3333))));      // ruhe: in Fahrt harte Kanten weniger nachschärfen, sonst sieht man dort Zacken
         gl_FragColor = vec4(clamp((k * (a + b + c + d) + e) / (4.0 * k + 1.0), 0.0, 1.0), 1.0);
-      }`, { tBild: B(), px: V2(), gr: V2(), schaerfe: Z(0.5), klein: Z(1) });
+      }`, { tBild: B(), px: V2(), gr: V2(), schaerfe: Z(0.5), klein: Z(1), ruhe: Z(0) });
     this.bereit = true;
   },
 
@@ -9858,7 +9894,7 @@ const Nach = {
     if (this.ziel) { if (this.ziel.depthTexture) this.ziel.depthTexture.dispose(); this.ziel.dispose(); this.ziel = null; }
     for (const z of this.kette) z.dispose();
     this.kette = [];
-    this.spiegel = null; for (const n of ['weite', 'aoZiel', 'aoZiel2', 'misch', 'rauch', 'strahl1', 'strahl2', 'spiegelBild']) if (this[n]) { this[n].dispose(); this[n] = null; }
+    this.spiegel = null; for (const n of ['weite', 'aoZiel', 'aoZiel2', 'misch', 'rauch', 'rauchV', 'strahl1', 'strahl2', 'spiegelBild']) if (this[n]) { this[n].dispose(); this[n] = null; }
   },
   // Kompaktes Zahlenformat für Bilder ohne Deckkraft: halb so viele Daten wie 16 Bit pro Kanal. Auf Handys und Laptops ohne eigene Grafikkarte zählt jedes Byte.
   // Bis Fassung 1.13 nur für das Hauptbild von «Mittel» und «Hoch», jetzt auf allen Stufen und auch für das Leuchten und die Rundumbilder
@@ -9871,16 +9907,16 @@ const Nach = {
     // Kantenglättung: vier Punkte pro Bildpunkt. Ist das Bild ohnehin deutlich feiner als die Seite (Bildschirm mit doppelter Dichte), genügen zwei: Das kostet halb so
     // viel Speicherverkehr und ist auf Laptops ohne eigene Grafikkarte der grösste einzelne Posten. «Ultra» behält immer vier.
     this.glaetten = Math.min(Sparen.wert('glaetten'), !this.fein && w >= 1.35 * window.innerWidth ? 2 : 4);
-    this.ziel = klein(new THREE.WebGLRenderTarget(w, h, { type: art, samples: this.glaetten, depthBuffer: true, stencilBuffer: false }));
-    if (this.ao || this.weich || this.strahlen) { this.ziel.depthTexture = new THREE.DepthTexture(w, h); this.ziel.depthTexture.type = THREE.UnsignedIntType; }
+    this.ziel = klein(new THREE.WebGLRenderTarget(w, h, { type: art, samples: this.sammeln ? 0 : this.glaetten, depthBuffer: true, stencilBuffer: false }));
+    if (this.ao || this.weich || this.strahlen || this.sammeln) { this.ziel.depthTexture = new THREE.DepthTexture(w, h); this.ziel.depthTexture.type = THREE.UnsignedIntType; }
     this.misch = ZB(w, h);
     let bw = w, bh = h;
     for (let i = 0; i < this.stufen; i++) { bw /= 2; bh /= 2; this.kette.push(klein(ZB(bw, bh, { type: art }))); }
     if (this.ao) { this.weite = ZB(w / 2, h / 2, { type: E.has('EXT_color_buffer_float') ? THREE.FloatType : art, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoZiel = ZB(w / 2, h / 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoZiel2 = ZB(w / 2, h / 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
-    if (this.weich) this.rauch = ZB(w / 2, h / 2, { type: art });
+    if (this.weich) { this.rauch = ZB(w / 2, h / 2, { type: art }); if (this.sammeln) this.rauchV = ZB(w / 2, h / 2, { type: art }); } this.rauchWar = false;      // rauchV: Rauchbild des letzten Bildes (für den Sammler)
     if (this.strahlen) { this.strahl1 = klein(ZB(w / 4, h / 4, { type: art })); this.strahl2 = klein(ZB(w / 4, h / 4, { type: art })); }
     // auf der Grafikkarte gleich anlegen, nicht erst mitten im Rennen, wenn zum ersten Mal Rauch oder Lichtstrahlen im Bild sind
-    const R = Grafik.renderer, vorher = R.getRenderTarget(); for (const z of [this.rauch, this.strahl1, this.strahl2]) if (z) R.setRenderTarget(z); R.setRenderTarget(vorher);
+    const R = Grafik.renderer, vorher = R.getRenderTarget(); for (const z of [this.rauch, this.rauchV, this.strahl1, this.strahl2]) if (z) R.setRenderTarget(z); R.setRenderTarget(vorher);
   },
   // ── Spiegelbild (Teil 8l2) ── Jede Ansicht sucht im letzten Bild, das mit ihrer eigenen Kamera entstand
   spiegelStand() {
@@ -9909,14 +9945,22 @@ const Nach = {
     R.render(this.szene, this.kam);
   },
   // Alle Shader der Nachbearbeitung schon beim Laden übersetzen
-  stoffe() { return this.bereit ? [this.mHalb, this.mHell, this.mKlein, this.mGross, this.mWeite, this.mAO, this.mAOGlatt, this.mMaske, this.mStrahl, this.mMisch, this.mScharf] : []; },
+  stoffe() { return this.bereit ? [this.mHalb, this.mHell, this.mKlein, this.mGross, this.mWeite, this.mAO, this.mAOGlatt, this.mMaske, this.mStrahl, this.mMisch, this.mScharf].concat(Sammler.an() ? Sammler.init() : []) : []; },
 
   // Zwischenbilder in der Grösse anlegen, die der Bildschirm und die Bildschärfe gerade verlangen
   passe() {
-    const gr = Grafik.renderer.getDrawingBufferSize(this._gr || (this._gr = new THREE.Vector2())), W = Math.round(gr.x * this.skala), H = Math.round(gr.y * this.skala);
+    const gr = Grafik.renderer.getDrawingBufferSize(this._gr || (this._gr = new THREE.Vector2())), sammeln = Sammler.an(), f = this.skala * Sammler.teil(), W = Math.round(gr.x * f), H = Math.round(gr.y * f);
     if (W < 2 || H < 2) return false;
-    if (W !== this.breite || H !== this.hoehe) this.baue(W, H);
+    if (sammeln !== this.sammeln) { this.sammeln = sammeln; this.breite = 0; if (!sammeln) Sammler.raeume(); } Sammler.setzeUm(sammeln); if (W !== this.breite || H !== this.hoehe) this.baue(W, H);
     return true;
+  },
+  // Häuser zuerst nur mit ihrer Tiefe zeichnen, ein wenig nach hinten gerückt. Schatten entstehen erst danach, im eigentlichen Durchgang
+  tiefeAn() { return !!(CONFIG.grafik.tiefeZuerst || {})[(Grafik.strecke || {}).id] && !Sparen.handy() && !/[?&]tiefe=0/.test(location.search); },
+  tiefeStoff() { return this.mTiefe || (this.mTiefe = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, fog: false })); },
+  zuerst(szene, kamera) {
+    if (!this.tiefeAn()) return false;
+    const R = Grafik.renderer, S = R.shadowMap, au = S.autoUpdate, nu = S.needsUpdate, l = kamera.layers.mask, m = this.tiefeStoff();
+    S.autoUpdate = S.needsUpdate = false; kamera.layers.set(Licht.LAGE.tiefe); szene.overrideMaterial = m; R.render(szene, kamera); szene.overrideMaterial = null; kamera.layers.mask = l; S.autoUpdate = au; S.needsUpdate = nu; return true;
   },
   // Zeichnet alle Ansichten (Split-Screen) ins Zwischenbild und dann das fertige Bild auf den Bildschirm.
   // jeAnsicht(a) wird vor jeder Ansicht aufgerufen (Sichtbarkeiten, Kamera).
@@ -9928,9 +9972,9 @@ const Nach = {
     ansichten.forEach((a, i) => {
       const w = Math.round(a.w * W), h = Math.round(a.h * H), x = Math.round(a.x * W), y = H - Math.round(a.y * H) - h;
       Z.viewport.set(x, y, w, h); Z.scissor.set(x, y, w, h); Z.scissorTest = !eine;
-      jeAnsicht(a, w, h); this.spiegelVor(a, i, x / W, y / H, w / W, h / H);
-      R.setRenderTarget(Z);
-      R.render(szene, a.kamera);
+      jeAnsicht(a, w, h); if (this.sammeln) Sammler.vorher(a.kamera, w, h, i); this.spiegelVor(a, i, x / W, y / H, w / W, h / H);
+      R.setRenderTarget(Z); const zuerst = this.zuerst(szene, a.kamera); if (zuerst) R.autoClear = false;
+      R.render(szene, a.kamera); if (zuerst) R.autoClear = true;
       // Rauch und Staub in halber Grösse: Sie lesen das Tiefenbild und blenden dort weich aus, wo sie etwas berühren
       if (rauch) {
         const T = this.rauch, hw = Math.round(w / 2), hh = Math.round(h / 2);
@@ -9939,6 +9983,7 @@ const Nach = {
         const c = R.getClearColor(this._cf || (this._cf = new THREE.Color())), al = R.getClearAlpha();
         R.setClearColor(0x000000, 0); R.setRenderTarget(T); R.render(luft, a.kamera); R.setClearColor(c, al);
       }
+      if (this.sammeln) Sammler.nachher(a.kamera);
     });
     Z.scissorTest = false;
     this.spiegelNach(ansichten);
@@ -9963,6 +10008,8 @@ const Nach = {
       const U = this.mAO.uniforms, G = this.mAOGlatt.uniforms, T = this.mWeite.uniforms, P = k.projectionMatrix.elements;
       if (!this.spiegel) { T.tTiefe.value = Z.depthTexture; T.nah.value = k.near; T.fern.value = k.far; this.durchlauf(this.mWeite, this.weite); }      // sonst steht es schon (spiegelNach)
       U.tWeite.value = this.weite.texture; U.px.value.set(1 / this.aoZiel.width, 1 / this.aoZiel.height); U.umkehr.value.set(1 / P[0], 1 / P[5]); U.mass.value.set(P[0] / 2, P[5] / 2);
+      // Beim Sammeln genügt die Hälfte der Richtungen: Über die Bilder hinweg kommen alle dran. Im Sparschritt 2 noch eine weniger
+      const alle = this.mAO.defines.RICHTUNGEN; U.viele.value = this.sammeln ? Math.max(1, Math.ceil(alle / 2) - (Regler.stufe > 1 ? 1 : 0)) : alle; U.dreh.value = this.sammeln ? (Sammler.nr * 0.618034) % 1 : 0;
       this.durchlauf(this.mAO, this.aoZiel);
       G.tBild.value = this.aoZiel.texture; G.px.value.copy(U.px.value); this.durchlauf(this.mAOGlatt, this.aoZiel2);
       F.tAO.value = this.aoZiel2.texture; F.tTiefe.value = Z.depthTexture; F.pxAO.value.copy(U.px.value); F.nah.value = k.near; F.fern.value = k.far; F.aoKraft.value = 0.9;
@@ -9987,13 +10034,182 @@ const Nach = {
     F.tonung.value.fromArray(S.tonung); F.tiefen.value.fromArray(S.tiefen || [1, 1, 1]); F.hoehen.value.fromArray(S.hoehen || [1, 1, 1]); F.toneMappingExposure.value = R.toneMappingExposure;
     this.durchlauf(this.mMisch, this.misch);
     const E = this.mScharf.uniforms;
-    E.tBild.value = this.misch.texture; E.px.value.set(1 / W, 1 / H); E.gr.value.set(W, H); E.klein.value = this.skala; E.schaerfe.value = this.skala < 0.98 ? 0.85 : 0.5;
+    if (this.sammeln) {
+      const g = this._gr; let T = null; R.autoClear = true; ansichten.forEach((a, i) => { T = Sammler.sammle(a, i, ansichten.length, this.misch.texture, Z.depthTexture, W, H, g.x, g.y, rauch ? this.rauch.texture : null, this.rauchWar ? this.rauchV.texture : null); });
+      if (rauch) { const r = this.rauch; this.rauch = this.rauchV; this.rauchV = r; } this.rauchWar = !!rauch;
+      E.tBild.value = T; E.px.value.set(1 / g.x, 1 / g.y); E.gr.value.set(g.x, g.y); E.klein.value = 1; const C = CONFIG.grafik.sammeln; E.schaerfe.value = C.nachschaerfen + (C.nachschaerfenFahrt - C.nachschaerfen) * Sammler.fahrt; E.ruhe.value = C.kantenRuhe * Sammler.fahrt;
+    } else { E.tBild.value = this.misch.texture; E.px.value.set(1 / W, 1 / H); E.gr.value.set(W, H); E.klein.value = this.skala; E.schaerfe.value = this.skala < 0.98 ? 0.85 : 0.5; E.ruhe.value = 0; }
     R.setRenderTarget(null);
     R.setScissorTest(false);
     R.setViewport(0, 0, window.innerWidth, window.innerHeight);
     this.netz.material = this.mScharf;
     R.render(this.szene, this.kam);
+    if (this.sammeln) Sammler.zeichneNach(ansichten, Z.depthTexture, W, H, this._gr.x, this._gr.y);
     R.autoClear = auto;
+  },
+};
+/* ══════════════════════════════════════════════════════════════════════════
+   TEIL 8g2: Bilder sammeln (Fassung 1.16)
+   Die Szene wird nur noch mit rund der Hälfte der Bildpunkte gerechnet, dafür in jedem Bild um einen Bruchteil eines Punktes verschoben. Der Sammler legt die
+   letzten Bilder übereinander: Jeder Punkt des Bildschirms sucht, wo er im letzten Bild stand (Kamera, fahrende Autos), und mischt den neuen Wert dazu. Nach
+   wenigen Bildern steht jede Einzelheit in voller Schärfe da, und die Kanten sind glatter als mit vier Glättungspunkten.
+   Was sich nicht verfolgen lässt (Blätter im Wind, Leute, Lichter), fängt der Vergleich mit den Nachbarpunkten auf: Alte Werte, die nicht mehr passen, fallen weg.
+   ══════════════════════════════════════════════════════════════════════════ */
+const Sammler = {
+  AUTOS: 8, HALB: [2.6, 1.6, 1.25], alt: null, neu: null, nr: 0, fahrt: 0, W: 0, H: 0, sichten: [], vorrat: [],
+  // Läuft das Sammeln gerade? Auf geteiltem Bildschirm hat jede Ansicht ihren eigenen Verlauf (sichten) im selben Bild
+  geht() { const C = CONFIG.grafik.sammeln; return !!(C && C.an && !this.aus && !/[?&]bild=alt/.test(location.search)); },
+  an() { return Nach.an && this.geht(); },
+  // Bildschirme mit grossen Punkten (Dichte 1): etwas mehr rechnen, dort sieht man jeden einzelnen
+  anteil() { const C = CONFIG.grafik.sammeln; return Grafik.renderer && Grafik.renderer.getPixelRatio() < 1.4 ? C.teilGross : C.teil; },
+  teil() { return this.an() ? this.anteil() : 1; },
+  // Regen und andere feine Dinge, die in jedem Bild anderswo sind: Beim Sammeln verschwänden sie fast. Sie kommen darum erst ganz am Schluss aufs fertige Bild, in voller Auflösung.
+  // Ihr Shader prüft selbst, ob etwas davor steht (NACH, uNach, tNachTiefe). Ohne Sammeln bleiben sie, wo sie sind
+  liste: [], szene: null, um: false,
+  get u() { return this._u || (this._u = { uNach: { value: new THREE.Vector4() }, tNachTiefe: { value: null } }); },
+  NACH: 'uniform vec4 uNach; uniform highp sampler2D tNachTiefe; bool verdeckt() { return uNach.x > 0.5 && gl_FragCoord.z > texelFetch(tNachTiefe, ivec2(gl_FragCoord.xy * uNach.yz), 0).x + 1e-6; }\n',
+  dazu(m) { this.liste.push([m, m.parent]); if (this.um) { this.um = false; this.setzeUm(true); } },
+  setzeUm(an) { if (an === this.um) return; this.um = an; if (!this.szene) { this.szene = new THREE.Scene(); this.szene.matrixWorldAutoUpdate = false; } for (const [m, w] of this.liste) { (an ? this.szene : w).add(m); if (m.material.userData.schirm) m.material.blending = an ? THREE.CustomBlending : THREE.AdditiveBlending; } },      // schirm: Auf dem fertigen Bild legt sich Helles so darüber, dass es auf einer hellen Wand kaum auffällt, wie bisher
+  leere() { this.setzeUm(false); this.liste = []; },
+  // Steinchen und Funken (Teilchen) sind oft schmaler als ein Bildpunkt. Sie kommen darum hier scharf darüber, mit denselben
+  // Farbstufen wie das fertige Bild. Im gerechneten Bild stehen nur noch die Funken, damit sie leuchten. Was schmaler als ein Bildpunkt wäre, wird so breit wie einer und dafür durchsichtiger
+  // t: die Teile; vor: So weit (Meter) dürfen sie hinter dem Tiefenbild liegen; glut: Kräftige Farben leuchten (Funken)
+  koerner(t, vor, glut) {
+    const A = Nach.mMisch.uniforms, u = { uNach: this.u.uNach, tNachTiefe: this.u.tNachTiefe, uArt: { value: new THREE.Vector2(vor, glut) } }; for (const n of ['uSo', 'uUm']) u[n] = Teilchen.kornU[n]; u.uSonneR = Licht.u.uSonneR; for (const n of ['saettigung', 'kontrast', 'heben', 'tonung', 'tiefen', 'hoehen', 'toneMappingExposure']) u[n] = A[n];
+    const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      vertexShader: `uniform vec4 uNach; uniform vec2 uArt; varying vec3 vC, vP; varying vec2 vA; void main() {
+        vC = instanceColor; vec4 z = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float d = distance(z.xyz, cameraPosition), px = 2.0 * d / (projectionMatrix[1][1] * uNach.w);
+        vec3 k = max(vec3(1.0), px / max(vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), 1e-5)); vA.x = 1.0 / (k.x * k.y);
+        vec4 w = instanceMatrix * vec4(position * k, 1.0); vP = w.xyz; gl_Position = d < 2.2 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w;
+        vec4 v = projectionMatrix * (viewMatrix * w + vec4(0.0, 0.0, uArt.x, 0.0)); vA.y = v.z / v.w * 0.5 + 0.5; }`,      // etwas näher: Ein Funke steht selbst im Tiefenbild und darf sich nicht verdecken
+      fragmentShader: this.NACH + THREE.ShaderChunk.tonemapping_pars_fragment + `
+        uniform vec2 uArt; uniform vec3 uSo, uUm, uSonneR, tonung, tiefen, hoehen; uniform float saettigung, kontrast, heben; varying vec3 vC, vP; varying vec2 vA;
+        void main() {
+          if (vA.y > texelFetch(tNachTiefe, ivec2(gl_FragCoord.xy * uNach.yz), 0).x) discard; float mx = max(vC.r, max(vC.g, vC.b)), mn = min(vC.r, min(vC.g, vC.b)), glut = uArt.y * step(0.62, mx) * step(0.30, mx - mn); vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), c = glut > 0.5 ? vC * 4.0 : vC * (uSo * max(dot(n, uSonneR), 0.0) * 0.32 + uUm * (0.75 + 0.25 * n.y));
+          vec3 f = sRGBTransferOETF(vec4(CustomToneMapping(c), 1.0)).rgb; float l = dot(f, vec3(0.2126, 0.7152, 0.0722)); f = (mix(vec3(l), f, saettigung) - 0.5) * kontrast + 0.5; f *= tonung * mix(tiefen, hoehen, smoothstep(0.08, 0.85, l)); gl_FragColor = vec4(clamp(heben + f * (1.0 - heben), 0.0, 1.0), pow(vA.x, mix(0.75, 0.4, glut)));      // Deckkraft wie im hellen Bild vor den Farbstufen: Leuchtendes bleibt auch schmal gut sichtbar
+        }` });
+    const k = new THREE.InstancedMesh(t.geometry, m, 1); k.instanceMatrix = t.instanceMatrix; k.instanceColor = t.instanceColor; k.frustumCulled = false; k.matrixAutoUpdate = false; k.renderOrder = 9; this.szene.add(k); return k;
+  },
+  // Beim Laden alles übersetzen, was erst am Schluss darüber kommt (auch das Feuerwerk, das erst in der letzten Runde beginnt): Sonst ruckelt es im Rennen
+  bereite(R, kamera) { if (!this.an()) return []; this.setzeUm(true); if (!this.korn && Teilchen.netz) this.korn = this.koerner(Teilchen.netz, 0.15, 1); R.setRenderTarget(null); return R.compile(this.szene, kamera); },
+  zeichneNach(ansichten, tiefe, W, H, B, T) {
+    if (!this.szene) return; if (!this.korn) this.korn = this.koerner(Teilchen.netz, 0.15, 1); this.korn.count = Teilchen.netz.count;
+    const f = Ehrung.fetzen, z = this.fetzen, da = !!(f && Ehrung.an);                 // das Konfetti der Siegerehrung auf dieselbe Art
+    if (da && !z) this.fetzen = this.koerner(f, 0.03, 0); else if (da && z.instanceMatrix !== f.instanceMatrix) { z.geometry = f.geometry; z.instanceMatrix = f.instanceMatrix; z.instanceColor = f.instanceColor; } if (this.fetzen) { this.fetzen.visible = da; if (da) this.fetzen.count = f.count; }
+    const R = Grafik.renderer, L = Dunst.mat.uniforms.linear, l = L.value, auto = R.autoClear;
+    this.u.uNach.value.set(1, W / B, H / T, T * ansichten[0].h); this.u.tNachTiefe.value = tiefe; L.value = 0; R.autoClear = false; const G = Dunst.mat.uniforms.mass, gm = G.value; const b = window.innerWidth, h = window.innerHeight, eine = ansichten.length === 1; R.setScissorTest(!eine);
+    for (const a of ansichten) { G.value = T * a.h / (2 * Math.tan(a.kamera.fov * Math.PI / 360)); const v = [a.x * b, h - (a.y + a.h) * h, a.w * b, a.h * h]; if (!eine) { R.setViewport(...v); R.setScissor(...v); } R.render(this.szene, a.kamera); }
+    R.setScissorTest(false); R.setViewport(0, 0, b, h); R.autoClear = auto; L.value = l; G.value = gm; this.u.uNach.value.x = 0;
+  },
+  // Verschiebung des Bildes Nummer n in Bildpunkten (Halton-Folge: füllt den Punkt gleichmässig)
+  halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; },
+  vorher(kamera, W, H, i) {
+    if (!i) this.nr = (this.nr + 1) % 16; const x = this.halton(this.nr + 1, 2) - 0.5, y = this.halton(this.nr + 1, 3) - 0.5, P = kamera.projectionMatrix; this.x = x; this.y = y;
+    P.elements[8] -= (2 * x) / W; P.elements[9] -= (2 * y) / H; kamera.projectionMatrixInverse.copy(P).invert(); const z = Math.min(1, Nach.breite / Nach._gr.x); Licht.u.uSammeln.value.set(1, this.nr, z, 2 / (P.elements[5] * H));      // w: Grösse eines gerechneten Bildpunkts in einem Meter Entfernung
+    Licht.u.uFein.value = Math.log2(z) + CONFIG.grafik.sammeln.fein;
+  },
+  // Nach dem Zeichnen: die Kamera steht wieder gerade (Namensschilder, nächste Berechnungen)
+  nachher(kamera) { kamera.updateProjectionMatrix(); Licht.u.uSammeln.value.set(0, 0, 1, 0); Licht.u.uFein.value = 0; },
+  init() {
+    if (this.mat) return this.mat; const Z = (v) => ({ value: v }), V = () => ({ value: new THREE.Vector2() }), N = this.AUTOS, L = (F) => Array.from({ length: N }, F);
+    this.mat = new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, toneMapped: false, fog: false, defines: { ANZAHL: N, LAUF1: '0.7', LAUF2: '4.0', SCHNELL: '0.3', BISS: '0.65', ENG: '1.0', HELL: '0.8' },
+      uniforms: { tBild: Z(null), tAlt: Z(null), tTiefe: Z(null), gr: V(), voll: V(), ruck: V(), umkehr: V(), vorn: V(), feld: Z(new THREE.Vector4(0, 0, 1, 1)), ecke: V(), nah: Z(0.5), fern: Z(1400), neu: Z(1), uRueck: Z(new THREE.Matrix4()), uIn: Z(L(() => new THREE.Matrix4())), uVon: Z(L(() => new THREE.Matrix4())), uHalb: Z(new THREE.Vector3(...this.HALB)), zahl: Z(0), weitest: Z(0), tRauch: Z(null), rauch: Z(0), kasten: Z(new THREE.Vector4(2, 2, -2, -2)), tRauchV: Z(null), rauchV: Z(0) },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tBild, tAlt; uniform highp sampler2D tTiefe; uniform vec2 gr, voll, ruck, umkehr, vorn, ecke; uniform vec4 feld; uniform float nah, fern, neu; uniform mat4 uRueck, uIn[ANZAHL], uVon[ANZAHL]; uniform vec3 uHalb; uniform int zahl; uniform sampler2D tRauch, tRauchV; uniform float rauch, rauchV, weitest; uniform vec4 kasten; varying vec2 vUv;
+        vec3 zuY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
+        vec3 zuR(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
+        vec3 lies(vec2 u) { vec2 r = 0.5 / voll; return textureLod(tAlt, feld.xy + clamp(u, r, 1.0 - r) * feld.zw, 0.0).rgb; }      // innerhalb der eigenen Ansicht
+        // Altes Bild an einer Stelle zwischen den Punkten, ohne es weichzuzeichnen (Catmull-Rom mit fünf Zugriffen)
+        vec3 rund, oben, unten, links, rechts; float stand;
+        // Entfernung in vier Stufen (passt in die zwei freien Bits des Bildes): nah, mittel, fern, Himmel
+        float stufe(float z) { float t = z >= 0.99999 ? 20000.0 : nah * fern / (fern - z * (fern - nah)); return t > 900.0 ? 1.0 : t > 150.0 ? 0.6667 : t > 35.0 ? 0.3333 : 0.0; }
+        vec3 frueher(vec2 uv) {
+          vec2 px = 1.0 / voll, p = uv * voll, m = floor(p - 0.5) + 0.5, f = p - m, w0 = f * (-BISS + f * (2.0 * BISS - BISS * f)), w1 = 1.0 + f * f * (BISS - 3.0 + (2.0 - BISS) * f), w2 = f * (BISS + f * (3.0 - 2.0 * BISS + (BISS - 2.0) * f)), w3 = f * f * (-BISS + BISS * f), w12 = w1 + w2, t0 = (m - 1.0) * px, t3 = (m + 2.0) * px, t12 = (m + w2 / w12) * px;
+          float a = w12.x * w0.y, b = w0.x * w12.y, c = w12.x * w12.y, d = w3.x * w12.y, e = w12.x * w3.y;
+          vec2 rv = 0.5 / voll; vec4 mitte = textureLod(tAlt, feld.xy + clamp(t12, rv, 1.0 - rv) * feld.zw, 0.0); stand = mitte.a;
+          vec3 A = lies(vec2(t12.x, t0.y)), B = lies(vec2(t0.x, t12.y)), C = mitte.rgb, D = lies(vec2(t3.x, t12.y)), E = lies(vec2(t12.x, t3.y)); rund = zuY((A + B + C + D + E) * 0.2); oben = zuY(A); unten = zuY(E); links = zuY(B); rechts = zuY(D);
+          return max((A * a + B * b + C * c + D * d + E * e) / (a + b + c + d + e), vec3(0.0));
+        }
+        void main() {
+          vec2 c = vUv * gr + ruck, schritt = voll / gr; ivec2 m = ivec2(floor(c)), g = ivec2(gr) - 1, zp = m, eck = ivec2(ecke); vec3 s3 = vec3(0.0); float w3 = 0.0; vec3 quer = vec3(1.0), hoch = vec3(1.0); float z = 2.0, zw = 0.0, ws = 0.0, ww = 0.0, wm = 0.0; vec3 s = vec3(0.0), sw = vec3(0.0), s1 = vec3(0.0), s2 = vec3(0.0), mn = vec3(9.0), mx = vec3(-9.0);
+          for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            ivec2 o = m + ivec2(i, j), p = clamp(o, ivec2(0), g); vec3 q = zuY(texelFetch(tBild, max(p + eck, ivec2(0)), 0).rgb); vec2 d = (vec2(o) + 0.5 - c) * schritt; float dd = dot(d, d), w = exp(-3.4 * dd), v = exp(-0.9 * dd);
+            s += q * w; ws += w; sw += q * v; ww += v; wm = max(wm, w); s1 += q; float br = exp(-0.45 * dd); s2 += q * q * br; s3 += q * br; w3 += br; mn = min(mn, q); mx = max(mx, q); float t = texelFetch(tTiefe, max(p + eck, ivec2(0)), 0).x; zw = max(zw, t); if (t < z) { z = t; zp = p; } if (i == 0) hoch[j + 1] = t; if (j == 0) quer[i + 1] = t;
+          }
+          float st = stufe(zw); vec3 weich = sw / ww, jetzt = ws > 1e-4 ? s / ws : weich;      // jetzt: genau dieser Punkt, weich: ruhiger, wo es keine brauchbare Vergangenheit gibt
+          // Ort des nächsten Punktes in der Nachbarschaft (so wandern Kanten mit dem Ding, zu dem sie gehören), dann: Wo war er im letzten Bild?
+          // Mitten auf einer Fläche (keine Kante in der Nähe) dagegen ganz genau: Die Tiefe wird an dieser Stelle aus den Nachbarn gerechnet. Ein Zehntel Punkt daneben verwischt sonst in Fahrt von Bild zu Bild alles
+          vec2 uz = (vec2(zp) + 0.5 - ruck) / gr, st1 = vec2(quer.z - quer.y, hoch.z - hoch.y), st2 = vec2(quer.y - quer.x, hoch.y - hoch.x), ste = mix(st2, st1, vec2(lessThan(abs(st1), abs(st2)))), da = c - vec2(m) - 0.5; float eben = quer.y - abs(ste.x) - abs(ste.y);
+          if (quer.y < 0.99999 && fern - eben * (fern - nah) > (fern - z * (fern - nah)) * 0.97) { z = clamp(quer.y + dot(ste, da), 0.0, 0.999989); uz = vUv; }
+          float t = z >= 0.99999 ? 20000.0 : nah * fern / (fern - z * (fern - nah)); vec4 v = vec4((uz * 2.0 - 1.0) * umkehr * t, -t, 1.0), q = uRueck * v;
+          if (t < weitest) { float eng = 1.0; for (int k = 0; k < ANZAHL; k++) { if (k >= zahl) break; vec3 h = (uIn[k] * v).xyz; float e = max(abs(h.x) / uHalb.x, abs(h.z) / uHalb.z); if (e < eng && h.y > 0.2 && h.y < uHalb.y * 2.0) { eng = e; q = uVon[k] * vec4(h, 1.0); } } }      // zwei Autos dicht beisammen: das, in dessen Mitte der Punkt eher liegt
+          vec2 weg = q.xy / max(-q.z, 1e-3) * vorn * 0.5 + 0.5 - uz, ua = vUv + weg; float lauf = length(weg * voll);
+          if (neu > 0.5 || q.z > -1e-3 || ua.x < 0.0 || ua.y < 0.0 || ua.x > 1.0 || ua.y > 1.0) { gl_FragColor = vec4(clamp(zuR(weich), 0.0, 1.0), st); return; }
+          vec3 mi = s1 / 9.0, m3 = s3 / w3, si = 0.9 * sqrt(max(s2 / w3 - m3 * m3, vec3(0.0))); float ga = mix(1.6, ENG, clamp(lauf * 0.25, 0.0, 1.0)); vec3 ha = ga * si + 1e-4;      // So weit darf das alte Bild vom weichen Wert genau hier abweichen. Mit dem Mittel der neun Punkte springen die Grenzen von Punkt zu Punkt, und in Verläufen (Licht auf nasser Strasse) entstehen in Fahrt Klötzchen
+          vec3 alt = zuY(frueher(ua)), ab = alt - weich; float ue = max(abs(ab.x) / ha.x, max(abs(ab.y) / ha.y, abs(ab.z) / ha.z));
+          // Feine Linien (Drähte, Kran, Schrift) treffen nicht in jedem Bild einen Punkt. Steht die Stelle fast still und stimmt das alte Bild rundum mit dem neuen überein, darf die Linie bleiben. Helle Striche auf der Strasse: Dafür genügt es, wenn die Linie weitergeht und beide Seiten daneben stimmen, aber nur im Stand (in Fahrt blieben so Kanten von Dingen stehen, die sich vor dem Hintergrund verschieben)
+          vec3 dm = abs(rund - mi), ds = max(abs(oben - mi), abs(unten - mi)), dq = max(abs(links - mi), abs(rechts - mi)), es = max(abs(links - alt), abs(rechts - alt)), eq = max(abs(oben - alt), abs(unten - alt)); const vec3 je = vec3(1.0, 0.5, 0.5); float bleibt = max((1.0 - smoothstep(0.06, 0.16, dot(dm, je))) * (1.0 - smoothstep(LAUF1, LAUF2, lauf)), (1.0 - smoothstep(0.075, 0.20, min(dot(ds + 0.35 * es, je), dot(dq + 0.35 * eq, je)))) * (1.0 - smoothstep(0.4, 1.5, lauf)));
+          // Rauch und Staub ziehen anders als der Boden dahinter: Dort zählt das neue Bild mehr
+          float dicht = 0.0, war = 0.0; vec2 ek = 1.0 / vec2(textureSize(tBild, 0)); if (rauch > 0.5) dicht = textureLod(tRauch, (vUv * gr + ruck + ecke) * ek, 0.0).a;
+          // Schneeflocken und Rauchfetzen ziehen weiter: Wo eben noch einer war (Rauchbild des letzten Bildes), gilt nichts als feine Linie, die stehen bleiben darf
+          if (rauchV > 0.5) { vec2 o = (ua * gr + ecke) * ek, e = ek * 1.6; war = max(max(textureLod(tRauchV, o + e, 0.0).a, textureLod(tRauchV, o - e, 0.0).a), max(textureLod(tRauchV, o + vec2(e.x, -e.y), 0.0).a, textureLod(tRauchV, o + vec2(-e.x, e.y), 0.0).a)); }
+          bleibt *= 1.0 - smoothstep(0.004, 0.05, max(dicht, war));
+          // Ein Auto dicht vor der Kamera ist durchscheinend (Punktmuster). Seine Punkte gelten nie als feine Linie, sonst blieben sie auf der Strasse stehen, wenn es wegfährt
+          if (vUv.x > kasten.x && vUv.y > kasten.y && vUv.x < kasten.z && vUv.y < kasten.w) bleibt = 0.0;
+          // Stand hier eben noch etwas Näheres (Hauskante, Auto), ist die Stelle frisch freigelegt: Vom alten Bild gilt nichts
+          float frei = step(0.2, st - stand); bleibt *= 1.0 - frei; if (z >= 0.99999) bleibt *= 1.0 - smoothstep(0.1, 0.6, lauf); float fremd = max(clamp((ue - 1.0) * 0.4, 0.0, 1.0) * (1.0 - bleibt), frei); if (ue > 1.0) alt = mix(weich + ab / ue, alt, bleibt * 0.985);
+          float a = mix(clamp(wm * 0.14, 0.02, 0.14), SCHNELL, smoothstep(2.0, 14.0, lauf));      // schnell vorbeiziehendes: das neue Bild zählt mehr, sonst wird es beim Verschieben weich
+          a = max(mix(a, max(a, 0.22), max(fremd, dicht)), 0.85 * dicht); if (frei > 0.5) a = max(a, 0.5);
+          // Gemischt wird mit aufgehellten Lichtern, wie vor den Farbstufen: Sonst verblassen kleine Lampen und Leuchtschriften, die nicht in jedem Bild einen Punkt treffen
+          vec3 A = clamp(zuR(alt), 0.0, 1.0), N = clamp(zuR(mix(jetzt, weich, max(fremd, 0.5 * smoothstep(0.08, 0.25, mx.x - mn.x) * smoothstep(1.0, 6.0, lauf)))), 0.0, 1.0); A /= 1.0 - HELL * max(A.r, max(A.g, A.b)); N /= 1.0 - HELL * max(N.r, max(N.g, N.b)); A = mix(A, N, a);
+          gl_FragColor = vec4(A / (1.0 + HELL * max(A.r, max(A.g, A.b))), st);
+        }`,
+    });
+    return this.mat;
+  },
+  // Zwei Bilder in Bildschirmgrösse mit 10 Bit pro Farbe: Mit 8 Bit blieben schwache Spuren stehen
+  baue(B, T) {
+    this.raeume(); this.W = B; this.H = T;
+    const Z = () => { const z = new THREE.WebGLRenderTarget(B, T, { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); z.texture.internalFormat = 'RGB10_A2'; z.texture.type = 'UNSIGNED_INT_2_10_10_10_REV'; return z; }; this.alt = Z(); this.neu = Z(); this.sichten = [];
+  },
+  raeume() { for (const n of ['alt', 'neu']) if (this[n]) { this[n].dispose(); this[n] = null; } this.sichten = []; this.W = this.H = 0; },
+  // Wo auf dem Bildschirm standen in den letzten 16 Bildern durchscheinende Autos (a.nah, Teil 8j)? Ein Rechteck um alle, von 0 bis 1
+  durchsicht(a, A) {
+    const Q = A.kasten || (A.kasten = Array.from({ length: 16 }, () => new THREE.Vector4())), r = Q[this.nr % 16].set(2, 2, -2, -2), v = this._v || (this._v = new THREE.Vector3()), k = a.kamera, P = k.projectionMatrix.elements;
+    if (a.nah) a.nah.forEach(this._kasten || (this._kasten = (w, i) => {
+      const o = w >= 0.02 && Grafik.kartObjekte[i]; if (!o || !o.gruppe) return; const { r, v, k, P } = this._kq; v.copy(o.gruppe.position).applyMatrix4(k.matrixWorldInverse); const t = -v.z;
+      if (t < 3.6) { if (t > -3.6) r.set(-1, -1, 2, 2); return; } const x = 0.5 + 0.5 * P[0] * v.x / t, y = 0.5 + 0.5 * P[5] * (v.y + 0.9) / t, b = 1.8 / (t - 2.8); r.x = Math.min(r.x, x - b * P[0]); r.y = Math.min(r.y, y - b * P[5]); r.z = Math.max(r.z, x + b * P[0]); r.w = Math.max(r.w, y + b * P[5]);
+    }), Object.assign(this._kq || (this._kq = {}), { r, v, k, P }));
+    const u = this._ku || (this._ku = new THREE.Vector4()); u.set(2, 2, -2, -2); for (const q of Q) { u.x = Math.min(u.x, q.x); u.y = Math.min(u.y, q.y); u.z = Math.max(u.z, q.z); u.w = Math.max(u.w, q.w); } return u;
+  },
+  // Eine Ansicht dazumischen. bild und tiefe: gerechnetes Bild (W × H), B × T: Bildschirm. Autos, die sich im Bild bewegen: die nächsten acht.
+  // uIn: Punkt vor der Kamera → Platz im Auto, uVon: Platz im Auto → Punkt vor der letzten Kamera
+  sammle(a, nr, viele, bild, tiefe, W, H, B, T, rauch, rauchV) {
+    this.init(); if (B !== this.W || T !== this.H) this.baue(B, T);
+    const kamera = a.kamera, U = this.mat.uniforms, P = kamera.projectionMatrix.elements, M = this._M || (this._M = new THREE.Matrix4()), p = kamera.position;
+    const A = this.sichten[nr] || (this.sichten[nr] = { sicht: new THREE.Matrix4(), ort: new THREE.Vector3(), P0: 1, P5: 1, autos: [], gilt: false, kamera: null });
+    // Kameraschnitt: neue Ansicht, neue Strecke oder ein Sprung von über 12 m
+    if (A.kamera !== kamera || A.ort.distanceToSquared(p) > 144) A.gilt = false; A.kamera = kamera;
+    U.uRueck.value.multiplyMatrices(A.sicht, kamera.matrixWorld);
+    // Wie stark bewegt sich das Bild (0 bis 1)? Beim Verschieben wird das alte Bild jedes Mal ein wenig weicher, das gleicht die Nachschärfung aus
+    if (!nr) { const e = U.uRueck.value.elements, f = A.gilt ? Math.min(1, Math.hypot(e[12], e[13], e[14]) / 0.15 + Math.hypot(e[8], e[9]) / 0.006) : 0; this.fahrt += (f - this.fahrt) * 0.15; }
+    U.kasten.value.copy(this.durchsicht(a, A));
+    // Ohne neue Objekte pro Bild: alte Lagen (Auto samt Federung) stehen in A.autos ({ g, m, d }), die Plätze wandern über den Vorrat hin und her
+    const L = this._nah || (this._nah = []), V = this.vorrat; L.length = 0; let n = 0;
+    for (const o of Grafik.kartObjekte || []) { if (!o || !o.gruppe || !o.gruppe.parent) continue; const e = V.pop() || { g: null, m: new THREE.Matrix4(), d: 0 }; e.g = o; e.d = o.gruppe.position.distanceToSquared(p); let i = L.length; while (i > 0 && L[i - 1].d > e.d) { L[i] = L[i - 1]; i--; } L[i] = e; if (L.length > this.AUTOS) V.push(L.pop()); }
+    for (const e of L) {
+      const g = e.g; if (g.aufbau) e.m.multiplyMatrices(g.gruppe.matrix, g.aufbau.matrix); else e.m.copy(g.gruppe.matrix); let v = null; for (const q of A.autos) if (q.g === g) v = q.m; if (!v) continue;
+      U.uIn.value[n].copy(M.copy(e.m).invert()).multiply(kamera.matrixWorld); U.uVon.value[n].multiplyMatrices(A.sicht, v); n++;
+    }
+    for (const q of A.autos) { q.g = null; V.push(q); } A.autos.length = 0; for (const e of L) A.autos.push(e);
+    // Platz der Ansicht im gerechneten Bild und auf dem Bildschirm (gleich gerundet wie in Nach.zeichne)
+    const w = Math.round(a.w * W), h = Math.round(a.h * H), x = Math.round(a.x * W), y = H - Math.round(a.y * H) - h, w2 = Math.round(a.w * B), h2 = Math.round(a.h * T), x2 = Math.round(a.x * B), y2 = T - Math.round(a.y * T) - h2, N = this.neu;
+    N.viewport.set(x2, y2, w2, h2); N.scissor.set(x2, y2, w2, h2); N.scissorTest = viele > 1;
+    U.feld.value.set(x2 / B, y2 / T, w2 / B, h2 / T); U.ecke.value.set(x, y); U.gr.value.set(w, h); U.voll.value.set(w2, h2);
+    U.zahl.value = n; U.weitest.value = L.length ? Math.sqrt(L[L.length - 1].d) + 4 : 0; U.rauch.value = rauch ? 1 : 0; U.tRauch.value = rauch || null; U.rauchV.value = rauchV ? 1 : 0; U.tRauchV.value = rauchV || null; U.tBild.value = bild; U.tAlt.value = this.alt.texture; U.tTiefe.value = tiefe; U.ruck.value.set(this.x, this.y); U.umkehr.value.set(1 / P[0], 1 / P[5]); U.vorn.value.set(A.P0, A.P5); U.nah.value = kamera.near; U.fern.value = kamera.far; U.neu.value = A.gilt ? 0 : 1;
+    Nach.durchlauf(this.mat, N); A.gilt = true; A.sicht.copy(kamera.matrixWorldInverse); A.ort.copy(p); A.P0 = P[0]; A.P5 = P[5];
+    if (nr === viele - 1) { this.sichten.length = viele; this.neu = this.alt; this.alt = N; return N.texture; } return null;
   },
 };
 /* ══════════════════════════════════════════════════════════════════════════
@@ -10015,7 +10231,7 @@ const BLUETEN = [0xf4f1ea, 0xf6d23a, 0xd8322e, 0x9a6ad8, 0x5f86e8, 0xf08a2a];
 
 const Leben = {
   zeit: { value: 0 },          // gemeinsame Uhr für Wind und Flügelschlag (Sekunden)
-  netze: [], voegel: null, mats: {},
+  netze: [], voegel: null, mats: {}, dicht: { value: 1 },      // dicht: Anteil der Weite, in der Gras steht (Regler, Sparschritt 3)
 
   // Shader-Zusatz für Gras, Blumen und Bäume: Wind (oben mehr als unten, Böen wandern über die Fläche),
   // Gras und Blumen schrumpfen in der Ferne weg. art: gras | blumen | wald
@@ -10025,8 +10241,8 @@ const Leben = {
     const mat = new THREE.MeshStandardMaterial(wald ? { map: this.blattBild(), vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0 } : { vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, metalness: 0 });   // Standard wie die Umgebung: bekommt dasselbe Himmelslicht
     const staerke = wald ? '0.012 + 0.02 * boe' : '0.1 + 0.22 * boe';
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uZeit = this.zeit;
-      sh.vertexShader = 'uniform float uZeit;\n' + sh.vertexShader
+      sh.uniforms.uZeit = this.zeit; sh.uniforms.uDicht = this.dicht;
+      sh.vertexShader = 'uniform float uZeit, uDicht;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec3 wo = vec3(0.0); float gross = 1.0;
           #ifdef USE_INSTANCING
@@ -10036,7 +10252,7 @@ const Leben = {
           float boe = 0.5 + 0.5 * sin(uZeit * 0.8 - wo.x * 0.03 - wo.z * 0.021);
           float zappeln = 0.75 + 0.25 * sin(uZeit * ${wald ? '1.7' : '3.4'} + wo.x * 1.3 + wo.z * 0.9);
           vec2 windWelt = vec2(${staerke}, ${wald ? '0.006' : '0.05'} * sin(uZeit * 2.1 + wo.z * 0.7)) * zappeln * hoch * hoch * gross;
-          ${wald ? 'transformed.y += 0.007 * sin(uZeit * 5.0 + position.x * 31.0 + position.z * 17.0 + wo.x) * step(0.45, position.y);      // Blätter zittern' : `transformed *= 1.0 - smoothstep(${(weit * 0.7).toFixed(1)}, ${weit.toFixed(1)}, distance(wo, cameraPosition));`}`)
+          ${wald ? 'transformed.y += 0.007 * sin(uZeit * 5.0 + position.x * 31.0 + position.z * 17.0 + wo.x) * step(0.45, position.y);      // Blätter zittern' : `transformed *= 1.0 - smoothstep(${(weit * 0.7).toFixed(1)}, ${weit.toFixed(1)}, distance(wo, cameraPosition) / uDicht);`}`)
         .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
           #ifdef USE_INSTANCING
             mvPosition = instanceMatrix * mvPosition;
@@ -12753,7 +12969,7 @@ Object.assign(Stadt, {
       for (let t = 0; t < T; t++, q++) { pos.set([Math.cos(w) * h * l, y * l, Math.sin(w) * h * l], q * 3); nr.set([i, z, t / T, sp], q * 4); }
     }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('nr', new THREE.BufferAttribute(nr, 4));
-    const U = { t: { value: -1 }, dauer: { value: dauer }, ort: { value: new THREE.Vector4(fw[0], fw[1], fw[2], fw[3]) }, bild: Dunst.mat.uniforms.bild, mass: Dunst.mat.uniforms.mass, linear: Dunst.mat.uniforms.linear, dicht: { value: 4 / T } };
+    const U = { t: { value: -1 }, dauer: { value: dauer }, ort: { value: new THREE.Vector4(fw[0], fw[1], fw[2], fw[3]) }, bild: Dunst.mat.uniforms.bild, mass: Dunst.mat.uniforms.mass, linear: Dunst.mat.uniforms.linear, dicht: { value: 4 / T }, uNach: Sammler.u.uNach, tNachTiefe: Sammler.u.tNachTiefe };
     const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute vec4 nr; uniform float t, dauer, mass, dicht; uniform vec4 ort; varying vec4 vF; varying float vB;
 float z1(float a) { return fract(sin(a * 91.3458 + 1.7) * 47453.5453); }
@@ -12785,8 +13001,8 @@ void main() {
   }
   vF = vec4(f, a * da); vec4 mv = viewMatrix * vec4(P, 1.0); gl_PointSize = da * a < 0.004 ? 0.0 : max(1.5, gr * mass / max(0.4, -mv.z)); gl_Position = projectionMatrix * mv;
 }`,
-      fragmentShader: 'uniform sampler2D bild; uniform float linear; varying vec4 vF; varying float vB;\nvoid main() { float b = texture2D(bild, gl_PointCoord).a; if (vB > 0.5) { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = min(1.0, dot(q, q)); b = 0.02 / (0.02 + r) * (1.0 - r) * (1.0 - r); } float a = b * vF.a; if (a < 0.0002) discard; vec3 c = vF.rgb; if (linear > 0.5) c = pow(c, vec3(2.2)) * 1.6; gl_FragColor = vec4(c, a); }' });
-    const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5; p.visible = false; W.add(p);
+      fragmentShader: Sammler.NACH + 'uniform sampler2D bild; uniform float linear; varying vec4 vF; varying float vB;\nvoid main() { if (verdeckt()) discard; float b = texture2D(bild, gl_PointCoord).a; if (vB > 0.5) { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = min(1.0, dot(q, q)); b = 0.02 / (0.02 + r) * (1.0 - r) * (1.0 - r); } float a = b * vF.a; if (a < 0.0002) discard; if (uNach.x > 0.5) a = pow(a, 0.6); vec3 c = vF.rgb; if (linear > 0.5) c = pow(c, vec3(2.2)) * 1.6; gl_FragColor = vec4(c, a); }' });
+    const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5; p.visible = false; W.add(p); Sammler.dazu(p);      // die Sterne fliegen schnell: Beim Sammeln kommen sie scharf aufs fertige Bild
     this.feuerwerk = { p, U, dauer, nr: -1, ort: fw };
   },
   // pro Bild während des Fests; die Knalle übernimmt der Klang (nr zählt die geplatzten Raketen)
@@ -13393,7 +13609,7 @@ const FOTO_ZEICHEN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv
 const Fotos = {
   zeilen: null, stapel: null, himmel: {}, nr: {}, laedt: Promise.resolve(),
   u: null,
-  init() { if (!this.u) this.u = { fFarbe: { value: null }, fRelief: { value: null }, fDa: { value: 0 }, fArt: { value: Array.from({ length: 20 }, () => new THREE.Vector4(0.5, 0.8, 0, 0)) } }; },
+  init() { if (!this.u) this.u = { fFarbe: { value: null }, fRelief: { value: null }, fRz: { value: 0 }, fDa: { value: 0 }, fArt: { value: Array.from({ length: 20 }, () => new THREE.Vector4(0.5, 0.8, 0, 0)) } }; },
   // Der Textblock steht hinter dem Spiel in der Datei: Beim ersten Bild ist er vielleicht noch unterwegs
   dom: new Promise((r) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => r()); else r(); }),
   lies() {
@@ -13505,8 +13721,8 @@ const Fotos = {
     gl.texSubImage3D(A, 0, 0, 0, i, px, px, 1, gl.RGBA, gl.UNSIGNED_BYTE, c || b); R.state.unbindTexture(); if (c) c.width = c.height = 1;
   },
   stapelFertig(T, farbe) { const R = Grafik.renderer, gl = R.getContext(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(gl.TEXTURE_2D_ARRAY, T._gl); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); R.state.unbindTexture();
-    // Die Farben gepresst (Teil 8c2). Das Relief nicht: Drei Werte, die nichts miteinander zu tun haben, würden dabei grob
-    const px = T.image.width, g = farbe && Presse.presse(T._gl, px, px, { lagen: T.image.depth }); if (g) { T._gl = R.properties.get(T).__webglTexture = g; T.mb /= 4; }
+    // Gepresst (Teil 8c2): die Farben in 8, das Relief in 12 statt 32 Bit je Bildpunkt. fRz sagt dem Shader, ab welcher Lage die Glanzwerte liegen (0 = ungepresst)
+    const px = T.image.width, n = T.image.depth, g = Presse.presse(T._gl, px, px, farbe ? { lagen: n } : { lagen: n, srgb: false, relief: true }); if (g) { T._gl = R.properties.get(T).__webglTexture = g; T.mb *= farbe ? 0.25 : 0.375; } if (!farbe) this.u.fRz.value = g ? n : 0;
   },
   leere() {
     const S = this.stapel;
@@ -13541,29 +13757,33 @@ const Fotos = {
   // Fassung 1.9.1: rausch() liest das Rauschbild mit gerechneter Feinheit (dx, dy = Änderung der Stelle p von Bildpunkt zu Bildpunkt). In Verzweigungen ist
   // das Pflicht: Steht dort ein gewöhnliches texture2D oder dFdx, rechnet die Grafikkarte unter Windows immer beide Zweige, und das Überspringen spart nichts.
   GLSL: `
-    uniform highp sampler2DArray fFarbe, fRelief; uniform sampler2D tRausch; uniform float fDa; uniform vec4 fArt[20];
+    uniform highp sampler2DArray fFarbe, fRelief; uniform sampler2D tRausch; uniform float fDa, fRz; uniform vec4 fArt[20], uSammeln;
+    // Relief einer Oberfläche: Neigung (x, y) und Glanz. Gepresst liegen die Glanzwerte von je zwei Oberflächen hinter allen Neigungen (Teil 8c2)
+    vec3 reliefBild(vec3 p, vec2 dx, vec2 dy) { vec3 a = textureGrad(fRelief, p, dx, dy).rgb; if (fRz > 0.5) { float j = floor(p.z * 0.5 + 0.25); vec2 b = textureGrad(fRelief, vec3(p.xy, fRz + j), dx, dy).rg; a.z = p.z - 2.0 * j > 0.5 ? b.y : b.x; } return a; }
     vec4 rausch(vec2 p, vec2 dx, vec2 dy) { return textureLod(tRausch, p, 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-12)) + 8.0); }
     struct Haut { vec3 farbe; vec2 neigung; float rau; };
     void haut(out Haut h, int nr, vec2 m, vec2 dx, vec2 dy) {
       vec4 A = fArt[nr]; float l = float(nr);
       h.farbe = vec3(1.0); h.neigung = vec2(0.0); h.rau = A.y;
       if (fDa > 0.5) {
-        vec2 uv = m * A.x, ux = dx * A.x, uy = dy * A.x; vec3 f, r = vec3(0.5, 0.5, A.y);
+        vec2 uv = m * A.x, ux = dx * A.x * uSammeln.z, uy = dy * A.x * uSammeln.z; vec3 f, r = vec3(0.5, 0.5, A.y);
+        // Fassung 1.17: Weit weg ist ein Bildpunkt grösser als jede Unebenheit, das Relief wäre dort ohnehin glatt. Es blendet vorher aus und wird dann nicht mehr gelesen
+        float fu = min(dot(ux, ux), dot(uy, uy)), nr1 = 1.0 - smoothstep(0.0012, 0.0036, fu);
         #ifdef VERSETZT
         float k = rausch(m * 0.0173 + l * 0.37, dx * 0.0173, dy * 0.0173).g * 9.0, i = floor(k), w = smoothstep(MISCH_A, MISCH_B, fract(k));
         vec2 oa = fract(sin(vec2(3.17, 7.31) * (i + 1.0)) * 43.7), ob = fract(sin(vec2(3.17, 7.31) * (i + 2.0)) * 43.7);
         if (A.w > 0.5) { oa = vec2(0.0); w = 0.0; }                                                    // gemalte und gemeisselte Bilder haben eine feste Einteilung: nie versetzen
         if (w < 0.004 || w > 0.996) {
-          uv += w < 0.5 ? oa : ob; f = textureGrad(fFarbe, vec3(uv, l), ux, uy).rgb; r = textureGrad(fRelief, vec3(uv, l), ux, uy).rgb;
+          uv += w < 0.5 ? oa : ob; f = textureGrad(fFarbe, vec3(uv, l), ux, uy).rgb; if (nr1 > 0.0) r = mix(r, reliefBild(vec3(uv, l), ux, uy), nr1);
         } else {
           vec3 fa = textureGrad(fFarbe, vec3(uv + oa, l), ux, uy).rgb, fb = textureGrad(fFarbe, vec3(uv + ob, l), ux, uy).rgb;
           w = clamp(w + 1.4 * w * (1.0 - w) * clamp(dot(fb - fa, vec3(1.2)), -1.0, 1.0), 0.0, 1.0);        // die helleren Körner liegen oben: Der Übergang folgt den Steinen
-          f = mix(fa, fb, w); r = mix(textureGrad(fRelief, vec3(uv + oa, l), ux, uy).rgb, textureGrad(fRelief, vec3(uv + ob, l), ux, uy).rgb, w);
+          f = mix(fa, fb, w); if (nr1 > 0.0) r = mix(r, mix(reliefBild(vec3(uv + oa, l), ux, uy), reliefBild(vec3(uv + ob, l), ux, uy), w), nr1);
         }
         #else
         f = textureGrad(fFarbe, vec3(uv, l), ux, uy).rgb;
         #ifdef MIT_RELIEF
-        r = textureGrad(fRelief, vec3(uv, l), ux, uy).rgb;
+        if (nr1 > 0.0) r = mix(r, reliefBild(vec3(uv, l), ux, uy), nr1);
         #endif
         #endif
         h.farbe = f * 5.0; h.neigung = vec2(r.x * 2.0 - 1.0, 1.0 - r.y * 2.0); h.rau = r.z;
@@ -13571,7 +13791,7 @@ const Fotos = {
     }`,
   // Werte und Schalter für ein Material mit Fotos
   shader(sh) {
-    Object.assign(sh.uniforms, this.u, { tRausch: { value: this.rauschen() } });
+    Object.assign(sh.uniforms, this.u, { tRausch: { value: this.rauschen() }, uSammeln: Licht.u.uSammeln });
     const q = Grafik.qualitaet;
     return (q === 'hoch' || q === 'ultra' ? '#define VERSETZT\n#define MIT_RELIEF\n#define MISCH_A 0.32\n#define MISCH_B 0.68\n' : q === 'mittel' ? '#define MIT_RELIEF\n' : '') + this.GLSL;
   },
@@ -13606,10 +13826,12 @@ Licht.init = function () {
     uSchattenX: { value: new THREE.Vector3(1, 0, 0) }, uSchattenY: { value: new THREE.Vector3(0, 1, 0) },                                   // Achsen der Schattenkarten in der Welt
     uSchatten: { value: new THREE.Vector4(1 / 2048, 50, 310, 0.02) },                // nahe Karte: 1/Bildpunkte, Breite (m), Tiefe (m), Öffnung der Sonne
     uSchattenF: { value: new THREE.Vector4(1 / 2048, 200, 310, 0) },
-    tSchattenNah: { value: null }, tSchattenBild: { value: null }, tSchattenFern: { value: null },
+    tSchattenNah: { value: null }, tSchattenBild: { value: null }, tSchattenFern: { value: null }, uFernM: { value: new THREE.Vector3(0, 0, 1) },
     tSchattenKante: { value: null }, uSchattenK: { value: 0 },                       // wo in der nahen Karte Schattenränder liegen und wie breit der Halbschatten dort höchstens wird (Licht.kante), grösster Wert in Kartenbreiten
     tGel: { value: null }, uGel: { value: new THREE.Vector4(0, 0, 0, 0) },           // Schatten der Landschaft: bis zu welcher Höhe ein Ort im Schatten liegt
     uSchwelle: { value: new THREE.Vector4(1, 0, 0, 0) },      // Licht zwischen den Schwellen der Hochbahn: Ruhelicht, Licht des Zugs, von z bis z
+    uSammeln: { value: new THREE.Vector4(0, 0, 1, 0) },      // Bilder sammeln (Teil 8g2): x = läuft gerade, y = Nummer des Bildes, z = so viel feiner lesen die Fotos (gerechnete Punkte je Bildschirmpunkt)
+    uFein: { value: 0 },                                     // Bilder sammeln: um so viel feiner werden Texturen gelesen (in Texturstufen, negativ = feiner)
     uZeit: { value: 0 }, uWind: { value: new THREE.Vector3(0.8, 0, 0.6) },
     uTon: { value: 0 }, uIbl: { value: 1 },
     uHalle: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHalleBoden: { value: 0 }, uFackeln: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },      // gedeckte Räume und Fackeln darin (Licht.hallen)
@@ -13617,7 +13839,9 @@ Licht.init = function () {
   Bau.shader(); const C = THREE.ShaderChunk, ersetze = (name, alt, neu) => { if (!C[name].includes(alt)) throw new Error('Shader-Baustein ' + name + ' passt nicht: ' + alt.slice(0, 40)); C[name] = C[name].replace(alt, neu); };
 
   // ── Gemeinsame Werte in jedes Material bringen: onBeforeCompile fügt sie hinzu, auch wenn ein Material selbst eines hat ──
-  const gemeinsam = (sh) => { Object.assign(sh.uniforms, Licht.u); const k = Lichtfeld.kopf(); if (k) { sh.vertexShader = k + sh.vertexShader; sh.fragmentShader = k + sh.fragmentShader; } };      // in einer Stadt bei Nacht rechnet jedes Material mit den Laternen (Teil 8l2)
+  // Beim Bildersammeln (Teil 8g2) hat die Szene weniger Bildpunkte als der Bildschirm. Ohne Ausgleich läse die Grafikkarte jede Textur gröber, Schriften und Blätter würden weich: uFein rückt die Wahl der Texturstufe wieder zurück (0 = ohne Sammeln)
+  const FEIN = 'uniform float uFein;\n#undef texture2D\n#define texture2D(t, u) texture(t, u, uFein)\n';
+  const gemeinsam = (sh) => { Object.assign(sh.uniforms, Licht.u); if (!sh.fragmentShader.startsWith(FEIN)) sh.fragmentShader = FEIN + sh.fragmentShader; const k = Lichtfeld.kopf(); if (k) { sh.vertexShader = k + sh.vertexShader; sh.fragmentShader = k + sh.fragmentShader; } };      // in einer Stadt bei Nacht rechnet jedes Material mit den Laternen (Teil 8l2)
   Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
     configurable: true,
     get() { return this._vorher || gemeinsam; },
@@ -13684,7 +13908,7 @@ Licht.init = function () {
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
     uniform highp sampler2DShadow tSchattenNah; uniform highp sampler2D tSchattenBild; uniform sampler2D tSchattenKante; uniform vec4 uSchatten; uniform float uSchattenK;
     #if NUM_DIR_LIGHT_SHADOWS > 1
-    uniform highp sampler2DShadow tSchattenFern; uniform vec4 uSchattenF;
+    uniform highp sampler2DShadow tSchattenFern; uniform vec4 uSchattenF; uniform vec3 uFernM;
     #endif
     uniform sampler2D tGel; uniform vec4 uGel;
     // Neigung der Fläche zum Licht: So vergleicht jeder Tastpunkt mit der Fläche selbst, auch wenn die Sonne sie nur streift
@@ -13755,7 +13979,7 @@ Licht.init = function () {
       #if NUM_DIR_LIGHT_SHADOWS > 1
       vec3 f = vDirectionalShadowCoord[1].xyz; vec2 gf = flaechenNeigung(f, uSchattenF, nv);
       if (a > 0.0) {
-        float b = f.z > 1.0 || f.z < 0.0 ? 1.0 : smoothstep(0.86, 0.98, max(abs(f.x - 0.5), abs(f.y - 0.5)) * 2.0);
+        float b = f.z > 1.0 || f.z < 0.0 ? 1.0 : smoothstep(0.86, 0.98, max(abs(f.x - 0.5 - uFernM.x), abs(f.y - 0.5 - uFernM.y)) * 2.0 * uFernM.z);
         if (b > 0.0) rest = schattenLand(wo);
         if (b < 1.0) rest = mix(schattenFern(f, gf), rest, b);
       }
@@ -13910,7 +14134,9 @@ const Himmel = {
     w.w = 1; this.szene.add(this.netz);
     const z = pm.fromScene(this.szene, 0, 0.1, 10);
     w.w = 0; if (eltern) eltern.add(this.netz); else this.szene.remove(this.netz);
-    this.rundumRuhe(); return z;
+    this.rundumRuhe();
+    // Fassung 1.17: im kompakten Format und ohne Tiefenbild aufheben, 3 statt 9 MB
+    const k = Umgebung.bild(z.width, z.height); k.texture.mapping = THREE.CubeUVReflectionMapping; Umgebung.male(z, z, 0, k); z.dispose(); return k;
   },
   // Himmelsbild in kleinen Stufen lesen (Lichtwerte): 128 Richtungen rundum, 32 Höhen; daraus Horizontfarbe und Umgebungslicht
   lies(tex, st) {
@@ -13931,21 +14157,21 @@ Object.assign(Licht, {
     R.shadowMap.enabled = !!K; R.shadowMap.type = THREE.PCFShadowMap; this.lagen(R);
     G.sonne.castShadow = !!K; G.sonneFern.castShadow = !!(K && K.fern); G.sonneFern.visible = !!(K && K.fern);
     for (const l of [G.sonne, G.sonneFern]) if (l.shadow.map) { this.tiefWeg(R, l.shadow.map); l.shadow.map = null; }
-    if (this.kante) for (const z of this.kante.ziele) z.dispose();
+    if (this.kante) for (const z of this.kante.ziele) z.dispose(); this.festWeg(R);
     this.netze = []; this.kante = null;
     const mache = (l, [g0, w], weit, uni, bias) => {
       const g = Math.min(g0, max), s = l.shadow, c = s.camera, z = (s.map = this.tiefZiel(R, g));
       s.mapSize.set(g, g); s.bias = 0; s.normalBias = bias; s.autoUpdate = true;
       c.left = c.bottom = -w; c.right = c.top = w; c.near = 1; c.far = weit + w * 1.6; c.updateProjectionMatrix();
       uni.value.set(1 / g, 2 * w, c.far - c.near, 0.012);
-      if (!s._lage) { s._lage = true; const alt = s.updateMatrices; s.updateMatrices = function (l2, v) { alt.call(this, l2, v); const q = Licht._schattenKam, fern = l === G.sonneFern; if (q) { if (fern && Lichtfeld.an) q.layers.mask = 0; else q.layers[fern ? 'disable' : 'enable'](Licht.LAGE.nah); } Licht.autosImSchatten(fern); }; }
+      if (!s._lage) { s._lage = true; const alt = s.updateMatrices; s.updateMatrices = function (l2, v) { alt.call(this, l2, v); const q = Licht._schattenKam, fern = l === G.sonneFern; if (q) { if (fern && Lichtfeld.an) q.layers.mask = 0; else if (fern && Licht.festGang === 1) q.layers.set(Licht.LAGE.fest); else q.layers[fern ? 'disable' : 'enable'](Licht.LAGE.nah); } Licht.autosImSchatten(fern); }; }
       this.netze.push({ l, w, g, weit });
       return z;
     };
     if (!K) return;
     const n = mache(G.sonne, K.nah, 190, this.u.uSchatten, K.nah[1] > 40 ? 0.06 : 0.018);
     this.u.tSchattenNah.value = n.depthTexture; this.u.tSchattenBild.value = this.rohBild(R, n.depthTexture);
-    if (K.fern) { const f = mache(G.sonneFern, K.fern, 280, this.u.uSchattenF, 0.09); this.u.tSchattenFern.value = f.depthTexture; this.kanteBaue(n.width, K.nah[1]); }
+    if (K.fern) { const f = mache(G.sonneFern, [K.fern[0], K.fern[1] + (Sparen.wert('festkarte') ? this.RAND : 0)], 280, this.u.uSchattenF, 0.09); this.u.uFernM.value.set(0, 0, Sparen.wert('festkarte') ? 1 + this.RAND / K.fern[1] : 1); this.festBaue(R, f.width); this.u.tSchattenFern.value = f.depthTexture; this.kanteBaue(n.width, K.nah[1]); }
   },
   // Schattenkarte ohne Farbbild: nur das Tiefenbild, mit Vergleich auf der Grafikkarte (ein Zugriff liefert schon vier weich gemischte Schattenpunkte).
   // 16 Bit genügen: Die nahe Karte reicht 230 m weit, ein Schritt sind 3,5 mm. Bis Fassung 1.13 lag daneben ein gleich grosses Farbbild, und die Tiefe hatte
@@ -14020,12 +14246,15 @@ Object.assign(Licht, {
   // Reihenfolge beim Zeichnen (nach allem anderen, der Himmel zuletzt): Was Autos, Bäume und Mauern verdecken, muss die Grafikkarte dann gar nicht erst ausrechnen
   ORDNUNG: { strasse: 8, boden: 10, fernwald: 11, ferne: 12 },
   // Zeichenlagen: «schatten» = nur in den Schattenkarten (vereinfachtes Gelände), «nah» = im Bild und in der nahen Schattenkarte, in der fernen nicht (Kleinteile)
-  LAGE: { schatten: 6, nah: 7 },
+  LAGE: { schatten: 6, nah: 7, tiefe: 8, fest: 9 },      // tiefe: Häuser und Mauern, die zuerst nur ihre Entfernung zeichnen (Nach.zuerst); fest: steht in der liegenden Schattenkarte (Teil 8k4)
   lagen(R) {
     const M = R.shadowMap; if (M._lagen) return; M._lagen = true; const alt = M.render;
     M.render = (l, sz, k) => {
-      if (!l.length) return;
-      const war = k.layers.mask; k.layers.enable(this.LAGE.schatten); this._schattenKam = k; alt.call(M, l, sz, k); this._schattenKam = null; k.layers.mask = war; this.autosImSchatten(false);
+      if (!l.length || (!M.autoUpdate && !M.needsUpdate)) return;      // dieser Durchgang braucht keine neuen Schatten (Tiefe zuerst, Vorwärmen)
+      const war = k.layers.mask, F = Grafik.sonneFern, fest = sz === Grafik.szene && l.includes(F) && this.festAn(), los = (x) => { k.layers.mask = war; k.layers.enable(this.LAGE.schatten); this._schattenKam = k; alt.call(M, x, sz, k); this._schattenKam = null; k.layers.mask = war; };
+      if (fest && M.enabled) { const ziel = R.getRenderTarget(), seite = R.getActiveCubeFace(), stufe = R.getActiveMipmapLevel(), nu = M.needsUpdate; los(l.filter((x) => x !== F)); this.festZeichne(R, () => { M.needsUpdate = nu; los([F]); }); R.setRenderTarget(ziel, seite, stufe); }
+      else { los(l); if (sz === Grafik.szene || !Grafik.sonneFern.shadow.autoUpdate) this.festNeu = true; }
+      this.autosImSchatten(false);
       if (this.kante && M.enabled && l.includes(Grafik.sonne)) this.kanteZeichne(R);
     };
   },
@@ -14039,7 +14268,13 @@ Object.assign(Licht, {
     const r = this.u.uSonneR.value, a = this._a || (this._a = new THREE.Vector3()), b = this._b || (this._b = new THREE.Vector3()), p = this._p || (this._p = new THREE.Vector3());
     a.set(0, 1, 0).cross(r).normalize(); b.copy(r).cross(a); this.u.uSchattenX.value.copy(a); this.u.uSchattenY.value.copy(b);
     for (const { l, w, g, weit } of this.netze || []) {
-      const t = (2 * w) / g; p.set(x, y, z);
+      const t = (2 * w) / g, m = l.target.position; p.set(x, y, z);
+      if (l === Grafik.sonneFern) {
+        // Die ferne Karte bleibt liegen, bis das Auto ein Stück weiter ist (Teil 8k4). uFernM: Abstand der Karte vom Auto, damit der Übergang am Rand nicht mitspringt
+        const M = this.u.uFernM.value, u = (x - m.x) * a.x + (y - m.y) * a.y + (z - m.z) * a.z, v = (x - m.x) * b.x + (y - m.y) * b.y + (z - m.z) * b.z, S = this.RAND * (Regler.stufe ? 1 : 0.6);
+        if (this.festAn() && !this.festNeu && Math.abs(u) < S && Math.abs(v) < S && this._festR && this._festR.distanceToSquared(r) < 1e-10) { M.x = u / (2 * w); M.y = v / (2 * w); continue; }
+        M.x = M.y = 0; this.festNeu = true; (this._festR || (this._festR = new THREE.Vector3())).copy(r);
+      }
       const u = p.dot(a), v = p.dot(b);
       p.addScaledVector(a, Math.round(u / t) * t - u).addScaledVector(b, Math.round(v / t) * t - v);
       l.target.position.copy(p); l.position.copy(p).addScaledVector(r, weit);
@@ -14304,7 +14539,12 @@ const Lichtfeld = {
         // Nasser Belag: Das feine Korn lenkt den Strahl nicht einzeln ab (das gäbe Glitzerpunkte), es macht das Bild unscharf
         { vec3 k = spN - oN0; float kf = mix(0.28, 0.80, smoothstep(0.22, 0.06, oRau)) * mix(1.0, 0.20, smoothstep(0.075, 0.050, oRau)); spRau = clamp(spRau + dot(k, k) * (1.0 - kf) * 0.8, 0.0, 1.0); spE = normalize(oN0 + k * kf); }
         #endif
-        vec3 spR = reflect(spV, spE); spR.y = max(spR.y, 0.004); vec4 sp = spiegelBild(vStadt.xyz, normalize(spR), spRau, spO); radiance = mix(radiance, sp.rgb, sp.a);
+        vec3 spR = reflect(spV, spE); spR.y = max(spR.y, 0.004); vec4 sp = spiegelBild(vStadt.xyz, normalize(spR), spRau, spO);
+        #ifdef USE_ENVMAP
+        // Findet der Strahl nichts, springt das Rundumbild ein. Es kennt keine Entfernungen: Ein Lieferwagen am Strassenrand stünde scharf und riesig mitten in der Pfütze. Darum in Pfützen nur weich und etwas blasser (Fassung 1.16). Der raue nasse Belag daneben behält seinen Schimmer
+        if (sp.a < 0.98 && oRau < 0.24) { radiance = getIBLRadiance(geometryViewDir, geometryNormal, 0.24); radiance = mix(vec3(dot(radiance, vec3(0.3, 0.6, 0.1))), radiance, mix(0.75, 1.0, smoothstep(0.10, 0.24, oRau))); }
+        #endif
+        radiance = mix(radiance, sp.rgb, sp.a);
         #ifdef HIMMELMATT
         // Der blaue Himmel spiegelt sich in Pfützen gedämpft: Ein sattes Blau sähe aus wie Farbe auf der Strasse. Warme Lichter bleiben, wie sie sind
         { float bl = max(0.0, radiance.b - max(radiance.r, radiance.g)); radiance += vec3(0.16, 0.12, -0.66) * bl; }
@@ -14498,6 +14738,41 @@ const Schnitzwerk = {
     F.putImageData(D, 0, 0); if (R) R.putImageData(E, 0, 0); return [F.canvas, R && R.canvas];
   },
 };
+/* ══════════════════════════════════════════════════════════════════════════
+   TEIL 8k4: Feste Schatten liegen lassen (Fassung 1.17)
+   Die ferne Schattenkarte reicht gut 100 m weit und zeigt fast nur Dinge, die sich nie bewegen: Boden, Häuser, Felsen, Bäume. Bis 1.16 hat das Spiel sie in jedem
+   Bild neu gezeichnet. Neu liegen die festen Dinge in einer eigenen Karte. Sie wird nur neu gezeichnet, wenn das Auto ein paar Meter weiter ist, und sonst kopiert.
+   Autos, Menschen, Fahnen und Baumaschinen kommen in jedem Bild frisch darüber. Als fest gilt nur, was sicher still steht: Im Zweifel wird es jedes Mal gezeichnet.
+   ══════════════════════════════════════════════════════════════════════════ */
+Object.assign(Licht, {
+  RAND: 6, festZiel: null, festNeu: true, festListe: [], festUhr: 0, festGang: 0,
+  // Karte anlegen (nach Licht.karten) oder wegräumen
+  festBaue(R, g) { this.festWeg(R); if (CONFIG.grafik.schattenFest && !/[?&]fest=0/.test(location.search) && Sparen.wert('festkarte')) { this.festZiel = this.tiefZiel(R, g); this.festNeu = true; } },
+  festWeg(R) { if (this.festZiel) { this.tiefWeg(R, this.festZiel); this.festZiel = null; } },
+  // Welche Schattenwerfer der Strecke stehen sicher still? Nur Netze, die ihre Lage selbst nie nachrechnen, ohne bewegten Vorfahren, ohne wechselnde Instanzen und ohne Stoff im Wind
+  festSuche(W) {
+    const L = (this.festListe = []), wind = new Set([Stoffe.S.fahneTiefe, Stoffe.S.tuchTiefe].filter(Boolean));
+    const geh = (o, still) => {
+      const s = o === W || (still && (o.matrixAutoUpdate === false || (!o.isMesh && !o.children.length)));
+      if (o.isMesh && s) { o.layers.disable(this.LAGE.fest); if (o.castShadow && !wind.has(o.customDepthMaterial) && !(o.instanceMatrix && o.instanceMatrix.usage === THREE.DynamicDrawUsage) && !(o.layers.mask === 1 << this.LAGE.nah)) { o.layers.enable(this.LAGE.fest); L.push(o); } }
+      for (const c of o.children) geh(c, s);
+    };
+    if (W) geh(W, true); this.festNeu = true;
+  },
+  // Darf die ferne Karte diesmal liegen bleiben? Nur mit einer Ansicht und nur, wenn die Sonne Schatten wirft
+  festAn() { return !!this.festZiel && !Lichtfeld.an && Grafik.sonneFern.shadow.autoUpdate && (Grafik.ansichten || []).length === 1 && this.festListe.length > 0; },
+  // Ersetzt das Zeichnen der fernen Karte: feste Dinge in die eigene Karte (wenn nötig), kopieren, Bewegliches darüber
+  festZeichne(R, zeichne) {
+    const l = Grafik.sonneFern, S = l.shadow, haupt = S.map, L = this.festListe, gl = R.getContext(), z = R.info.render;
+    if (this.festNeu || Leben.zeit.value - this.festUhr > (Regler.stufe ? 1.5 : 0.5) || Leben.zeit.value < this.festUhr) { this.festUhr = Leben.zeit.value; this.festNeu = false; this.sauber = false; this.festGang = 1; S.map = this.festZiel; zeichne(); S.map = haupt; }
+    if (!this.sauber) {
+      R.setRenderTarget(haupt); R.state.disable(gl.SCISSOR_TEST); R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, this.festZiel._rahmen); R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, haupt._rahmen);
+      const g = haupt.width; gl.blitFramebuffer(0, 0, g, g, 0, 0, g, g, gl.DEPTH_BUFFER_BIT, gl.NEAREST); R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    }
+    this.festGang = 2; for (const o of L) o.castShadow = false; const leeren = R.clear, vorher = z.calls; R.clear = () => {}; zeichne(); R.clear = leeren; for (const o of L) o.castShadow = true; this.festGang = 0;
+    this.sauber = z.calls === vorher;      // nichts Bewegliches in der Karte: Das nächste Bild braucht keine Kopie
+  },
+});
 /* ══════════════════════════════════════════════════════════════════════════
    TEIL 8l3: Zimmer hinter den Fenstern der Städte (Fassung 1.12)
    Zwölf Rückwände von Zimmern und acht Schemen (Möbel, Pflanzen, Menschen) liegen im Schilderbild (Teil 8y), alles hier im Code gemalt.
@@ -14963,6 +15238,8 @@ const Helfer = {
    ══════════════════════════════════════════════════════════════════════════ */
 const Stoffe = {
   S: {}, alt: [],
+  // Weiche Löcher (Blätter, Gitter, Strassenrand) beim Bildersammeln: ein feines Punktmuster, das von Bild zu Bild wandert, statt der Deckkraft (die braucht vier Abtastpunkte)
+  LOECHER: ' if (uSammeln.x > 0.5) { if (diffuseColor.a < fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uSammeln.y, vec2(0.06711056, 0.00583715))))) discard; diffuseColor.a = 1.0; }',
   // Die Materialien der alten Welt behalten ihre Programme, bis die neue steht (Vorwaermer.raeume): Was beide brauchen, muss die Grafikkarte nicht neu übersetzen
   leere() { this.alt.push(...Object.values(this.S)); this.S = {}; },
   stufe() { return Grafik.qualitaet; },
@@ -14979,6 +15256,7 @@ const Stoffe = {
     if (this.S[name]) return this.S[name];
     const einfach = this.stufe() === 'niedrig', m = (this.S[name] = new (einfach ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)(Object.assign(einfach ? {} : { roughness: 1, metalness: 0 }, eigen)));
     m.defines = Object.assign(m.defines || {}, defines); m._eigen = uniforms; m._topf = topf;
+    m._voll = !/discard/.test(fs) && !eigen.transparent && !eigen.alphaToCoverage;      // ohne Löcher: darf zuerst seine Tiefe zeichnen (Nach.zuerst)
     m.onBeforeCompile = (sh) => {
       const kopf = Fotos.shader(sh), blitz = fs.includes('oBlitz'); Object.assign(sh.uniforms, uniforms, fs.includes('uZuSo') ? { uZuSo: Licht.u.uSonneR } : {});
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + vs).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vsHaupt);
@@ -14989,7 +15267,7 @@ const Stoffe = {
         vec3 oFarbe = vec3(0.5), oN = vec3(0.0, 1.0, 0.0), oN0 = vec3(0.0, 1.0, 0.0), oLicht = vec3(0.0); float oRau = 0.9, oMetall = 0.0, oAO = 1.0, oDeck = 1.0, oNass = 0.0, glanz = 1.0, oBlitz = 0.0;      // oN, oN0: Normalen in der Welt. glanz (mit GLANZ): Anteil der Spiegelung. oBlitz: so viel heller blitzt ein Schneekristall in der Sonne auf
         float hellW(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
         ` + fs)
-        .replace('#include <map_fragment>', 'ober(); diffuseColor.rgb = oFarbe; diffuseColor.a *= oDeck;').replace('#include <color_fragment>', '')
+        .replace('#include <map_fragment>', 'ober(); diffuseColor.rgb = oFarbe; diffuseColor.a *= oDeck;' + (eigen.alphaToCoverage ? this.LOECHER : '')).replace('#include <color_fragment>', '')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(oRau, 0.03, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = oMetall;')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 nonPerturbedNormal = normalize((viewMatrix * vec4(oN0, 0.0)).xyz), normal = normalize((viewMatrix * vec4(oN, 0.0)).xyz);')
         .replace('#include <normal_fragment_maps>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += oLicht;')
@@ -15147,7 +15425,7 @@ const Stoffe = {
           // feine zweite Lage nahe an der Kamera
           float nah = smoothstep(16.0, 5.0, weit) * (1.0 - wand);
           #ifdef VERSETZT
-          if (nah > 0.01 && fDa > 0.5) { float l = float(gras > 0.5 ? N_GRAS : N_ERDE), k = fArt[int(l)].x * 5.3; vec3 d = textureGrad(fFarbe, vec3(m.yx * k, l), dx.yx * k, dy.yx * k).rgb * 5.0; f.rgb *= mix(1.0, clamp(hellW(d), 0.35, 1.9), 0.42 * nah); }
+          if (nah > 0.01 && fDa > 0.5) { float l = float(gras > 0.5 ? N_GRAS : N_ERDE), k = fArt[int(l)].x * 5.3; vec3 d = textureGrad(fFarbe, vec3(m.yx * k, l), dx.yx * k * uSammeln.z, dy.yx * k * uSammeln.z).rgb * 5.0; f.rgb *= mix(1.0, clamp(hellW(d), 0.35, 1.9), 0.42 * nah); }
           #endif
           // Fahrspuren: verdichtet, dunkler und glatter. Pfützen: in den tiefsten Stellen steht Wasser, rundherum ist der Boden nass.
           float sp = A.a + (r2.b - 0.5) * 0.22 + (r3.r - 0.5) * 0.08, fest = smoothstep(0.12, 0.45, A.a) * (1.0 - gras), nass = smoothstep(0.58, 0.72, sp), pf = smoothstep(0.72, 0.755, sp) * smoothstep(0.985, 0.995, N.y);
@@ -15219,7 +15497,7 @@ const Stoffe = {
         ${L.schnee ? this.SCHNEE() : ''}
         #endif
         void ober() {
-          float d = vB.x, s = vB.y, hb = vB.z, fd = max(fwidth(d), 1e-4), fs1 = max(fwidth(s), 1e-4); vec2 m = vec2(d, s), dx = dFdx(m), dy = dFdy(m), w2 = vW.xz, wx = dFdx(w2), wy = dFdy(w2);
+          float d = vB.x, s = vB.y, hb = vB.z, fd = max(fwidth(d) * uSammeln.z, 1e-4), fs1 = max(fwidth(s) * uSammeln.z, 1e-4); vec2 m = vec2(d, s), dx = dFdx(m), dy = dFdy(m), w2 = vW.xz, wx = dFdx(w2), wy = dFdy(w2);
           vec3 N = normalize(vNo), Tl = normalize(vL), Q = normalize(cross(N, Tl)); oN0 = N;                                    // Q: nach links, Tl: Fahrtrichtung
           vec4 r1 = texture2D(tRausch, vec2(d * 0.021, s * 0.0061)), r2 = texture2D(tRausch, m * vec2(0.13, 0.045)), r3 = texture2D(tRausch, m * 0.47), r4 = texture2D(tRausch, vec2(d * 0.9, s * 0.02));
           float weit = length(vW - cameraPosition), rand = hb - abs(d) + (r2.g - 0.5) * 0.55 + (r3.b - 0.5) * 0.45;
@@ -15229,7 +15507,7 @@ const Stoffe = {
             Haut h; haut(h, N_A, m, dx, dy);
             f = h.farbe / ${v3((FOTO_FARBEN[(L.fotos || {}).asphalt] || [1.2056, 0.951, 0.88]).slice(0, 3))} * ${v3(T.asphalt)}; ra = clamp(h.rau * 0.95, 0.4, 1.0); vec2 ne = h.neigung;
             #ifdef VERSETZT
-            float nah = smoothstep(14.0, 4.0, weit); if (nah > 0.01 && fDa > 0.5) { vec3 z = textureGrad(fFarbe, vec3(m.yx * 2.3, float(N_A)), dx.yx * 2.3, dy.yx * 2.3).rgb * 5.0; f *= mix(1.0, clamp(hellW(z), 0.4, 1.8), 0.5 * nah); }
+            float nah = smoothstep(14.0, 4.0, weit); if (nah > 0.01 && fDa > 0.5) { vec3 z = textureGrad(fFarbe, vec3(m.yx * 2.3, float(N_A)), dx.yx * 2.3 * uSammeln.z, dy.yx * 2.3 * uSammeln.z).rgb * 5.0; f *= mix(1.0, clamp(hellW(z), 0.4, 1.8), 0.5 * nah); }
             #endif
             f *= 0.80 + 0.40 * r1.g + 0.12 * (r2.g - 0.5);
             // zwei polierte Fahrspuren auf der Ideallinie, Gummi vor und in Kurven
@@ -15277,7 +15555,7 @@ const Stoffe = {
             Haut g; haut(g, N_K, w2 * 1.0, wx, wy); float kh = hellW(g.farbe), koerner = smoothstep(0.86, 1.12, st + (kh - 1.0) * 0.22), w = max(koerner, 1.0 - bel);      // ganz aussen liegt der Kies geschlossen
             #ifdef VERSETZT
             if (bel > 0.5 && w < 0.98) {                                                         // davor einzelne Steinchen, nach innen immer weniger
-              vec2 sn = vec2(0.0); float px = max(length(wx), length(wy)); vec3 s1 = splitt(w2 * 23.0, smoothstep(0.10, 1.0, st) * 0.50, px * 23.0, sn), s2 = splitt(w2 * 61.0 + 5.3, smoothstep(0.04, 0.80, st) * 0.60, px * 61.0, sn); float sm = max(s1.x, s2.x), st1 = s1.x >= s2.x ? s1.y : s2.y;
+              vec2 sn = vec2(0.0); float px = max(length(wx), length(wy)) * uSammeln.z; vec3 s1 = splitt(w2 * 23.0, smoothstep(0.10, 1.0, st) * 0.50, px * 23.0, sn), s2 = splitt(w2 * 61.0 + 5.3, smoothstep(0.04, 0.80, st) * 0.60, px * 61.0, sn); float sm = max(s1.x, s2.x), st1 = s1.x >= s2.x ? s1.y : s2.y;
               f *= 1.0 - 0.26 * max(s1.z, s2.z) * (1.0 - w); f = mix(f, ${v3(staubW)} * st1, sm); nW = mix(nW, vec3(sn.x, 0.0, sn.y), sm); ra = mix(ra, 0.9, sm);
             }
             #endif
@@ -15321,7 +15599,7 @@ const Stoffe = {
             schneeDecke(de, N, w2, wx, wy, weit, r1, r2, r3, 0.35); oFarbe *= mix(vec3(1.0), vec3(0.70, 0.715, 0.745) * (0.88 + 0.24 * r2.r), de * innen) * mix(1.0, 0.78, sp * de * (1.0 - ei)); oRau = mix(oRau, 0.55, sp * de * 0.7);
             // gestreuter Splitt: So hebt sich die Fahrbahn vom Schnee daneben ab
             #ifdef VERSETZT
-            { vec2 sn = vec2(0.0); float px = max(length(wx), length(wy)), streu = (0.012 + 0.38 * smoothstep(0.44, 0.68, r2.b * 0.6 + r4.r * 0.4)) * innen * de; vec3 s1 = splitt(w2 * 33.0 + 3.1, streu * 0.42, px * 33.0, sn), s2 = splitt(w2 * 71.0 + 9.7, streu * 0.62, px * 71.0, sn); float sm = max(s1.x, s2.x) * 0.85; oFarbe = mix(oFarbe * (1.0 - 0.18 * max(s1.z, s2.z)), vec3(0.255, 0.235, 0.210) * (s1.x >= s2.x ? s1.y : s2.y), sm); oRau = mix(oRau, 0.9, sm); }
+            { vec2 sn = vec2(0.0); float px = max(length(wx), length(wy)) * uSammeln.z, streu = (0.012 + 0.38 * smoothstep(0.44, 0.68, r2.b * 0.6 + r4.r * 0.4)) * innen * de; vec3 s1 = splitt(w2 * 33.0 + 3.1, streu * 0.42, px * 33.0, sn), s2 = splitt(w2 * 71.0 + 9.7, streu * 0.62, px * 71.0, sn); float sm = max(s1.x, s2.x) * 0.85; oFarbe = mix(oFarbe * (1.0 - 0.18 * max(s1.z, s2.z)), vec3(0.255, 0.235, 0.210) * (s1.x >= s2.x ? s1.y : s2.y), sm); oRau = mix(oRau, 0.9, sm); }
             #else
             oFarbe *= 1.0 - 0.16 * innen * de * smoothstep(0.44, 0.62, r2.b * 0.6 + r3.g * 0.4);
             #endif
@@ -15350,7 +15628,7 @@ const Stoffe = {
     const D = art === 'dekal', Z = art === 'beid' || art === true;
     return this.mache('bau' + (D ? 'D' : Z ? 'Z' : ''), {
       eigen: D ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : Object.assign({ side: Z ? THREE.DoubleSide : THREE.FrontSide }, Z ? {} : { shadowSide: THREE.FrontSide }), defines: Z ? { ZWEISEITIG: 1 } : D ? { DEKAL: 1 } : {},
-      vs: `attribute vec4 farbe, lage, regung; ${Toepfe.GLSL} uniform float uZeit; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;`,
+      vs: `attribute vec4 farbe, lage, regung; ${Toepfe.GLSL} uniform float uZeit; uniform vec4 uSammeln; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;`,
       vsHaupt: `vF = farbe; vLa = lage; if (netzU.z > 0.5) { vF = topf(netzH, 0); vLa = topf(netzH, 1); } vF.rgb *= vF.rgb * 2.0; vM = uv;
         if (abs(regung.w) > 0.004) {                                         // Tiere: Der Schwanz pendelt und schlägt ab und zu, der Kopf rupft, kaut und hebt sich
           float rw = vLa.z * 6.2831853, rz = uZeit + rw * 23.0 + position.x * 0.02; vLa.z = 0.0;
@@ -15364,7 +15642,9 @@ const Stoffe = {
         vF.rgb *= instanceColor;
         #endif
         #endif
-        vW = (modelMatrix * bW).xyz; vNo = mat3(modelMatrix) * bN;`,
+        vW = (modelMatrix * bW).xyz; vNo = mat3(modelMatrix) * bN;
+        // Lampen und Leuchtröhren sind von weitem schmaler als ein gerechneter Bildpunkt. Beim Sammeln werden sie dort ein wenig dicker, sonst träfe sie nicht jedes Bild und sie wären zu dunkel
+        if (uSammeln.w > 0.0 && abs(vLa.x * 255.0 - 252.0) < 0.5) { float we = distance(vW, cameraPosition); transformed += objectNormal * (0.18 * uSammeln.w * we * smoothstep(20.0, 60.0, we)); }`,
       topf: true, uniforms: { uToepfe: Toepfe.u, tTafel: Tafeln.u, uZeit: Licht.u.uZeit, uZimmer: Stadtbild.uZimmer, uSchemen: Stadtbild.uSchemen }, fs: `uniform sampler2D tTafel; varying vec4 vF; flat varying vec4 vLa; varying vec2 vM; varying vec3 vNo, vW;
         // Mauern und Fenster der Stadt gibt es nur an einzelnen Netzen von vorn: Aufkleber, zweiseitige Teile und Instanzen (USE_COLOR) lassen diesen grossen Teil weg.
         // Er kostet sonst in jeder dieser Spielarten nochmals 2 Sekunden beim ersten Start. «Niedrig» hat ein einziges Material für alles und behält ihn
@@ -15383,6 +15663,7 @@ const Stoffe = {
         }
         // Blick durch ein Fenster in ein Zimmer: Der Strahl trifft Rückwand, Seiten, Decke oder Boden eines Kastens. p: Ort im Zimmer (1 × 1), d: Richtung hinein
         vec3 zimmer(vec2 p, vec3 d, vec4 z, float laden, vec2 gx, vec2 gy) {
+          gx *= uSammeln.z; gy *= uSammeln.z;
           float D = 0.9 + 0.8 * z.x; d.xy += vec2(lessThan(abs(d.xy), vec2(1e-3))) * 1e-3; vec2 w = (step(0.0, d.xy) - p) / d.xy; float tz = D / max(d.z, 0.04), t = min(min(w.x, w.y), tz); vec3 q = vec3(p + d.xy * t, d.z * t), li = vec3(0.5 + 0.12 * (z.z - 0.5), 0.80, D * 0.5);
           vec3 wand = z.y < 0.34 ? vec3(0.86, 0.78, 0.62) : z.y < 0.52 ? vec3(0.62, 0.68, 0.55) : z.y < 0.68 ? vec3(0.80, 0.55, 0.42) : z.y < 0.84 ? vec3(0.58, 0.64, 0.74) : vec3(0.90, 0.86, 0.78), c;
           if (t >= tz) { float k = floor(z.w * 12.0); vec2 f = vec2(mod(k, 4.0), floor(k / 4.0)); float g = 1.0 + tz; c = textureGrad(tTafel, uZimmer.xy + (f + clamp(q.xy, 0.012, 0.988)) / vec2(4.0, 3.0) * uZimmer.zw, gx * g / vec2(4.0, 3.0) * uZimmer.zw, gy * g / vec2(4.0, 3.0) * uZimmer.zw).rgb * mix(vec3(1.0), wand * 1.25, 0.6 * (1.0 - laden)); }
@@ -15444,7 +15725,7 @@ const Stoffe = {
               if (balk) { float gi = clamp(min(m.y - 0.02, 1.0 - m.y) / fu.y + 0.5, 0.0, 1.0), st = mix(0.40, clamp((0.012 - abs(fract(m.x / 0.12) - 0.5) * 0.12) / fu.x + 0.5, 0.0, 1.0), smoothstep(0.05, 0.02, fu.x)); st = max(st, clamp((m.y - 0.92) / fu.y + 0.5, 0.0, 1.0)); f = mix(f, vec3(0.018, 0.019, 0.021), gi * st); oLicht *= 1.0 - gi * st; }      // Gitter des durchgehenden Balkons
               ra = clamp(ra, 0.1, 1.0); ra = mix(0.85, ra, offen);
             } else if (nr == 249) {                                             // Dach: 0 Zink mit Stehfalzen, 1 Schiefer, 2 Ziegel. vM in Metern, v den Hang hinauf
-              float fw = max(max(length(dx), length(dy)), 1e-5); vec2 ne = vec2(0.0); vec4 zz;
+              float fw = max(max(length(dx), length(dy)) * uSammeln.z, 1e-5); vec2 ne = vec2(0.0); vec4 zz;
               if (art == 0) { float c0 = floor(vM.x / 0.62), x = vM.x - c0 * 0.62, e = min(x, 0.62 - x), s = fract(vM.y / 2.1 + 0.5 * mod(c0, 2.0)) * 2.1; zz = wuerfel(vec2(c0, floor(vM.y / 2.1 + 0.5 * mod(c0, 2.0)))); float fa = clamp((0.020 - e) / fw + 0.5, 0.0, 1.0) * min(1.0, 0.04 / fw), qu = clamp((0.010 - s) / fw + 0.5, 0.0, 1.0) * min(1.0, 0.02 / fw);
                 f *= (0.86 + 0.28 * zz.x) * (0.82 + 0.36 * r2.g) * (1.0 - 0.35 * max(qu, smoothstep(0.05, 0.02, e) * (1.0 - fa) * smoothstep(0.06, 0.02, fw))); f = mix(f, f * 1.25, fa); ne.x = (x < 0.31 ? 1.0 : -1.0) * fa * 0.8 + (zz.y - 0.5) * 0.05; ne.y = (zz.z - 0.5) * 0.05; ra = clamp(0.36 + 0.30 * r3.g + 0.2 * r2.r, 0.2, 1.0); me = 0.55; }
               else { vec4 b = art == 1 ? vec4(0.235, 0.140, 0.005, 0.006) : vec4(0.175, 0.150, 0.010, 0.030); float fu = mauer(vM, b, fw, ne, zz), sch = smoothstep(b.x * 0.9, b.x * 0.25, fw), y = fract(vM.y / b.y); f *= (1.0 + (art == 1 ? 0.42 : 0.55) * (zz.x - 0.5) * sch) * (0.80 + 0.40 * r2.g); f *= mix(vec3(1.0), mix(vec3(1.08, 0.98, 0.92), vec3(0.92, 0.98, 1.10), zz.z), sch); f *= 1.0 - 0.75 * fu; f *= 1.0 - 0.35 * smoothstep(0.86, 1.0, y) * sch; f = mix(f, vec3(0.055, 0.062, 0.030) * (0.6 + 0.8 * r3.g), 0.55 * smoothstep(0.62, 0.80, r2.b * 0.6 + r1.g * 0.5));
@@ -15453,10 +15734,10 @@ const Stoffe = {
             } else if (nr == 248) {                                             // angestrahltes Eisen: Farbe = Anstrich, Metall = Stärke des Lichts, Abnutzung = Anteil, der von unten kommt
               vec4 r4 = rausch(wq * 1.7, wx * 1.7, wy * 1.7); f *= 0.75 + 0.5 * r4.g; float von = mix(1.0, clamp(0.62 - 0.62 * N.y, 0.12, 1.0), vLa.w); oLicht += f * vec3(1.0, 0.60, 0.235) * vLa.z * 9.0 * von * (0.70 + 0.60 * r2.g) * innen(vW, N); ra = 0.55; me = 0.3;
             } else if (nr == 247) {                                             // Fensterladen aus Holz: Rahmen und schräge Lamellen alle 5 cm. vM in Metern
-              float fw = max(length(vec2(dx.y, dy.y)), 1e-5), y = fract(vM.y / 0.05), sch = smoothstep(0.05, 0.012, fw), b = float(art) / 255.0 * 2.0; f *= (0.86 + 0.28 * r3.g) * mix(0.72, mix(1.15, 0.30, smoothstep(0.55, 0.98, y)), sch); oN = normalize(N + B * (-0.55 * sch * step(y, 0.8))); ra = 0.6; f = mix(f, vec3(0.20, 0.17, 0.13), ab * smoothstep(0.62, 0.75, r3.b * 0.6 + r2.g * 0.45));
+              float fw = max(length(vec2(dx.y, dy.y)) * uSammeln.z, 1e-5), y = fract(vM.y / 0.05), sch = smoothstep(0.05, 0.012, fw), b = float(art) / 255.0 * 2.0; f *= (0.86 + 0.28 * r3.g) * mix(0.72, mix(1.15, 0.30, smoothstep(0.55, 0.98, y)), sch); oN = normalize(N + B * (-0.55 * sch * step(y, 0.8))); ra = 0.6; f = mix(f, vec3(0.20, 0.17, 0.13), ab * smoothstep(0.62, 0.75, r3.b * 0.6 + r2.g * 0.45));
             } else if (nr == 251) {                                             // Mauer: 0 Quaderstein mit feinen Fugen, 1 Backstein, 2 Bossen am Sockel, 3 Bodenplatten, 4 Kacheln
               vec4 b = art == 0 ? vec4(1.12, 0.375, 0.007, 0.012) : art == 1 ? vec4(0.25, 0.076, 0.011, 0.005) : art == 2 ? vec4(1.30, 0.46, 0.030, 0.034) : art == 3 ? vec4(1.05, 0.72, 0.010, 0.010) : vec4(0.20, 0.10, 0.005, 0.004);
-              float fw = max(max(length(dx), length(dy)), 1e-5); vec2 nz; vec4 zz; float fu = mauer(vM, b, fw, nz, zz); Haut h; haut(h, N_STEIN, vM * (art == 1 ? 2.1 : 1.0) + zz.xy * 5.0, dx * (art == 1 ? 2.1 : 1.0), dy * (art == 1 ? 2.1 : 1.0)); h.farbe *= vec3(0.690, 1.076, 2.10);      // Farbstich des Fotos weg
+              float fw = max(max(length(dx), length(dy)) * uSammeln.z, 1e-5); vec2 nz; vec4 zz; float fu = mauer(vM, b, fw, nz, zz); Haut h; haut(h, N_STEIN, vM * (art == 1 ? 2.1 : 1.0) + zz.xy * 5.0, dx * (art == 1 ? 2.1 : 1.0), dy * (art == 1 ? 2.1 : 1.0)); h.farbe *= vec3(0.690, 1.076, 2.10);      // Farbstich des Fotos weg
               float st = art == 1 ? 0.60 : art == 3 ? 0.26 : 0.17, sch = smoothstep(b.x * 0.9, b.x * 0.25, fw); f *= mix(vec3(1.0), h.farbe, art == 4 ? 0.2 : 1.0) * (1.0 + st * (zz.x - 0.5) * sch); if (art == 1) f *= mix(vec3(1.0), zz.y > 0.86 ? vec3(0.50, 0.46, 0.50) : mix(vec3(1.10, 0.98, 0.90), vec3(0.94, 0.98, 1.06), zz.z), sch); else f *= mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.95), vec3(0.97, 1.0, 1.03), zz.z), sch);
               f = mix(f, art == 1 ? vec3(0.20, 0.185, 0.165) * (0.7 + 0.6 * r2.g) : f * vec3(0.42, 0.39, 0.36), fu * (art == 4 ? 0.7 : 0.88)); ra = clamp(h.rau * (0.5 + vLa.y) - (art == 4 ? 0.5 : 0.0), 0.12, 1.0); vec2 ne = h.neigung * (art == 4 ? 0.1 : art == 1 ? 0.9 : 0.55) + nz * (art == 2 ? 0.75 : 0.42);
               // Schmutz läuft in Fahnen die Wand hinunter
@@ -15501,7 +15782,8 @@ const Stoffe = {
             if (dx.x * dy.y - dx.y * dy.x < 0.0) { T = -T; B = -B; }
             oN = normalize(N + (T * h.neigung.x + B * h.neigung.y) * smoothstep(140.0, 30.0, weit));
           } else {
-            if (nr == 254) f *= textureGrad(tTafel, vM / ${Tafeln.MASS}.0, dx / ${Tafeln.MASS}.0, dy / ${Tafeln.MASS}.0).rgb;          // Schilder, Banner, Beschriftung (Teil 8y)
+            // Schrift liest beim Bildersammeln noch eine halbe Texturstufe feiner als alles andere, damit sie in Fahrt scharf bleibt
+            if (nr == 254) f *= textureGrad(tTafel, vM / ${Tafeln.MASS}.0, dx * exp2(1.5 * uFein) / ${Tafeln.MASS}.0, dy * exp2(1.5 * uFein) / ${Tafeln.MASS}.0).rgb;          // Schilder, Banner, Beschriftung (Teil 8y)
             #ifdef STADT
             if (nr == 254) { oLicht += f * me * 9.0; me = 0.0; ra = max(ra, 0.3); }      // von innen beleuchtete Schilder: Metall = Helligkeit
             #endif
@@ -15601,7 +15883,7 @@ Stoffe.stadtstrasse = function (art = 'strasse') {
         float linie(float x, float b, float fw) { return clamp((b - abs(x)) / fw + 0.5, 0.0, 1.0); }
         ${this.STEINE}
         void ober() {
-          float d = vB.x, s = vB.y, hb = vB.z; vec2 m = vec2(d, s), dx = dFdx(m), dy = dFdy(m), w2 = vW.xz, wx = dFdx(w2), wy = dFdy(w2), fu = max(abs(dx) + abs(dy), vec2(1e-4));
+          float d = vB.x, s = vB.y, hb = vB.z; vec2 m = vec2(d, s), dx = dFdx(m), dy = dFdy(m), w2 = vW.xz, wx = dFdx(w2), wy = dFdy(w2), fu = max((abs(dx) + abs(dy)) * uSammeln.z, vec2(1e-4));
           vec3 N = normalize(vNo), Tl = normalize(vL), Q = normalize(cross(N, Tl)); oN0 = N;
           vec4 r1 = texture2D(tRausch, vec2(d * 0.021, s * 0.0061)), r2 = texture2D(tRausch, m * vec2(0.13, 0.045)), r3 = texture2D(tRausch, m * 0.47), r4 = texture2D(tRausch, vec2(d * 0.9, s * 0.02)), r5 = texture2D(tRausch, w2 * 0.0137 + 0.21);
           float weit = length(vW - cameraPosition), rand = hb - abs(d) + (r2.g - 0.5) * 0.14 + (r3.b - 0.5) * 0.12;
@@ -15645,7 +15927,7 @@ Stoffe.stadtstrasse = function (art = 'strasse') {
           if (fernP > 0.004) { ra = mix(ra, clamp(0.53 - 0.12 * spur + 0.34 * (r2.g - 0.5) + 0.26 * (r3.r - 0.5), 0.36, 0.78), fernP); nW += (Q * (r3.r - 0.5) + Tl * (r3.b - 0.5)) * 0.34 * fernP; f *= mix(1.0, 0.74 + 0.52 * r3.g, fernP); }
           vec2 rg = vec2(0.0);
           #ifdef REGEN
-          float rn = smoothstep(0.034, 0.011, max(length(wx), length(wy)));
+          float rn = smoothstep(0.034, 0.011, max(length(wx), length(wy)) * uSammeln.z);
           #ifdef WEG
           rn *= smoothstep(-2.6, -1.6, vW.y);
           #endif
@@ -15685,7 +15967,7 @@ Stoffe.stadtboden = function () {
     fs: `const int N_A = ${this.nr('asphalt')}, N_K = ${this.nr('kies')}, N_G = ${this.nr('gras')}, N_P = ${this.nr('tempel')}; varying vec3 vW; uniform sampler2D tGelN, tGelA; uniform vec3 uGr; uniform float uZeit;
         ${this.STEINE}
         void ober() {
-          vec3 Wx = dFdx(vW), Wy = dFdy(vW); vec2 g = (vW.xz - uGr.xy) * uGr.z, m = vW.xz, dx = Wx.xz, dy = Wy.xz, fu = max(abs(dx) + abs(dy), vec2(1e-4)); float fw = max(fu.x, fu.y);
+          vec3 Wx = dFdx(vW), Wy = dFdy(vW); vec2 g = (vW.xz - uGr.xy) * uGr.z, m = vW.xz, dx = Wx.xz, dy = Wy.xz, fu = max((abs(dx) + abs(dy)) * uSammeln.z, vec2(1e-4)); float fw = max(fu.x, fu.y);
           vec4 T = texture2D(tGelN, g), A = texture2D(tGelA, g), r1 = texture2D(tRausch, m * 0.0087), r2 = texture2D(tRausch, m * 0.071), r3 = texture2D(tRausch, m * 0.53);
           vec3 N = vec3(T.r * 2.008 - 1.004, 0.0, T.g * 2.008 - 1.004); N.y = sqrt(max(0.02, 1.0 - dot(N.xz, N.xz))); N = normalize(N); vec3 Ng = normalize(cross(Wx, Wy) + vec3(0.0, 1e-9, 0.0)); Ng *= Ng.y < 0.0 ? -1.0 : 1.0; N = normalize(mix(N, Ng, smoothstep(0.22, 0.45, N.y - Ng.y)));
           oN0 = N; oAO = T.b; float weit = length(vW - cameraPosition), fl = (r2.g - 0.5) * 0.30 + (r3.b - 0.5) * 0.34, ra = smoothstep(0.40, 0.60, A.r + fl), ki = smoothstep(0.42, 0.58, A.g + fl * 0.6) * (1.0 - ra), pl = smoothstep(0.46, 0.54, A.b) * (1.0 - ra) * (1.0 - ki), as = 1.0 - ra - ki - pl;
@@ -15971,12 +16253,13 @@ const Toepfe = {
   packe(farbe, lage) {
     const n = farbe.length >> 2; if (farbe.byteOffset & 3 || lage.byteOffset & 3) return null; const f = new Uint32Array(farbe.buffer, farbe.byteOffset, n), l = new Uint32Array(lage.buffer, lage.byteOffset, n), M = this.merk.fill(-1), nr = new Uint16Array(n), ab = this.n; let z = 0, lf = 0, ll = 0, k = -1;
     if (ab + 4096 > this.F.length) { const g = (a) => { const b = new Uint32Array(a.length * 2); b.set(a); return b; }; this.F = g(this.F); this.G = g(this.G); }
+    const F = this.F, G = this.G;
     for (let i = 0; i < n; i++) {
       const a = f[i], b = l[i];
       if (k < 0 || a !== lf || b !== ll) {
         let h = Math.imul(a ^ Math.imul(b, 0x9e3779b1), 0x85ebca6b); h = (h ^ (h >>> 15)) & 16383; lf = a; ll = b;
-        while ((k = M[h]) >= 0 && (this.F[ab + k] !== a || this.G[ab + k] !== b)) h = (h + 1) & 16383;
-        if (k < 0) { if (z === 4096) return null; k = M[h] = z++; this.F[ab + k] = a; this.G[ab + k] = b; }
+        while ((k = M[h]) >= 0 && (F[ab + k] !== a || G[ab + k] !== b)) h = (h + 1) & 16383;
+        if (k < 0) { if (z === 4096) return null; k = M[h] = z++; F[ab + k] = a; G[ab + k] = b; }
       }
       nr[i] = k;
     }
@@ -15991,15 +16274,25 @@ const Toepfe = {
 // Ein Netz umpacken; oft: so viele Netze zeichnen dieselbe Form
 Bau.leicht = (o, oft = 1) => {
   if (Bau.kurzAus == null) Bau.kurzAus = !CONFIG.grafik.kurz || /[?&]kurz=0/.test(location.search); if (Bau.kurzAus) return;
-  const enge = (a, k) => { const lo = new Array(k).fill(1e9), hi = new Array(k).fill(-1e9); for (let i = 0; i < a.length; i += k) for (let q = 0; q < k; q++) { const v = a[i + q]; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } let w = 0; for (let q = 0; q < k; q++) w = Math.max(w, hi[q] - lo[q]); return [lo, w]; };
+  // Anfang und grösste Weite eines Felds mit drei oder zwei Zahlen je Ecke (einzeln ausgeschrieben: so rechnet der Browser es mehrmals schneller)
+  const enge = (a, k) => {
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; const n = a.length;
+    if (k === 3) { for (let i = 0; i < n; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } return [[x0, y0, z0], Math.max(0, x1 - x0, y1 - y0, z1 - z0)]; }
+    for (let i = 0; i < n; i += 2) { const x = a[i], y = a[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [[x0, y0], Math.max(0, x1 - x0, y1 - y0)];
+  };
   const fest = (a) => new THREE.InstancedBufferAttribute(new Float32Array(a), 4, false, 1e6);                                                  // ein Wert für die ganze Form
   {
     const g = o.geometry, P = g && g.attributes.position, T = g && g.attributes.uv; if (!g || !g._leicht || o.isInstancedMesh || g.isInstancedBufferGeometry || g.attributes.netzO || !P || !T || !(P.array instanceof Float32Array) || !(T.array instanceof Float32Array) || P.count < 3) return;
-    const n = P.count, a = P.array, t = T.array; if (a.length !== n * 3 || t.length !== n * 2) return; const [A, weit] = enge(a, 3), [B, lang] = enge(t, 2); if (!(weit < 500) || !(lang < 16000)) return; const FA = g.attributes.farbe, LA = g.attributes.lage, topf = FA && LA && o.material._topf && FA.array.length === n * 4 && LA.array.length === n * 4 && !FA.isInterleavedBufferAttribute ? Toepfe.packe(FA.array, LA.array) : null;
+    const n = P.count, a = P.array, t = T.array; if (a.length !== n * 3 || t.length !== n * 2) return;
+    { const N = g.attributes.normal && g.attributes.normal.array; let still = !!N && o.material && o.material._voll && !o.material.polygonOffset; for (let i = 3; still && i < N.length; i += 4) if (N[i]) still = false; if (still) o.layers.enable(Licht.LAGE.tiefe); }      // nichts bewegt sich: darf zuerst seine Tiefe zeichnen
+    const [A, weit] = enge(a, 3), [B, lang] = enge(t, 2); if (!(weit < 500) || !(lang < 16000)) return; const FA = g.attributes.farbe, LA = g.attributes.lage, topf = FA && LA && o.material._topf && FA.array.length === n * 4 && LA.array.length === n * 4 && !FA.isInterleavedBufferAttribute ? Toepfe.packe(FA.array, LA.array) : null;
     const s = Math.pow(2, Math.max(-10, Math.ceil(Math.log2(weit / 65000)))), r = Math.pow(2, Math.max(-10, Math.ceil(Math.log2((lang + 1) / 262000)))), q = new Uint16Array(n * 6); for (let k = 0; k < 3; k++) A[k] = Math.floor(A[k] / s) * s; for (let k = 0; k < 2; k++) B[k] = Math.floor(B[k]);
-    for (let i = 0, j = 0, k = 0; j < q.length; i += 3, j += 6, k += 2) {
-      const u = Math.round((t[k] - B[0]) / r), v = Math.round((t[k + 1] - B[1]) / r); q[j] = Math.round((a[i] - A[0]) / s); q[j + 1] = Math.round((a[i + 1] - A[1]) / s); q[j + 2] = Math.round((a[i + 2] - A[2]) / s);
-      q[j + 3] = (topf ? topf.nr[k >> 1] : 0) + (u >>> 16) * 4096 + (v >>> 16) * 16384; q[j + 4] = u & 65535; q[j + 5] = v & 65535;
+    // Schritte sind Zweierpotenzen, malnehmen mit dem Kehrwert ist darum genau. Alle Werte sind mindestens 0: + 0.5 und abschneiden rundet
+    const s1 = 1 / s, r1 = 1 / r, a0 = A[0], a1 = A[1], a2 = A[2], b0 = B[0], b1 = B[1], N = topf ? topf.nr : null, ende = n * 6;
+    for (let i = 0, j = 0, k = 0, e = 0; j < ende; i += 3, j += 6, k += 2, e++) {
+      const u = ((t[k] - b0) * r1 + 0.5) | 0, v = ((t[k + 1] - b1) * r1 + 0.5) | 0;
+      q[j] = ((a[i] - a0) * s1 + 0.5) | 0; q[j + 1] = ((a[i + 1] - a1) * s1 + 0.5) | 0; q[j + 2] = ((a[i + 2] - a2) * s1 + 0.5) | 0;
+      q[j + 3] = (N === null ? 0 : N[e]) + (u >>> 16) * 4096 + (v >>> 16) * 16384; q[j + 4] = u; q[j + 5] = v;
     }
     const D = new THREE.InterleavedBuffer(q, 6), teil = (k, ab) => new THREE.InterleavedBufferAttribute(D, k, ab); D.onUpload(P.onUploadCallback); g.setAttribute('position', teil(3, 0)); g.setAttribute('netzH', teil(1, 3)); g.setAttribute('uv', teil(2, 4));
     Bau.frei(a); Bau.frei(t); g.setAttribute('netzO', fest([A[0], A[1], A[2], s])); g.setAttribute('netzU', fest([B[0], B[1], topf ? topf.ab + 1 : 0, r])); Bau.kurz[0] += n * 20; Bau.kurz[1] += q.byteLength;
@@ -16693,6 +16986,7 @@ Grafik.neueWelt = function* (S, W, L, pfade, imKorridor) {
   Spielbau.schilder();
   Tafeln.fertig(true);                                                           // ab hier kommt kein Schild mehr dazu
   Helfer.feierabend(); Bau.leichter(W);                                                              // Orte mit kurzen Zahlen: Ab hier liest niemand mehr die Ecken (Teil 8j)
+  Licht.festSuche(W);                                                           // was sicher still steht, darf in der fernen Schattenkarte liegen bleiben (Teil 8k4)
   if (Lichter.mat) Lichter.mat.uniforms.dicht.value = def.lichtWeich || 1;
 };
 // Schilder der Bauplätze: Pfosten mit Raute in der Farbe der Art
@@ -16860,7 +17154,7 @@ const Sicht = {
   vor(p) {
     if (!this.felder) return; const f = this.felder.get(Math.floor((p.z - this.z0) / (2 * this.M)) * this.N + Math.floor((p.x - this.x0) / (2 * this.M))); this.stelle(f && p.y <= f.y ? f.b : null);
   },
-  stelle(B) { if (B === this.jetzt) return; this.jetzt = B; const D = this.dinge; for (let i = 0; i < D.length; i++) if (D[i].o) D[i].o.visible = this.da(i); },
+  stelle(B) { if (B === this.jetzt) return; this.jetzt = B; Licht.festNeu = true; const D = this.dinge; for (let i = 0; i < D.length; i++) if (D[i].o) D[i].o.visible = this.da(i); },
 };
 /* ══════════════════════════════════════════════════════════════════════════
    TEIL 8s2: Vorwärmer für Shader (Fassung 1.11)
@@ -18790,7 +19084,7 @@ const Fahnen = {
       vs: this.WEHT + (einf ? '' : NAH_GLSL) + 'varying vec4 vT; varying vec3 vNo, vW;', vsHaupt: `vT = tuch; vNo = objectNormal; wehen(transformed, vNo, ${einf ? '0.0' : 'autoNah(position, 3.0, 15.0)'}); vW = transformed;`,
       fs: `varying vec4 vT; varying vec3 vNo, vW; float durch = 1.7;
         void ober() {
-          vec2 u = vT.xy; float ph = vT.z, nr = floor(vT.w), alt = (fract(vT.w) - 0.03) / 0.9, pix = max(length(dFdx(u)), length(dFdy(u))); vec3 N = normalize(vNo); if (dot(N, cameraPosition - vW) < 0.0) N = -N; oN0 = N; oN = N; oAO = 0.75 + 0.25 * smoothstep(0.0, 0.25, u.y);
+          vec2 u = vT.xy; float ph = vT.z, nr = floor(vT.w), alt = (fract(vT.w) - 0.03) / 0.9, pix = max(length(dFdx(u)), length(dFdy(u))) * uSammeln.z; vec3 N = normalize(vNo); if (dot(N, cameraPosition - vW) < 0.0) N = -N; oN0 = N; oN = N; oAO = 0.75 + 0.25 * smoothstep(0.0, 0.25, u.y);
           vec4 r1 = texture2D(tRausch, u * 0.11 + ph * 7.3), r2 = texture2D(tRausch, vec2(u.x * 0.42, u.y * 0.05) + ph * 3.1), r3 = texture2D(tRausch, vec2(u.x * 0.135 + ph * 5.0, floor(u.y * 13.0) * 0.113 + ph));
           vec3 f = nr < 0.5 ? vec3(${lin(this.TON[0]).map((v) => v.toFixed(3))}) : nr < 1.5 ? vec3(${lin(this.TON[1]).map((v) => v.toFixed(3))}) : nr < 2.5 ? vec3(${lin(this.TON[2]).map((v) => v.toFixed(3))}) : nr < 3.5 ? vec3(${lin(this.TON[3]).map((v) => v.toFixed(3))}) : vec3(${lin(this.TON[4]).map((v) => v.toFixed(3))});
           float gr = dot(f, vec3(0.3, 0.6, 0.1)); f = mix(f, vec3(gr * 0.8 + 0.16) * vec3(1.02, 1.0, 0.94), clamp(alt * 0.55 + 0.22 * u.y * alt + (r1.g - 0.5) * 0.35, 0.0, 0.75)); f *= 0.86 + 0.28 * r1.b;
@@ -19221,7 +19515,7 @@ LANDSCHAFT.himalaya = {
         float spalt(vec2 p, vec2 dx, vec2 dy, float f, float w) { vec4 a = rausch(p * f, dx * f, dy * f); return smoothstep(w, 0.0, abs(a.g - 0.5)) + 0.7 * smoothstep(w * 0.8, 0.0, abs(a.r - 0.52)); }
         float blasen(vec2 p, float n, float pix) { vec2 c = floor(p), o = p - c - 0.5; vec3 z = fract(vec3(c.xyx + n) * vec3(0.1031, 0.1030, 0.0973)); z += dot(z, z.yxz + 33.33); z = fract((z.xxy + z.yzz) * z.zyx); float r = mix(0.10, 0.36, z.z * z.z), d = length(o - (z.xy - 0.5) * (1.0 - 2.0 * r)); return step(0.55, fract(z.x * 7.3 + z.y * 3.1)) * smoothstep(r + pix, r - pix, d) * (0.45 + 0.55 * smoothstep(r * 0.2, r, d)); }
         void ober() {
-          vec2 m = vW.xz, dx = dFdx(m), dy = dFdy(m); vec3 V = normalize(vW - cameraPosition); vec2 v = V.xz / max(0.16, -V.y) * 0.72; float weit = length(vW - cameraPosition), pix = max(length(dx), length(dy));
+          vec2 m = vW.xz, dx = dFdx(m) * uSammeln.z, dy = dFdy(m) * uSammeln.z; vec3 V = normalize(vW - cameraPosition); vec2 v = V.xz / max(0.16, -V.y) * 0.72; float weit = length(vW - cameraPosition), pix = max(length(dx), length(dy));
           vec4 r1 = texture2D(tRausch, m * 0.0087), r2 = texture2D(tRausch, m * 0.071), r3 = texture2D(tRausch, m * 0.53); vec3 N = vec3(0.0, 1.0, 0.0); oAO = 1.0;
           vec3 f = mix(vec3(0.010, 0.050, 0.075), vec3(0.045, 0.165, 0.200), smoothstep(0.30, 0.72, r1.g * 0.6 + r2.b * 0.4)); float tr = 0.0;
           tr += spalt(m, dx, dy, 0.031, 0.020) * 0.85; tr += spalt(m + v * 0.35, dx, dy, 0.031, 0.024) * 0.42; tr += spalt(m + v * 0.75, dx, dy, 0.031, 0.030) * 0.26; tr += spalt(m + v * 0.18 + 7.3, dx, dy, 0.094, 0.028) * 0.30;
@@ -20579,7 +20873,7 @@ Object.assign(LANDSCHAFT.newyork, {
         // Wo zwei wandernde Rauschbilder gleich hell sind, laufen helle Fäden: das Netz, das bewegtes Wasser auf den Grund wirft
         float netz(vec2 p, vec2 dx, vec2 dy) { vec4 a = rausch(p * 0.021 + vec2(uZeit * 0.0060, uZeit * 0.0035), dx * 0.021, dy * 0.021), b = rausch(p * 0.027 - vec2(uZeit * 0.0045, uZeit * 0.0062) + 0.37, dx * 0.027, dy * 0.027); float e = 1.0 - abs(a.g - b.b) * 3.4, f = 1.0 - abs(a.b - b.r) * 3.0; e = max(e, 0.0); f = max(f, 0.0); return (pow(e, 9.0) + 0.6 * pow(f, 11.0)) * (0.45 + 1.1 * a.r) + 0.20 * e * e * e; }
         void ober() {
-          vec2 p = vUw.xz, dx = dFdx(p), dy = dFdy(p), dl = dFdx(vUw.wy), dm = dFdy(vUw.wy); float hoch = clamp((vUw.y + 7.3) / 6.0, 0.0, 1.0), weit = length(vUw.xyz - cameraPosition), k = netz(p, dx, dy);
+          vec2 p = vUw.xz, dx = dFdx(p) * uSammeln.z, dy = dFdy(p) * uSammeln.z, dl = dFdx(vUw.wy), dm = dFdy(vUw.wy); float hoch = clamp((vUw.y + 7.3) / 6.0, 0.0, 1.0), weit = length(vUw.xyz - cameraPosition), k = netz(p, dx, dy);
           vec3 tief = vec3(0.0016, 0.0115, 0.0165), hell = vec3(0.012, 0.105, 0.125), licht = vec3(0.16, 0.62, 0.62); oRau = 1.0; oFarbe = vec3(0.0);
           if (vArt < 0.5) { vec4 r = rausch(p * 0.11, dx * 0.11, dy * 0.11), q = rausch(p * 0.6, dx * 0.6, dy * 0.6); vec3 sand = mix(vec3(0.10, 0.125, 0.085), vec3(0.036, 0.062, 0.046), smoothstep(0.42, 0.66, r.g)) * (0.65 + 0.7 * q.r); oLicht = sand * (0.16 + 0.95 * k) * vec3(0.55, 1.0, 0.95); oLicht = mix(hell * 0.24, oLicht, exp(-weit * 0.040)); }
           else if (vArt < 1.5) { float s = vUw.w; vec4 r = rausch(vec2(s * 0.030 + uZeit * 0.0022, 0.13), dl * 0.03, dm * 0.03), q = rausch(vec2(s * 0.075 - uZeit * 0.0035, 0.61), dl * 0.075, dm * 0.075); float strahl = smoothstep(0.40, 0.80, r.g * 0.65 + q.b * 0.45); oLicht = mix(tief, hell, hoch * hoch * 0.9 + 0.08) * (0.55 + 1.5 * strahl * hoch); }
@@ -21198,10 +21492,10 @@ const Regennacht = {
     }
     bool trocken(vec3 P) { return P.y < 1.7 || (P.x > -81.7 && P.x < -48.0 && P.z > -360.5 && P.z < -322.0 && P.y < 17.4) || (P.x > 24.5 && P.x < 48.3 && P.z > -412.9 && P.z < -366.5 && P.y < 12.0); }      // Tunnel, Parkhaus, unter dem Rohbau`,
   baue(G, W) {
-    const q = G.qualitaet, n = { niedrig: 150, mittel: 1200, hoch: 2600, ultra: 4200 }[q] || 900, k = { niedrig: 0, mittel: 170, hoch: 420, ultra: 700 }[q] || 0, zuf = zufallsGenerator(515), u = { t: Leben.zeit, linear: Dunst.mat.uniforms.linear, tStadt: Licht.u.tStadt, tStadtBoden: Licht.u.tStadtBoden, uStadtO: Licht.u.uStadtO, uStadtK: Licht.u.uStadtK };
+    const q = G.qualitaet, n = { niedrig: 150, mittel: 1200, hoch: 2600, ultra: 4200 }[q] || 900, k = { niedrig: 0, mittel: 170, hoch: 420, ultra: 700 }[q] || 0, zuf = zufallsGenerator(515), u = { t: Leben.zeit, linear: Dunst.mat.uniforms.linear, tStadt: Licht.u.tStadt, tStadtBoden: Licht.u.tStadtBoden, uStadtO: Licht.u.uStadtO, uStadtK: Licht.u.uStadtK, uNach: Sammler.u.uNach, tNachTiefe: Sammler.u.tNachTiefe };
     const netz = (n, vs, fs, ordnung) => { const g = new THREE.InstancedBufferGeometry(), p = new Float32Array(n * 4); for (let i = 0; i < p.length; i++) p[i] = zuf(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('p', new THREE.InstancedBufferAttribute(p, 4)); g.instanceCount = n;
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, defines: { STUFEN: Lichtfeld.STUFEN.toFixed(1) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'attribute vec4 p; ' + this.FELD + vs, fragmentShader: 'uniform float linear, t; varying vec2 vQ, vS; varying vec4 vF;\n' + fs })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = ordnung; W.add(m); return m; };
-    const aus = 'if (linear < 0.5) c = pow(c, vec3(0.4545)) * 0.55; gl_FragColor = vec4(c, 1.0); }';
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, defines: { STUFEN: Lichtfeld.STUFEN.toFixed(1) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor, userData: { schirm: true }, side: THREE.DoubleSide, vertexShader: 'attribute vec4 p; ' + this.FELD + vs, fragmentShader: Sammler.NACH + 'uniform float linear, t; varying vec2 vQ, vS; varying vec4 vF;\n' + fs.replace('void main() {', 'void main() { if (verdeckt()) discard; ') })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = ordnung; W.add(m); Sammler.dazu(m); return m; };
+    const aus = 'if (linear < 0.5) c = pow(c, vec3(0.4545)) * (uNach.x > 0.5 ? 0.7 : 0.55); gl_FragColor = vec4(c, 1.0); }';
     Stadt.regen = netz(n, `
       void main() {
         float weit = step(0.52, p.w), art = fract(p.x * 7.31 + p.w); vec3 B = mix(vec3(15.0, 9.0, 15.0), vec3(48.0, 22.0, 48.0), weit), v = vec3(1.6, -9.4, 0.9) * (0.86 + 0.32 * art), vor = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), c = cameraPosition + vor * B.x * 0.40;
@@ -21642,7 +21936,7 @@ const Leuchtwand = {
       fs: `uniform float uZeit; uniform sampler2D tWerb, tTafel, tBand; varying vec4 vFe, vFf, vWa; varying vec2 vM; varying vec3 vNo, vW;
         void ober() {
           vec3 N = normalize(vNo); oN = N; oN0 = N;
-          vec2 dx = dFdx(vM), dy = dFdy(vM), g = vWa.yz, q; float fw = max(length(dx), length(dy)), art = vWa.x; vec3 c = vec3(0.0); oFarbe = vec3(0.012); oRau = 0.35;
+          vec2 dx = dFdx(vM), dy = dFdy(vM), g = vWa.yz, q; float fw = max(length(dx), length(dy)) * uSammeln.z, art = vWa.x; vec3 c = vec3(0.0); oFarbe = vec3(0.012); oRau = 0.35;
           if (art > 4.5) {                                                   // Leitpfeil am Boden
             float x = abs(vM.x / g.x - 0.5) * 2.0, r = fract((vM.y + x * 0.62) / 1.9), k = smoothstep(0.0, 0.0 + fw * 0.8 + 0.01, r) * smoothstep(0.36 + fw * 0.8, 0.36, r) * smoothstep(1.0, 0.94, x), an = 0.25 + 0.75 * smoothstep(0.45, 1.0, fract(vM.y / 15.2 - uZeit * 0.9));
             oFarbe = mix(vec3(0.030, 0.026, 0.022), vec3(0.10, 0.06, 0.01), k); oLicht = vec3(1.0, 0.62, 0.10) * k * an * 3.4;
@@ -21651,7 +21945,7 @@ const Leuchtwand = {
             c = vec3(1.0, 0.72, 0.36) * an * mix(0.55, smoothstep(0.34, 0.20, r) * 3.2 + smoothstep(0.5, 0.2, r) * 0.25, nah); oLicht = c * 2.4;
           } else {
             float L = art > 1.5 && art < 2.5 ? 0.048 : art > 2.5 ? 0.050 : 0.040, nah = art > 0.5 && art < 1.5 ? 0.0 : smoothstep(L * 0.62, L * 0.24, fw);      // Abstand der Leuchtpunkte in Metern
-            q = mix(vM, (floor(vM / L) + 0.5) * L, nah) / g; vec2 ax = dx / g, ay = dy / g;
+            q = mix(vM, (floor(vM / L) + 0.5) * L, nah) / g; vec2 ax = dx * uSammeln.z / g, ay = dy * uSammeln.z / g;
             if (art > 2.5) c = textureGrad(tTafel, q, ax, ay).rgb;
             else if (art > 1.5) { float b = 0.0390625 / g.y * g.x; c = textureGrad(tBand, vec2(q.x * b + floor(uZeit * 30.0) * 0.00075 + vWa.w, q.y), ax * vec2(b, 1.0), ay * vec2(b, 1.0)).rgb; }
             else {
@@ -24588,7 +24882,7 @@ const Tuch = {
       fs: `varying vec4 vT; flat varying vec2 vAr; varying vec3 vNo, vW; varying vec4 vF1, vF2; float durch = 1.5;
         float streif(float x, float br, float p) { float d = br * 0.5 - abs(fract(x) - 0.5); return mix(clamp(d / max(p, 1e-4) + 0.5, 0.0, 1.0), br, smoothstep(0.35, 0.9, p)); }      // Streifen: x in Perioden, br = Anteil der zweiten Farbe, p = Breite eines Bildpunkts
         void ober() {
-          vec2 m = vT.xy, G = vT.zw; vec4 dm = vec4(dFdx(m), dFdy(m)); float pu = length(dm.xz), pv = length(dm.yw), pix = max(pu, pv), ph = vAr.x, mu = floor(vAr.y), alt = (fract(vAr.y) - 0.03) / 0.9;
+          vec2 m = vT.xy, G = vT.zw; vec4 dm = vec4(dFdx(m), dFdy(m)) * uSammeln.z; float pu = length(dm.xz), pv = length(dm.yw), pix = max(pu, pv), ph = vAr.x, mu = floor(vAr.y), alt = (fract(vAr.y) - 0.03) / 0.9;
           vec3 N = normalize(vNo); if (dot(N, cameraPosition - vW) < 0.0) N = -N; oN0 = N;
           vec4 r1 = texture2D(tRausch, m * 0.11 + ph * 7.3), r2 = texture2D(tRausch, m * vec2(0.62, 0.07) + ph * 3.1), r3 = texture2D(tRausch, m * 1.1 + ph * 1.9);
           vec3 a = vF1.rgb, b = vF2.rgb, f = a, hell = vec3(0.72, 0.64, 0.50); float s = 0.0, naht = 0.0; vec2 k = min(m, G - m); float e = min(k.x, k.y);
@@ -24728,7 +25022,7 @@ const Laub = {
       for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) { const k = ((y0 + j) * B + x0 + i) * 4, a = d[k + 3], m = a > 200 ? 1 : a / 200; for (let e = 0; e < 3; e++) aus[k + e] = Math.round(d[k + e] * m + s[e] * (1 - m)); aus[k + 3] = a; }
       yield;
     }
-    const t = (this.tex = new THREE.DataTexture(aus, B, H)); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+    const t = (this.tex = new THREE.DataTexture(aus, B, H)); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; this.tex = Presse.daten(t, true);
   },
   // Wind: verschiebt einen Punkt nach seiner Biegsamkeit (Teil des Vertex-Shaders, auch für die Schatten)
   WIND: `
@@ -24775,7 +25069,7 @@ Object.assign(Stoffe, {
           vec3 N = normalize(vNo); oN0 = N; oN = N; oAO = vA.y; int s = int(vA.x * 255.0 + 0.5);
           // Ableitungen und das Laubbild stehen vor der Verzweigung (siehe Fotos.GLSL), so überspringt die Grafikkarte die Rinde bei jedem Blatt
           vec3 p0 = dFdx(vW), p1 = dFdy(vW); vec2 d0 = dFdx(vU), d1 = dFdy(vU), mass = vec2(${8 * 256}.0, ${4 * 256}.0); vec4 t = texture2D(tLaub, vU);
-          float l = 0.5 * log2(max(dot(d0 * mass, d0 * mass), dot(d1 * mass, d1 * mass)) + 1e-6), a = t.a * (1.0 + 0.24 * max(l, 0.0)), fa = fwidth(a);
+          float l = 0.5 * log2(max(dot(d0 * mass, d0 * mass), dot(d1 * mass, d1 * mass)) + 1e-6), a = t.a * (1.0 + 0.24 * max(l, 0.0)), fa = fwidth(a) * (uSammeln.x > 0.5 ? 0.5 : 1.0);      // beim Sammeln glätten die verschobenen Bilder den Rand, Blätter und Gras bleiben darum innen dicht
           ${stadt ? 'vec3 zuK = cameraPosition - vW; float fern = length(zuK), kante = abs(dot(normalize(cross(p0 * 1e3, p1 * 1e3) + 1e-9), zuK / fern)); a *= mix(1.0, smoothstep(0.08, 0.46, kante), smoothstep(70.0, 35.0, fern));' : ''}
           if (s == 0) {
             #ifdef RAND_WEICH
@@ -25246,7 +25540,7 @@ const Fernbild = {
         void ober() {
           vec4 t = vec4(texture2D(tFernF, vU).rgb, 1.0); vec2 da = texture2D(tFernA, vU).rg, q = vU * vec2(textureSize(tFernF, 0)); float l = 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))) + 1e-6), a = da.x * (1.0 + 0.26 * max(l, 0.0));
           #ifdef RAND_WEICH
-          oDeck = clamp((a - 0.42) / max(fwidth(a), 0.10) + 0.5, 0.0, 1.0);
+          oDeck = clamp((a - 0.42) / max(fwidth(a) * (uSammeln.x > 0.5 ? 0.5 : 1.0), 0.10) + 0.5, 0.0, 1.0);
           #else
           oDeck = step(0.42, a);
           #endif
@@ -25917,7 +26211,7 @@ const Leute = {
           vec3 haut = ht < 1.0 ? vec3(0.62, 0.40, 0.29) : ht < 2.0 ? vec3(0.52, 0.32, 0.215) : ht < 3.0 ? vec3(0.36, 0.205, 0.125) : ht < 4.0 ? vec3(0.21, 0.112, 0.068) : vec3(0.11, 0.058, 0.036);
           vec3 haar = hr < 1.0 ? vec3(0.018, 0.013, 0.010) : hr < 2.0 ? vec3(0.060, 0.034, 0.018) : hr < 3.0 ? vec3(0.155, 0.085, 0.036) : hr < 4.0 ? vec3(0.42, 0.28, 0.12) : hr < 5.0 ? vec3(0.24, 0.072, 0.026) : vec3(0.40, 0.385, 0.36);
           if (fa == 2 && g > 0 && g < 3 && ((mk >> 20) & 1) == 1 && p.y < 1.265) fa = p.y < 1.25 ? 0 : 20; if (fa == 3 && g > 2 && ((mk >> 21) & 1) == 1 && p.y < 0.52) fa = 0; if (fa == 3 && g > 2 && ((mk >> 10) & 1) == 1) fa = 0;
-          float d = length(vW - cameraPosition), nah = smoothstep(45.0, 12.0, d), oLod = log2(max(length(dFdx(p)), length(dFdy(p))) * 256.0 + 1e-6), hf = 0.0; oRau = 0.86; vec3 Wx = dFdx(vW), Wy = dFdy(vW);      // Ableitungen vor jeder Verzweigung (siehe Fotos.GLSL)
+          float d = length(vW - cameraPosition), nah = smoothstep(45.0, 12.0, d), oLod = log2(max(length(dFdx(p)), length(dFdy(p))) * uSammeln.z * 256.0 + 1e-6), hf = 0.0; oRau = 0.86; vec3 Wx = dFdx(vW), Wy = dFdy(vW);      // Ableitungen vor jeder Verzweigung (siehe Fotos.GLSL)
           if (fa == 0) {                                                                          // Haut, am Kopf mit Gesicht
             f = haut; oRau = 0.52; if (g < 3 && p.y > 0.6 || g > 2) f *= 0.92;
             if (g == 5 && p.z > 0.02) {
@@ -26064,7 +26358,7 @@ const Luft = {
     const M = this.MAX, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = new Float32Array(M * 4); this.b = new Float32Array(M * 4); this.c = new Float32Array(M * 4); this.l = new Float32Array(M * 3);
     for (const [n, a, z] of [['iA', this.a, 4], ['iB', this.b, 4], ['iC', this.c, 4], ['iE', this.l, 3]]) { const q = new THREE.InstancedBufferAttribute(a, z); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, q); } g.instanceCount = 0;
-    this.u = { tTiefe: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, uTiefe: { value: new THREE.Vector2(0.5, 1400) }, uSonne: { value: new THREE.Vector3(1, 1, 1) }, uUm: { value: new THREE.Vector3(0.3, 0.33, 0.38) }, tRausch: { value: Fotos.rauschen() }, uBall: { value: new THREE.Vector2() } };
+    this.u = { tTiefe: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, uTiefe: { value: new THREE.Vector2(0.5, 1400) }, uSonne: { value: new THREE.Vector3(1, 1, 1) }, uUm: { value: new THREE.Vector3(0.3, 0.33, 0.38) }, tRausch: { value: Fotos.rauschen() }, uBall: { value: new THREE.Vector2() }, uVier: { value: 0 } };
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `attribute vec4 iA, iB, iC; attribute vec3 iE; varying vec4 vWo; varying vec3 vLa; varying vec2 vU; varying vec4 vF; varying vec3 vSo; varying vec4 vX; varying float vFl; uniform vec3 uSonneR; uniform sampler2D tGel; uniform vec4 uGel; uniform vec3 uSonne;
         float land(vec3 w) { if (uGel.z <= 0.0) return 1.0; vec2 q = (w.xz - uGel.xy) * uGel.zw; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0; float h = texture2D(tGel, q).r; return smoothstep(h - 2.2, h + 1.6, w.y); }
@@ -26074,13 +26368,16 @@ const Luft = {
           vec3 r = normalize(iA.xyz - cameraPosition); float k = dot(r, uSonneR), g = 0.62, ph = min((1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * k, 1.5), 2.8);
           vSo = uSonne * land(iA.xyz) * (0.062 + 0.042 * ph); vF = iB; vLa = iE; vX = vec4(iC.x, iC.y, iC.z, iA.w); vFl = iC.w < 0.99 ? 1.0 : 0.0; gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: `uniform sampler2D tTiefe, tRausch; uniform vec2 uPx, uTiefe; uniform vec2 uBall; uniform vec3 uUm; varying vec4 vWo; varying vec3 vLa; varying vec2 vU; varying vec4 vF; varying vec3 vSo; varying vec4 vX; varying float vFl; uniform vec4 uGel;` + Licht.LUFT + `
+      fragmentShader: `uniform highp sampler2D tTiefe; uniform sampler2D tRausch; uniform vec2 uPx, uTiefe; uniform vec2 uBall; uniform float uVier; uniform vec3 uUm; varying vec4 vWo; varying vec3 vLa; varying vec2 vU; varying vec4 vF; varying vec3 vSo; varying vec4 vX; varying float vFl; uniform vec4 uGel;` + Licht.LUFT + `
         varying vec3 vWelt;
         float tief(float d) { return uTiefe.x * uTiefe.y / (uTiefe.y - d * (uTiefe.y - uTiefe.x)); }
         void main() {
           float r = length(vU); if (r > 1.0) discard; vec2 s = vec2(fract(vX.x * 7.31), fract(vX.x * 3.77));
           float n = texture2D(tRausch, vU * 0.085 + s + vec2(0.0, vX.y * 0.02)).r * 0.55 + texture2D(tRausch, vU * 0.21 - s * 1.7).g * 0.30 + texture2D(tRausch, vU * 0.55 + s.yx).g * 0.15;
-          float rand = 1.0 - r * r, a = smoothstep(0.18, 0.95, rand * (0.55 + 0.95 * n) - 0.14 * vX.y) * vF.a * mix(1.0, smoothstep(-0.80, 0.05, vU.y), vFl), z = tief(gl_FragCoord.z), zs = tief(texture2D(tTiefe, gl_FragCoord.xy * uPx).r);
+          vec2 o4 = gl_FragCoord.xy * uPx; float tz = texture2D(tTiefe, o4).r;
+          // Ein durchscheinendes Auto besteht aus Punkten: Dort zählt, was dahinter liegt, sonst bekommt der Staub eckige Löcher (Fassung 1.16)
+          if (uVier > 0.5) { vec2 e4 = uPx * 0.25; tz = max(max(textureLod(tTiefe, o4 + e4, 0.0).r, textureLod(tTiefe, o4 - e4, 0.0).r), max(textureLod(tTiefe, o4 + vec2(e4.x, -e4.y), 0.0).r, textureLod(tTiefe, o4 + vec2(-e4.x, e4.y), 0.0).r)); }
+          float rand = 1.0 - r * r, a = smoothstep(0.18, 0.95, rand * (0.55 + 0.95 * n) - 0.14 * vX.y) * vF.a * mix(1.0, smoothstep(-0.80, 0.05, vU.y), vFl), z = tief(gl_FragCoord.z), zs = tief(tz);
           a *= clamp((zs - z + 0.05) / (0.10 + 0.55 * vX.w), 0.0, 1.0) * clamp((z - 0.9) / 2.4, 0.0, 1.0); if (a < 0.0015) discard;
           vec3 c;
           if (vX.z > 0.5) { c = vF.rgb * vF.rgb * 5.0 * (0.6 + 0.8 * n); gl_FragColor = vec4(c * a, a * 0.25); }                       // Flammen und Funken leuchten selbst
@@ -26116,7 +26413,7 @@ const Luft = {
     // Städte: Jede Wolke bekommt das Licht der Laternen an ihrem Ort, höchstens so viel, dass sie nicht heller leuchtet als eine angestrahlte Wand
     if (Lichtfeld.an && Lichtfeld.feld) for (let i = 0; i < n; i++) { const q = i * 4, e = Lichtfeld.wert(this.a[q], this.a[q + 1], this.a[q + 2]), m = Math.max(e[0], e[1], e[2]), k = 0.62 / Math.PI * (m > 1.6 ? 1.6 / m : 1), j = i * 3; this.l[j] = e[0] * k; this.l[j + 1] = e[1] * k; this.l[j + 2] = e[2] * k; } else this.l.fill(0, 0, n * 3);
     const g = this.netz.geometry; g.instanceCount = n; for (const s of ['iA', 'iB', 'iC', 'iE']) { const q = g.attributes[s]; q.clearUpdateRanges(); q.addUpdateRange(0, n * q.itemSize); q.needsUpdate = true; }
-    u.tTiefe.value = tief; u.uPx.value.set(b / Math.round(w / 2), t / Math.round(h / 2)); u.uTiefe.value.set(k.near, k.far); u.uBall.value.set(Lichtfeld.an ? 1 : 0, z % 3600);
+    u.tTiefe.value = tief; u.uPx.value.set(b / Math.round(w / 2), t / Math.round(h / 2)); u.uTiefe.value.set(k.near, k.far); u.uVier.value = Nach.sammeln && a.nah && a.nah.some((v) => v >= 0.02) ? 1 : 0; u.uBall.value.set(Lichtfeld.an ? 1 : 0, z % 3600);
     const S = Grafik.stimmung, neu = Licht.u.uLuft.value.y > 0 && Grafik.himmelWerte && S && S.foto;
     if (neu) { const c = new THREE.Color(S.sonne), E = Grafik.himmelWerte.E; u.uSonne.value.set(c.r, c.g, c.b).multiplyScalar(S.sonneKraft * (this.staubLicht = S.staubLicht || 1)); const m = E[0] * 0.3 + E[1] * 0.55 + E[2] * 0.15, g = Lichtfeld.an ? 0.7 : 0; u.uUm.value.set(lerp(E[0], m, g), lerp(E[1], m, g), lerp(E[2], m, g)).multiplyScalar(0.62 / Math.PI); }
     else { const l = Dunst.mat.uniforms.licht.value; u.uSonne.value.set(0, 0, 0); u.uUm.value.set(Math.pow(l.x, 2.2), Math.pow(l.y, 2.2), Math.pow(l.z, 2.2)).multiplyScalar(0.95); }
@@ -26157,8 +26454,8 @@ const Strahlen = {
 Teilchen.koerner = function () {
   const g = new THREE.IcosahedronGeometry(0.62, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.75 + 0.45 * Math.abs(Math.sin(x * 9.1 + y * 5.7 + z * 7.3)); p.setXYZ(i, x * k, y * k * 0.8, z * k); }
   g.deleteAttribute('normal'); g.deleteAttribute('uv'); this.netz.geometry.dispose(); this.netz.geometry = g;
-  const U = (this.kornU = { uSo: { value: new THREE.Vector3(1, 1, 1) }, uUm: { value: new THREE.Vector3(0.4, 0.4, 0.4) }, uLin: { value: 1 } });
-  this.netz.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 vC, vP; void main() { vC = instanceColor; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vec4 z = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = distance(z.xyz, cameraPosition) < 2.2 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w; }',
+  const U = (this.kornU = { uSo: { value: new THREE.Vector3(1, 1, 1) }, uUm: { value: new THREE.Vector3(0.4, 0.4, 0.4) }, uLin: { value: 1 }, uSammeln: Licht.u.uSammeln });
+  this.netz.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'uniform vec4 uSammeln; varying vec3 vC, vP; void main() { vC = instanceColor; float mx = max(vC.r, max(vC.g, vC.b)), mn = min(vC.r, min(vC.g, vC.b)); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vec4 z = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = distance(z.xyz, cameraPosition) < 2.2 || (uSammeln.x > 0.5 && (mx < 0.62 || mx - mn < 0.30)) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'uniform vec3 uSo, uUm, uSonneR; uniform float uLin; varying vec3 vC, vP; void main() { float mx = max(vC.r, max(vC.g, vC.b)), mn = min(vC.r, min(vC.g, vC.b)), glut = step(0.62, mx) * step(0.30, mx - mn); vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), c = glut > 0.5 ? vC * 4.0 : vC * (uSo * max(dot(n, uSonneR), 0.0) * 0.32 + uUm * (0.75 + 0.25 * n.y)); gl_FragColor = vec4(uLin > 0.5 ? c : pow(min(c, vec3(1.0)), vec3(0.4545)), 1.0); }' });
   const M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   this.update = function (dt) {
@@ -26458,20 +26755,20 @@ const Wagen = {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + vs).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vsHaupt);
       if (vsNormal) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', vsNormal);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D tRausch, tWagen; uniform float uNah; vec3 oFarbe = vec3(0.5), oN = vec3(0.0, 1.0, 0.0), oN0 = vec3(0.0, 1.0, 0.0), oLicht = vec3(0.0); float oRau = 0.9, oMetall = 0.0, oAO = 1.0, oDeck = 1.0, oKlar = 1.0, oKlarR = 0.05;
+        uniform sampler2D tRausch, tWagen; uniform float uNah; uniform vec4 uSammeln; vec3 oFarbe = vec3(0.5), oN = vec3(0.0, 1.0, 0.0), oN0 = vec3(0.0, 1.0, 0.0), oLicht = vec3(0.0); float oRau = 0.9, oMetall = 0.0, oAO = 1.0, oDeck = 1.0, oKlar = 1.0, oKlarR = 0.05;
         // Rauschbild mit gerechneter Feinheit (f = wie viele Kacheln pro Meter, wLod setzt ober()): in Verzweigungen Pflicht, siehe Fotos.GLSL
         float wLod = 0.0; vec4 rau(vec2 p, float f) { return textureLod(tRausch, p, wLod + log2(f)); }
         // Relief aus einer Höhe: Unterschied zum Nachbarpunkt im Bild ergibt die Neigung (sx, sy: Änderung des Orts von Bildpunkt zu Bildpunkt)
         vec3 beule(vec3 N, vec3 sx, vec3 sy, float hx, float hy) { vec3 a = cross(sy, N), b = cross(N, sx); float d = dot(sx, a); return normalize(abs(d) * N - sign(d) * (hx * a + hy * b)); }
         ` + fs)
-        .replace('#include <map_fragment>', 'ober(); diffuseColor.rgb = oFarbe; diffuseColor.a = oDeck;').replace('#include <color_fragment>', '')
+        .replace('#include <map_fragment>', 'ober(); diffuseColor.rgb = oFarbe; diffuseColor.a = oDeck;' + (eigen.alphaToCoverage ? Stoffe.LOECHER : '')).replace('#include <color_fragment>', '')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(oRau, 0.03, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = oMetall;')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 nonPerturbedNormal = normalize((viewMatrix * vec4(oN0, 0.0)).xyz), normal = normalize((viewMatrix * vec4(oN, 0.0)).xyz);')
         .replace('#include <normal_fragment_maps>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += oLicht;')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat = oKlar; material.clearcoatRoughness = max(oKlarR, 0.04);\n#endif\n' + licht)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= oAO;\n' + (einfach ? '' : 'reflectedLight.indirectSpecular *= mix(1.0, oAO, 0.85);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect *= mix(1.0, oAO, 0.85);\n#endif'));
-      // Steht das Auto zwischen Kamera und eigenem Auto, wird es durchscheinend: ein Teil der Bildpunkte bleibt leer, fein verteilt (Grafik.durchsicht)
-      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uNah > 0.0) { vec2 g = floor(gl_FragCoord.xy), g2 = floor(g * 0.5); if (fract(g.x * 0.5 + g.y * g.y * 0.75) + 0.25 * fract(g2.x * 0.5 + g2.y * g2.y * 0.75) < uNah) discard; }');
+      // Steht das Auto zwischen Kamera und eigenem Auto, wird es durchscheinend: ein Teil der Bildpunkte bleibt leer, fein verteilt (Grafik.durchsicht). Beim Bildersammeln wandert das Muster, dann ist es wirklich durchsichtig
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uNah > 0.0) { vec2 g = floor(gl_FragCoord.xy) + uSammeln.x * vec2(mod(uSammeln.y, 4.0), floor(uSammeln.y * 0.25)), g2 = floor(g * 0.5); if (fract(g.x * 0.5 + g.y * g.y * 0.75) + 0.25 * fract(g2.x * 0.5 + g2.y * g2.y * 0.75) < uNah) discard; }');
       if (ende && !einfach) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', ende).replace('#include <premultiplied_alpha_fragment>', '');
     };
     m.defines = Object.assign(m.defines || {}, { GLATT: 1 });
@@ -26508,7 +26805,7 @@ const Wagen = {
         vec3 wuerfel(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
         void ober() {
           vec3 N = normalize(vNo), V = normalize(cameraPosition - vW), nO = normalize(vNO); if (dot(N, V) < -0.18) { N = -N; nO = -nO; }
-          oN0 = N; oN = N; oAO = vR.x; float pix = max(length(dFdx(vO)), length(dFdy(vO))); wLod = log2(pix * 280.0 + 1e-6);
+          oN0 = N; oN = N; oAO = vR.x; float pix = max(length(dFdx(vO)), length(dFdy(vO))) * uSammeln.z; wLod = log2(pix * 280.0 + 1e-6);
           vec2 q = vec2(vO.x + 0.7 * vO.z, vO.y + 0.6 * abs(vO.z)); vec4 r1 = rau(q * 0.37, 0.37), r2 = rau(q * 1.9 + 0.31, 1.9), r3 = rau(q * 11.0, 11.0);
           vec3 f = uLackF; float me = uLackA.x, ra = uLackA.y, kl = uLackA.z, kr = 0.045, ab = uLackA.w;
           if (uLackB.x > 0.5) {                                                              // Tarnmuster: vier Töne aus der Grundfarbe, weich gezackte Flecken
@@ -26571,8 +26868,8 @@ const Wagen = {
         }
         void ober() {
           vec3 N = normalize(vNo), V = normalize(cameraPosition - vW), nO = normalize(vNO); if (dot(N, V) < -0.12) { N = -N; nO = -nO; }
-          int a = int(vLa.x * 255.0 + 0.5), T = int(vT + 0.5); float ra = vLa.y, me = vLa.z, ab = vLa.w; vec3 f = vF.rgb; vec2 dx = dFdx(vM), dy = dFdy(vM); vec3 Wx = dFdx(vW), Wy = dFdy(vW); float pix = max(length(dx), length(dy)), weit = length(vW - cameraPosition);
-          vec4 bild = texture2D(tWagen, vM); float bildF = fwidth(bild.a); wLod = log2(max(length(Wx), length(Wy)) * 256.0 + 1e-6);      // alles, was Ableitungen braucht, vor der ersten Verzweigung
+          int a = int(vLa.x * 255.0 + 0.5), T = int(vT + 0.5); float ra = vLa.y, me = vLa.z, ab = vLa.w; vec3 f = vF.rgb; vec2 dx = dFdx(vM), dy = dFdy(vM); vec3 Wx = dFdx(vW), Wy = dFdy(vW); float pix = max(length(dx), length(dy)) * uSammeln.z, weit = length(vW - cameraPosition);
+          vec4 bild = texture2D(tWagen, vM); float bildF = fwidth(bild.a); wLod = log2(max(length(Wx), length(Wy)) * uSammeln.z * 256.0 + 1e-6);      // alles, was Ableitungen braucht, vor der ersten Verzweigung
           oN0 = N; oN = N; oAO = vF.a; vec2 q = vO.xy + vO.zx * vec2(0.37, 0.71); vec4 r1 = rau(q * 0.9, 0.9), r2 = rau(q * 3.7 + 0.2, 3.7), r3 = rau(q * 13.0, 13.0);
           bool innen = (T >= 9 && T < 16) || T == 24;
           if (a <= 12 && a != 11 && a != 4 && a != 6 && a != 7) { float nah = smoothstep(a == 9 ? 0.05 : 0.006, a == 9 ? 0.01 : 0.0015, pix); if (nah > 0.01) { float h = hoehe(a, vM); oN = beule(N, Wx, Wy, (hoehe(a, vM + dx) - h) * nah, (hoehe(a, vM + dy) - h) * nah); } }
@@ -26582,7 +26879,7 @@ const Wagen = {
           else if (a == 6) { float s = rau(vec2(vM.x * 1.1, vM.y * 24.0), 24.0).b; f *= 0.88 + 0.24 * s; ra += (s - 0.5) * 0.2; }
           else if (a == 7) { vec2 z = vM / vec2(0.034, 0.017); vec2 p = abs(fract(z + vec2(0.0, 0.0)) - 0.5); float d = abs(p.x + p.y - 0.5) , k = smoothstep(0.012, 0.004, pix); 
             #ifdef RAND_WEICH
-            float w = max((abs(dx.x) + abs(dy.x)) / 0.034 + (abs(dx.y) + abs(dy.y)) / 0.017, 0.02), o = smoothstep(0.13 + w * 0.5, 0.13 - w * 0.5, d); oDeck = mix(0.62, o, k);
+            float w = max(((abs(dx.x) + abs(dy.x)) / 0.034 + (abs(dx.y) + abs(dy.y)) / 0.017) * uSammeln.z, 0.02), o = smoothstep(0.13 + w * 0.5, 0.13 - w * 0.5, d); oDeck = mix(0.62, o, k);
             #else
             if (d > 0.13 && k > 0.5) discard; f *= mix(0.45, 1.0, k);
             #endif
@@ -26591,11 +26888,11 @@ const Wagen = {
           else if (a == 9) { f *= 0.86 + 0.28 * r2.g; }
           else if (a == 11) { f = vec3(0.85); ra = 0.03; me = 1.0; }
           else if (a == 13) { float k = pow(1.0 - abs(dot(N, V)), 2.0); f = mix(vec3(0.020, 0.018, 0.022), vec3(0.42, 0.22, 0.08), k); ra = 0.06; me = 0.75; }
-          else if (a >= 240 && a < 244) { int i = a - 240; float z = i == 0 ? uNummer.x : i == 1 ? uNummer.y : i == 2 ? uNummer.z : uNummer.w; f = textureGrad(tWagen, vM + vec2(z * ${((F.u1 - F.u0) / 10).toFixed(6)}, 0.0), dx, dy).rgb; }
+          else if (a >= 240 && a < 244) { int i = a - 240; float z = i == 0 ? uNummer.x : i == 1 ? uNummer.y : i == 2 ? uNummer.z : uNummer.w; f = textureGrad(tWagen, vM + vec2(z * ${((F.u1 - F.u0) / 10).toFixed(6)}, 0.0), dx * exp2(1.5 * uFein), dy * exp2(1.5 * uFein)).rgb; }
           else if (a == 254) { f *= bild.rgb; }
           else if (a == 247) { vec4 t = bild; float k = t.a - ab * smoothstep(0.55, 0.8, r2.g * 0.6 + r3.g * 0.4) * 0.9; f *= t.rgb / max(t.a, 0.01);
             #ifdef RAND_WEICH
-            oDeck = clamp((k - 0.5) / max(bildF, 0.02) + 0.5, 0.0, 1.0); if (oDeck < 0.02) discard;
+            oDeck = clamp((k - 0.5) / max(bildF * uSammeln.z, 0.02) + 0.5, 0.0, 1.0); if (oDeck < 0.02) discard;
             #else
             if (k < 0.5) discard;
             #endif
@@ -26638,7 +26935,7 @@ const Wagen = {
         varying vec4 vR; varying vec3 vO, vNo, vNO, vW; uniform vec4 uWischer; float oFr = 0.0;
         void ober() {
           vec3 N = normalize(vNo), V = normalize(cameraPosition - vW); oN0 = N; oN = N; int s = int(vR.z * 255.0 + 0.5); oFr = 0.04 + 0.96 * pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 5.0);
-          wLod = log2(max(length(dFdx(vO)), length(dFdy(vO))) * 280.0 + 1e-6); vec4 D = dreck(vO, normalize(vNO), 0.0), r = rau(vO.zy * 1.4 + vO.x, 1.7); float t = s == 1 ? 0.05 : s == 2 ? 0.20 : s == 3 ? 0.62 : 0.34, st = clamp(D.x * 0.75 + uDreck.x * 0.10 * r.g, 0.0, 0.8);
+          wLod = log2(max(length(dFdx(vO)), length(dFdy(vO))) * uSammeln.z * 280.0 + 1e-6); vec4 D = dreck(vO, normalize(vNO), 0.0), r = rau(vO.zy * 1.4 + vO.x, 1.7); float t = s == 1 ? 0.05 : s == 2 ? 0.20 : s == 3 ? 0.62 : 0.34, st = clamp(D.x * 0.75 + uDreck.x * 0.10 * r.g, 0.0, 0.8);
           if (s == 2 && uWischer.w > 0.0) { float w = 0.0; for (int i = 0; i < 2; i++) { vec2 p = vec2(vO.z - (i == 0 ? uWischer.x : uWischer.y), vO.y - uWischer.z); float l = length(p); w = max(w, smoothstep(0.075, 0.085, l) * smoothstep(uWischer.w, uWischer.w - 0.012, l) * smoothstep(-0.02, 0.03, p.y)); } st *= 1.0 - 0.86 * w; }
           float mu = D.y * 0.9 * (s == 2 ? 0.35 : 1.0), sn = D.z * (s == 2 ? 0.3 : 0.8);
           oDeck = 1.0 - (1.0 - t) * (1.0 - st) * (1.0 - mu) * (1.0 - sn); oFarbe = mix(mix(mix(vec3(0.004, 0.007, 0.007) * t, uStaubF, st), vec3(0.06, 0.042, 0.026), mu), vec3(0.8, 0.83, 0.88), sn) / max(oDeck, 0.001); oRau = 0.03 + 0.5 * max(st, max(mu, sn)); oMetall = 0.0; oAO = vR.x;
@@ -28428,7 +28725,8 @@ const Ehrung = {
     this.streue(this.t);
   },
   ansicht() {
-    const g = this.gr.position; for (const o of Grafik.kartObjekte) if (o) o.schild.visible = false; if (Grafik.zielMarke) Grafik.zielMarke.visible = false; if (Grafik.sonne) Licht.richte(g.x, g.y, g.z);
+    const g = this.gr.position; this.fetzen.visible = !Sammler.an();                    // beim Sammeln kommt das Konfetti erst am Schluss scharf darüber
+    for (const o of Grafik.kartObjekte) if (o) o.schild.visible = false; if (Grafik.zielMarke) Grafik.zielMarke.visible = false; if (Grafik.sonne) Licht.richte(g.x, g.y, g.z);
     if (Leute.blick.value) { const q = this.ort(0, 1.5, 8); Leute.blick.value.set(q[0], q[1], q[2], 1); }
   },
   // Bahn jedes Fetzens als Formel der Zeit: Die eine Hälfte schiesst aus zwei Kanonen neben dem Podest, die andere schwebt von oben herab. Unten bleiben sie eine Weile liegen
@@ -29323,7 +29621,7 @@ function tastenText(g) {
 // ── Einstellungen (bleiben im Browser gespeichert; ohne Speicher läuft das Spiel trotzdem) ──
 const Speicher = {
   daten: {
-    name: 'Spieler', fahrzeug: 0, farbe: 0, zufallsAuto: true, lautstaerke: 0.7, musik: 0.4, stumm: false, grafik: 'mittel', schaerfe: 'auto', erklaert: false, nameGefragt: false,
+    name: 'Spieler', fahrzeug: 0, farbe: 0, zufallsAuto: true, lautstaerke: 0.7, musik: 0.4, stumm: false, grafik: 'mittel', schaerfe: 'auto', vorrang: 'ausgewogen', erklaert: false, nameGefragt: false,
     strecke: 'kiesgrube', runden: CONFIG.rennen.runden, bots: 7, stufe: 'mittel', lokalAnzahl: 2,
     lokal: [{ name: 'Spieler 1', geraet: 'tasten1', fahrzeug: 0, farbe: 0 }, { name: 'Spieler 2', geraet: 'tasten2', fahrzeug: 1, farbe: 3 },
       { name: 'Spieler 3', geraet: 'pad0', fahrzeug: 2, farbe: 5 }, { name: 'Spieler 4', geraet: 'pad1', fahrzeug: 3, farbe: 7 }],
@@ -29337,6 +29635,7 @@ const Speicher = {
     if (!STRECKEN[d.strecke]) d.strecke = Object.keys(STRECKEN)[0];
     if (!Array.isArray(d.lokal) || d.lokal.length < 4) d.lokal = Speicher.standardLokal;
     if (!['auto', '75', '100', '125', '150'].includes(String(d.schaerfe))) d.schaerfe = 'auto';
+    if (!CONFIG.grafik.vorrang[d.vorrang]) d.vorrang = 'ausgewogen';
     delete d.aufloesung;                                              // bis Fassung 1.7: «Auflösung anpassen» An/Aus. Jetzt «Bildschärfe», für alle zuerst «Automatisch»
     d.fahrzeug = clamp(d.fahrzeug | 0, 0, FAHRZEUGE.length - 1); d.farbe = clamp(d.farbe | 0, 0, FARBEN.length - 1);
     d.runden = clamp(d.runden | 0, 1, 9); d.bots = clamp(d.bots | 0, 0, CONFIG.rennen.maxBots);
@@ -30432,6 +30731,8 @@ const Menue = {
     this.zeige('einstellungen', '<div class="seite">' + this.kopf('Einstellungen') + '<div class="s-teile gleich"><section class="s-regler"><h3>Bild</h3>' +
       this.wahlZeile('Grafik', 'grafik', Object.keys(GRAFIK_NAMEN).map((q) => ({ wert: q, text: GRAFIK_NAMEN[q] })), D.grafik, (v) => { D.grafik = v; D.grafikGemessen = true; Grafik.setzeQualitaet(v); Spiel.demoSanft(D.strecke); }) +
       '<p class="hinweis">Beim ersten Start wählt das Spiel die Stufe nach einer kurzen Messung selbst. Ruckelt es, nimm eine tiefere. «Ultra» braucht eine starke Grafikkarte.</p>' + (D.sparstufe > Sparen.nachGeraet() ? '<p class="hinweis">Nach einem Absturz spart das Spiel Grafikspeicher (Sparstufe ' + Sparen.stufe() + ' von ' + Sparen.hoechste() + '). <button class="knopf klein zweit" data-a="sparen">Wieder wie am Anfang</button></p>' : '') +
+      this.wahlZeile('Vorrang', 'vorrang', [{ wert: 'schaerfe', text: 'Schärfe' }, { wert: 'ausgewogen', text: 'Ausgewogen' }, { wert: 'bildrate', text: 'Bildrate' }], D.vorrang || 'ausgewogen', (v) => { D.vorrang = v; Takt.teiler = 1; Regler.neu(); Grafik.setzeSkala(Grafik.schaerfeStart()); }) +
+      '<p class="hinweis">Was zählt mehr, wenn es eng wird? «Schärfe» bleibt immer fein, «Bildrate» nutzt schnelle Bildschirme ganz aus. Wirkt mit der Bildschärfe «Automatisch».</p>' +
       this.wahlZeile('Bildschärfe', 'schaerfe', [{ wert: 'auto', text: 'Automatisch' }, { wert: '75', text: '75 %' }, { wert: '100', text: '100 %' }, { wert: '125', text: '125 %' }, { wert: '150', text: '150 %' }], D.schaerfe || 'auto', (v) => { D.schaerfe = v; Grafik.setzeSkala(Grafik.schaerfeStart()); }) +
       '<p class="hinweis">«Automatisch» wird so scharf, wie es dein Gerät flüssig schafft, und rechnet kurz gröber, bevor es ruckelt. Mehr als 100 % glättet feine Kanten, braucht aber viel Leistung (ab «Mittel»).</p>' +
       this.wahlZeile('Bildrate-Grenze', 'bildgrenze', [{ wert: 'auto', text: 'Automatisch' }, { wert: 30, text: '30' }, { wert: 60, text: '60' }, { wert: 0, text: 'Ohne Grenze' }], D.bildGrenze == null ? 'auto' : D.bildGrenze, (v) => { D.bildGrenze = v; Takt.teiler = 1; }) +
@@ -30738,7 +31039,7 @@ const App = {
     this.letzte = t;
     const t0 = performance.now();
     Spiel.bild(dt);
-    Grafik.zeichne(Spiel.R); Titelfahrt.nachBild();
+    Regler.uhrVor(); Grafik.zeichne(Spiel.R); Regler.uhrNach(); Titelfahrt.nachBild();
     const rechen = performance.now() - t0;
     Leistung.bild(roh, rechen);                          // Bildrate anzeigen und Leistungstest
     Takt.nachBild(roh, rechen);                          // Grenze auf schnellen Bildschirmen, Auflösung anpassen
@@ -31537,6 +31838,61 @@ const Konto = {
   },
 };
 // ════════════════════════════════════════════════════════════════════════════
+//  Regler (Fassung 1.17): hält die Bildrate, ohne dass man es sieht
+//  Alle halbe Sekunde vergleicht er die Bildzeit mit dem Ziel aus der Einstellung «Vorrang» und geht in dieser Reihenfolge vor:
+//    1. weniger gerechnete Bildpunkte (der Sammler setzt daraus trotzdem das volle Bild zusammen, Teil 8g2)
+//    2. Sparschritt 1: ferne Schatten rücken seltener nach
+//    3. Sparschritt 2: Umgebungsverdeckung und Spiegelungen mit weniger Stichproben
+//    4. Sparschritt 3: Gras und Teilchen weit weg dünner
+//  Zurück geht es in umgekehrter Reihenfolge und langsam. Er lädt nie neu und ändert nie die gewählte Grafikstufe.
+//  Wo der Browser es erlaubt, misst er dazu die Rechenzeit der Grafikkarte selbst: So merkt er, dass es eng wird, bevor ein Bild ausfällt, und
+//  probiert nicht blind, ob mehr Schärfe geht. Wird das Gerät warm, dauert dasselbe Bild länger, und er reagiert genau gleich.
+// ════════════════════════════════════════════════════════════════════════════
+const Regler = {
+  STUFEN: 3, stufe: 0, gpu: NaN, gutSeit: -1, langsamSeit: -1, ruheBis: 0, hochWarte: 3, letzteErhoehung: -99, fix: 0.35,
+
+  // Rechnet den nächsten Schritt aus, ohne selbst etwas zu verstellen (tools/reglertest.js prüft ihn ohne Browser).
+  // z: { uhr (s), mittel (ms zwischen zwei Bildern), rechen (ms Hauptprozessor), gpu (ms oder NaN), ziel (ms), s, min, max } → { s, stufe }
+  schritt(z) {
+    const C = CONFIG.grafik.regler, { uhr, mittel, ziel, min, max } = z, gpu = z.gpu > 0 ? z.gpu : NaN; let s = z.s, stufe = this.stufe; const bleib = { s, stufe };
+    const langsam = mittel > ziel * C.zuLangsam && z.rechen < mittel * 0.9 && !(gpu < ziel * 0.6), eng = gpu > ziel * C.eng;
+    if (langsam || eng) {
+      this.gutSeit = -1; if (this.langsamSeit < 0) this.langsamSeit = uhr;
+      if (uhr < this.ruheBis) return bleib;
+      if (uhr - this.letzteErhoehung < 8) this.hochWarte = Math.min(60, this.hochWarte * 2);      // eben erst schärfer gestellt und schon zu eng: nächstes Mal länger warten
+      if (s > min + 0.001) {
+        // Mit gemessener Zeit gleich dorthin, wo es passt: Ein Teil der Zeit (fix) hängt nicht von den Bildpunkten ab
+        const zeit = gpu > 0 ? gpu : mittel, soll = clamp((ziel * C.passt - this.fix * zeit) / ((1 - this.fix) * zeit), 0.3, 1), neu = s * Math.sqrt(soll);
+        s = Math.max(min, Math.round(clamp(neu, s - C.runter * (mittel > ziel * 1.8 ? 2 : 1), s - 0.03) * 100) / 100);
+      } else if (langsam && stufe < this.STUFEN && uhr - this.langsamSeit > 1) stufe++;
+      this.ruheBis = uhr + C.ruhe; return { s, stufe };
+    }
+    this.langsamSeit = -1;
+    if (mittel > ziel * C.reicht) { this.gutSeit = -1; return bleib; }
+    if (this.gutSeit < 0) this.gutSeit = uhr;
+    if (uhr < this.ruheBis) return bleib;
+    // Viel Luft (gemessen): schon nach zwei Sekunden hinauf. Sonst vorsichtig probieren, nach jedem Fehlversuch später
+    const luft = gpu < ziel * C.luft, warte = luft ? Math.min(2, this.hochWarte) : this.hochWarte;
+    if (uhr - this.gutSeit < warte) return bleib;
+    if (stufe > 0) stufe--; else if (s < max - 0.001) s = Math.min(max, Math.round((s + (luft ? C.runter : C.rauf)) * 100) / 100); else return bleib;
+    this.ruheBis = uhr + C.ruhe; this.gutSeit = uhr; this.letzteErhoehung = uhr; return { s, stufe };
+  },
+  neu() { this.gutSeit = this.langsamSeit = -1; this.gpu = NaN; },
+
+  // ── Uhr der Grafikkarte (EXT_disjoint_timer_query_webgl2, wo vorhanden): Das Ergebnis kommt ein paar Bilder später, höchstens vier Messungen sind unterwegs ──
+  uhrVor() {
+    const R = Grafik.renderer, gl = R && R.getContext(); if (!gl) return;
+    if (this._gl !== gl) { this._gl = gl; this._ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this._weg = []; this._frei = []; this.gpu = NaN; } const E = this._ext; if (!E) return;
+    const gestoert = gl.getParameter(E.GPU_DISJOINT_EXT);
+    while (this._weg.length && gl.getQueryParameter(this._weg[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this._weg.shift(), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this._frei.push(q); if (!gestoert && ms > 0.05 && ms < 500) this.gpu = this.gpu > 0 ? this.gpu + (ms - this.gpu) * 0.12 : ms; }
+    if (this._weg.length > 3) return; const q = this._frei.pop() || gl.createQuery(); gl.beginQuery(E.TIME_ELAPSED_EXT, q); this._q = q;
+  },
+  uhrNach() { if (!this._q) return; this._gl.endQuery(this._ext.TIME_ELAPSED_EXT); this._weg.push(this._q); this._q = null; },
+
+  // Was die Sparschritte bewirken (die Werte liest die Grafik)
+  setze(stufe) { if (stufe === this.stufe) return; this.stufe = stufe; Leben.dicht.value = stufe > 2 ? CONFIG.grafik.regler.gras : 1; },
+};
+// ════════════════════════════════════════════════════════════════════════════
 //  Leistung: «Bildrate anzeigen» und «Leistungstest» (Einstellungen)
 //  Misst echte Bildzeiten auf diesem Gerät. App.bild meldet jedes Bild: die Zeit seit dem letzten Bild
 //  und die Rechenzeit (Spiel.bild + Grafik.zeichne). Der Leistungstest fährt auf jeder Grafikstufe
@@ -31615,7 +31971,7 @@ const Leistung = {
     T.dts.push(dtMs); T.rechen.push(rechenMs);
     if (T.t >= L.dauer * 1000) {
       const c = Grafik.renderer.domElement;
-      T.erg.push(Object.assign({ stufe: T.stufen[T.i], mb: Sparen.plan ? Sparen.plan.mb : 0, bild: Math.round(c.width * (Nach.an ? Grafik.skala || 1 : 1)) + '×' + Math.round(c.height * (Nach.an ? Grafik.skala || 1 : 1)) }, this.kennzahlen(T.dts, T.rechen)));
+      T.erg.push(Object.assign({ stufe: T.stufen[T.i], mb: Sparen.plan ? Sparen.plan.mb : 0, bild: Math.round(c.width * (Nach.an ? (Grafik.skala || 1) * Sammler.teil() : 1)) + '×' + Math.round(c.height * (Nach.an ? (Grafik.skala || 1) * Sammler.teil() : 1)) + (Regler.stufe ? ' (Sparschritt ' + Regler.stufe + ')' : ''), gpu: Regler.gpu }, this.kennzahlen(T.dts, T.rechen)));
       this.naechsteStufe();
     }
   },
@@ -31641,10 +31997,10 @@ const Leistung = {
     const z = (x, n) => String(x).padEnd(n);
     let s = 'Leistungstest Baustellen-Rennen ' + CONFIG.version + ' · ' + STRECKEN[L.strecke].name + ' · ' + L.autos + ' Autos · ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '\n' +
       'Fenster ' + g.fenster + ', Pixeldichte ' + String(g.dichte).replace('.', ',') + '\nGerät: ' + (Sparen.handy() ? 'Handy' : 'Computer') + (this.modell ? ' (' + this.modell + ')' : '') + ', Arbeitsspeicher ' + (gb ? (gb >= 8 ? '8 GB oder mehr' : gb + ' GB') : 'unbekannt') + '\nGrafikkarte: ' + g.gpu + '\nSparstufe ' + st + ' von ' + Sparen.hoechste() + ' (höchstens ' + Sparen.grenze() + ' MB Grafikspeicher)\n' +
-      z('Stufe', 9) + z('Bilder/s', 10) + z('tiefste 1 %', 13) + z('Hänger', 8) + z('Rechnen', 10) + z('Speicher', 10) + 'Bildpunkte\n';
-    for (const e of erg) s += z(GRAFIK_NAMEN[e.stufe], 9) + z(Math.round(e.fps), 10) + z(Math.round(e.tief), 13) + z(e.haenger, 8) + z(e.rechen.toFixed(1).replace('.', ',') + ' ms', 10) + z(e.mb ? e.mb + ' MB' : '', 10) + e.bild + '\n';
+      z('Stufe', 9) + z('Bilder/s', 10) + z('tiefste 1 %', 13) + z('Hänger', 8) + z('Rechnen', 10) + z('Grafik', 9) + z('Speicher', 10) + 'Bildpunkte\n';
+    for (const e of erg) s += z(GRAFIK_NAMEN[e.stufe], 9) + z(Math.round(e.fps), 10) + z(Math.round(e.tief), 13) + z(e.haenger, 8) + z(e.rechen.toFixed(1).replace('.', ',') + ' ms', 10) + z(e.gpu > 0 ? e.gpu.toFixed(1).replace('.', ',') + ' ms' : '–', 9) + z(e.mb ? e.mb + ' MB' : '', 10) + e.bild + '\n';
     if (offen) s += z(GRAFIK_NAMEN[offen], 9) + 'nicht fertig: Hier wurde das Spiel beendet oder ist abgestürzt.\n';
-    return s + 'Hänger: Bilder über ' + L.haenger + ' ms in ' + L.dauer + ' s.\nRechnen: so lange rechnet das Spiel pro Bild selbst. Ist das klein und die Bildrate trotzdem tief, bremst die Grafikkarte.';
+    return s + 'Hänger: Bilder über ' + L.haenger + ' ms in ' + L.dauer + ' s.\nRechnen: so lange rechnet das Spiel pro Bild selbst. Ist das klein und die Bildrate trotzdem tief, bremst die Grafikkarte.\nGrafik: so lange braucht die Grafikkarte pro Bild (– = der Browser verrät es nicht).';
   },
   zeigeErgebnis(text) {
     Menue.zeige('leistung', '<div class="tafel"><h2>Leistungstest</h2>' +
@@ -31677,7 +32033,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Leist
 // ════════════════════════════════════════════════════════════════════════════
 const Takt = {
   faellig: 0, rafLetzt: 0, rafAbst: [], rafN: 0, schirmMs: 1000 / 60, teiler: 1,
-  pruefMs: 0, uhr: 0, ruheBis: 0, gutSeit: -1, hochWarte: 3, letzteErhoehung: -99, rennHist: null, rennN: 0,
+  pruefMs: 0, uhr: 0, ruheBis: 0, rennHist: null, rennN: 0,
 
   // Abstand der Bildschirm-Aktualisierungen: der kurze typische Abstand zwischen zwei Aufrufen (10 % sind noch kürzer)
   messeSchirm(t) {
@@ -31702,7 +32058,7 @@ const Takt = {
     return true;
   },
   // neues Rennen: Grenze und Bildzähler zurücksetzen (die Auflösung bleibt, wie sie zuletzt war)
-  rennStart() { this.teiler = 1; this.rennHist = new Uint16Array(201); this.rennN = 0; this.gutSeit = -1; },
+  rennStart() { this.teiler = 1; this.rennHist = new Uint16Array(201); this.rennN = 0; Regler.neu(); },
 
   // nach jedem gezeichneten Bild: dtMs = Abstand zum letzten gezeichneten Bild, rechenMs = Rechenzeit dieses Bildes
   nachBild(dtMs, rechenMs) {
@@ -31719,30 +32075,18 @@ const Takt = {
     let summe = 0, rechen = 0;
     for (let i = 1; i <= n; i++) { const j = (Leistung.pos - i + Leistung.dts.length) % Leistung.dts.length; summe += Leistung.dts[j]; rechen += Leistung.rechen[j]; }
     const mittel = summe / n;
-    // 1) schneller Bildschirm, volle Rate nicht zu halten: gleichmässig jedes zweite (dritte …) Bild, aber nicht unter 55 pro Sekunde
-    if ((D.bildGrenze || 'auto') === 'auto' && this.schirmMs < 13.3) {
-      const max = Math.max(1, Math.floor(1000 / 55 / this.schirmMs));
-      if (this.teiler < max && mittel > this.teiler * this.schirmMs * 1.3) { this.teiler++; this.ruheBis = this.uhr + L.skalaRuhe; return; }
+    const fest = Grafik.schaerfeFest(), V = Grafik.vorrang(), rasch = (D.bildGrenze || 'auto') === 'auto' && this.schirmMs < 13.3, s = Grafik.skala || 1, min = Grafik.schaerfeMin(), max = Grafik.schaerfeMax();
+    // 1) schneller Bildschirm, volle Rate nicht zu halten: gleichmässig jedes zweite (dritte …) Bild, aber nicht unter 55 pro Sekunde. Wie viel Schärfe er vorher hergibt, sagt «Vorrang»
+    if (rasch) {
+      const viele = Math.max(1, Math.floor(1000 / 55 / this.schirmMs));
+      if (this.teiler < viele && mittel > this.teiler * this.schirmMs * (fest ? 1.3 : CONFIG.grafik.regler.zuLangsam) && (fest || s <= Math.max(min, V.halb) + 0.001) && (V.halb || Regler.stufe >= Regler.STUFEN) && this.uhr >= this.ruheBis) { this.teiler++; this.ruheBis = this.uhr + L.skalaRuhe; Regler.neu(); return; }
     }
-    // 2) Auflösung
-    const fest = Grafik.schaerfeFest(); if (fest) { Grafik.setzeSkala(fest); return; }                      // Bildschärfe fest eingestellt
-    if (this.uhr < this.ruheBis) return;
-    const ziel = Math.max(this.abstand(), 1000 / 60), s = Grafik.skala || 1, min = Grafik.schaerfeMin(), max = Grafik.schaerfeMax();
-    const merke = () => { (D.schaerfePunkte = D.schaerfePunkte || {})[Grafik.qualitaet] = Math.round(Grafik.skala ** 2 * Grafik.schirmPunkte() * 100) / 100; };      // für das nächste Rennen und den nächsten Besuch
-    if (mittel > ziel * L.zuLangsam && rechen / n < mittel * 0.9) {
-      this.gutSeit = -1;
-      if (s > min + 0.001) {
-        if (this.uhr - this.letzteErhoehung < 6) this.hochWarte = Math.min(40, this.hochWarte * 2);      // eben erst schärfer gestellt und schon wieder zu langsam: nächstes Mal länger warten
-        Grafik.setzeSkala(Math.max(min, Math.round((s - L.skalaSchritt * (mittel > ziel * 1.8 ? 1.5 : 1)) * 100) / 100)); merke();
-        this.ruheBis = this.uhr + L.skalaRuhe;
-      }
-    } else if (mittel < ziel * L.reicht) {
-      if (this.gutSeit < 0) this.gutSeit = this.uhr;
-      if (s < max - 0.001 && this.uhr - this.gutSeit > this.hochWarte) {
-        Grafik.setzeSkala(Math.min(max, Math.round((s + L.skalaSchritt / 2) * 100) / 100)); merke();
-        this.ruheBis = this.uhr + L.skalaRuhe; this.gutSeit = this.uhr; this.letzteErhoehung = this.uhr;
-      }
-    } else this.gutSeit = -1;
+    // 2) Auflösung und Sparschritte (Teil 15b)
+    if (fest) { Grafik.setzeSkala(fest); Regler.setze(0); return; }                      // Bildschärfe fest eingestellt
+    const ziel = rasch && this.teiler === 1 && V.ziel !== CONFIG.grafik.vorrang.schaerfe.ziel ? this.schirmMs : Math.max(this.abstand(), 1000 / (V.ziel || 60));
+    const r = Regler.schritt({ uhr: this.uhr, mittel, rechen: rechen / n, gpu: Regler.gpu, ziel, s, min, max });
+    if (r.stufe !== Regler.stufe) Regler.setze(r.stufe);
+    if (Math.abs(r.s - s) > 1e-6) { Grafik.setzeSkala(r.s); (D.schaerfePunkte = D.schaerfePunkte || {})[Grafik.qualitaet] = Math.round(Grafik.skala ** 2 * Grafik.schirmPunkte() * 100) / 100; }      // für das nächste Rennen und den nächsten Besuch
   },
 
   // Median der Bildrate im letzten Rennen (nach dem Countdown), 0 = zu wenig gemessen
